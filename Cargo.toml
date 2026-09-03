@@ -1,0 +1,31 @@
+[package]
+name = "ext-hydromancer"
+version = "0.1.0"
+edition = "2021"
+description = "Hydromancer protocol: info API clients, response shapes, URL table"
+license = "UNLICENSED"
+publish = false
+
+[features]
+default = []
+client = ["dep:reqwest", "dep:thiserror"]
+blocking = ["dep:reqwest", "reqwest/blocking", "dep:anyhow", "dep:rusqlite"]
+ws = ["dep:tokio-tungstenite", "dep:tokio", "dep:futures-util", "dep:thiserror", "dep:rustls", "dep:webpki-roots"]
+
+[dependencies]
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+anyhow = { version = "1", optional = true }
+reqwest = { version = "0.12", default-features = false, features = ["json", "rustls-tls"], optional = true }
+rusqlite = { version = "0.32", features = ["bundled"], optional = true }
+thiserror = { version = "2", optional = true }
+tokio = { version = "1", features = ["net", "time", "sync", "macros", "rt"], optional = true }
+tokio-tungstenite = { version = "0.30", default-features = false, features = ["connect", "rustls-tls-webpki-roots"], optional = true }
+# The process also links aws-lc-rs (AWS SDK) and ring (reqwest); rustls refuses
+# to guess a default provider, so the socket names ring explicitly.
+rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12", "logging"], optional = true }
+webpki-roots = { version = "0.26", optional = true }
+futures-util = { version = "0.3", default-features = false, features = ["sink", "std"], optional = true }
+
+[dev-dependencies]
+tokio = { version = "1", features = ["macros", "rt", "time", "sync"] }

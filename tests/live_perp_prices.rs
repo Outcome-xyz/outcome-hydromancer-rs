@@ -1,0 +1,93 @@
+//! Live checks against Hydromancer mainnet. Ignored by default; run with
+//! `HYDROMANCER_API_KEY_MAINNET=… cargo test -p hydromancer --features client -- --ignored`.
+#![cfg(feature = "client")]
+
+use std::time::{SystemTime, UNIX_EPOCH};
+
+use ext_hydromancer::client::Client;
+use ext_hydromancer::types::PerpPriceHistoryRequest;
+use ext_hydromancer::Network;
+
+fn client() -> Option<Client> {
+    let key = std::env::var("HYDROMANCER_API_KEY_MAINNET").ok()?;
+    Some(Client::new(Network::Mainnet, key).unwrap())
+}
+
+fn now_ms() -> i64 {
+    SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .unwrap()
+        .as_millis() as i64
+}
+
+#[tokio::test]
+#[ignore = "needs HYDROMANCER_API_KEY_MAINNET and network"]
+async fn native_btc_rounds_are_recent_and_complete() {
+    let Some(client) = client() else {
+        panic!("HYDROMANCER_API_KEY_MAINNET is not set");
+    };
+    let end = now_ms();
+    let request = PerpPriceHistoryRequest::new("BTC", end - 30_000).end_time(end);
+    let rows = client.perp_price_history(&request).await.unwrap();
+
+    assert!(!rows.is_empty(), "no BTC rounds in the last 30s");
+    for row in &rows {
+        assert_eq!(row.coin, "BTC");
+        assert_eq!(row.dex, "hyperliquid");
+        assert!(row.mark_px.parse::<f64>().unwrap() > 0.0);
+        assert!(row.oracle_px.is_some());
+        assert_eq!(row.update_class, None, "native dex has no updateClass");
+        assert!(row.extra.is_empty(), "undocumented fields: {:?}", row.extra);
+        assert!(row.time >= end - 30_000 && row.time <= end);
+    }
+    assert!(
+        rows.windows(2).all(|w| w[0].time < w[1].time),
+        "not ascending"
+    );
+}
+
+#[tokio::test]
+#[ignore = "needs HYDROMANCER_API_KEY_MAINNET and network"]
+async fn hip3_xyz_aaoi_rounds_carry_update_class() {
+    let Some(client) = client() else {
+        panic!("HYDROMANCER_API_KEY_MAINNET is not set");
+    };
+    let end = now_ms();
+    let request = PerpPriceHistoryRequest::new("xyz:AAOI", end - 30_000).end_time(end);
+    let rows = client.perp_price_history(&request).await.unwrap();
+
+    assert!(!rows.is_empty(), "no xyz:AAOI rounds in the last 30s");
+    for row in &rows {
+        assert_eq!(row.coin, "xyz:AAOI");
+        assert_eq!(row.dex, "xyz");
+        assert!(row.mark_px.parse::<f64>().unwrap() > 0.0);
+        assert!(
+            matches!(
+                row.update_class.as_deref(),
+                Some("Deployer" | "Fallback" | "Normal")
+            ),
+            "unexpected updateClass {:?}",
+            row.update_class
+        );
+        assert!(row.extra.is_empty(), "undocumented fields: {:?}", row.extra);
+    }
+    assert!(
+        rows.windows(2).all(|w| w[0].time < w[1].time),
+        "not ascending"
+    );
+}
+
+#[tokio::test]
+#[ignore = "needs HYDROMANCER_API_KEY_MAINNET and network"]
+async fn explicit_dex_filter_matches_prefixed_coin() {
+    let Some(client) = client() else {
+        panic!("HYDROMANCER_API_KEY_MAINNET is not set");
+    };
+    let end = now_ms();
+    let request = PerpPriceHistoryRequest::new("xyz:AAOI", end - 30_000)
+        .end_time(end)
+        .dex("xyz");
+    let rows = client.perp_price_history(&request).await.unwrap();
+    assert!(!rows.is_empty());
+    assert!(rows.iter().all(|row| row.dex == "xyz"));
+}
