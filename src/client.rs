@@ -32,21 +32,51 @@ impl Client {
     }
 
     pub async fn info(&self, payload: Value) -> Result<Value> {
-        let response = self
+        let started = std::time::Instant::now();
+        let response = match self
             .http
             .post(&self.info_url)
             .bearer_auth(&self.key)
             .json(&payload)
             .send()
-            .await?;
+            .await
+        {
+            Ok(response) => response,
+            Err(error) => {
+                let result = if error.is_timeout() {
+                    "timeout"
+                } else {
+                    "error"
+                };
+                outcome_observability::external(
+                    "hydromancer",
+                    "info",
+                    result,
+                    started.elapsed().as_secs_f64(),
+                );
+                return Err(error.into());
+            }
+        };
         let status = response.status();
         let body = response.text().await?;
         if !status.is_success() {
+            outcome_observability::external(
+                "hydromancer",
+                "info",
+                "error",
+                started.elapsed().as_secs_f64(),
+            );
             return Err(Error::fail(format!(
                 "Hydromancer info HTTP {status}: {}",
                 body.chars().take(300).collect::<String>()
             )));
         }
+        outcome_observability::external(
+            "hydromancer",
+            "info",
+            "success",
+            started.elapsed().as_secs_f64(),
+        );
         Ok(serde_json::from_str(&body)?)
     }
 
