@@ -806,3 +806,111 @@ mod tests {
         assert_eq!(pong["method"], "pong");
     }
 }
+
+/// Orderbook trading totals for one outcome, both sides summed, from a
+/// `registeredOutcomes` row. Zero-valued when the market never traded.
+#[derive(Debug, Clone, Copy, Default, PartialEq)]
+pub struct OutcomeTradeStats {
+    pub trades: u64,
+    pub unique_traders: u64,
+    pub volume_notional: f64,
+    /// Latest YES-side fill price; `None` when YES never traded.
+    pub yes_last_price: Option<f64>,
+    /// Latest fill on either side, unix ms; `None` when never traded.
+    pub last_trade_ms: Option<i64>,
+}
+
+/// `registeredOutcomes` rows keyed by outcome id. The endpoint returns at
+/// most 100 rows (most recent first) and ignores venue filters, so this is a
+/// window over recent registrations, not the whole chain.
+pub fn parse_registered_outcome_stats(value: &Value) -> BTreeMap<u64, OutcomeTradeStats> {
+    let mut out = BTreeMap::new();
+    let rows = value
+        .get("outcomes")
+        .and_then(Value::as_array)
+        .map(Vec::as_slice)
+        .unwrap_or(&[]);
+    for row in rows {
+        let Some(id) = row.get("outcomeId").and_then(Value::as_u64) else {
+            continue;
+        };
+        let yes = row.get("yesStats");
+        let no = row.get("noStats");
+        let yes_trades = stat_u64(yes, "trades");
+        let yes_last = if yes_trades > 0 {
+            yes.and_then(|s| s.get("lastPrice")).and_then(decimal_field)
+        } else {
+            None
+        };
+        let last_trade = [yes, no]
+            .into_iter()
+            .filter_map(|side| {
+                side.and_then(|s| s.get("lastTrade"))
+                    .and_then(Value::as_i64)
+            })
+            .filter(|ms| *ms > 0)
+            .max();
+        out.insert(
+            id,
+            OutcomeTradeStats {
+                trades: yes_trades + stat_u64(no, "trades"),
+                // A trader active on both sides is counted twice: upper bound.
+                unique_traders: stat_u64(yes, "uniqueTraders") + stat_u64(no, "uniqueTraders"),
+                volume_notional: stat_f64(yes, "volumeNotional") + stat_f64(no, "volumeNotional"),
+                yes_last_price: yes_last,
+                last_trade_ms: last_trade,
+            },
+        );
+    }
+    out
+}
+
+fn stat_u64(side: Option<&Value>, key: &str) -> u64 {
+    side.and_then(|s| s.get(key))
+        .and_then(Value::as_u64)
+        .unwrap_or(0)
+}
+
+fn stat_f64(side: Option<&Value>, key: &str) -> f64 {
+    side.and_then(|s| s.get(key))
+        .and_then(decimal_field)
+        .unwrap_or(0.0)
+}
+
+fn decimal_field(value: &Value) -> Option<f64> {
+    value
+        .as_str()
+        .and_then(|s| s.parse().ok())
+        .or_else(|| value.as_f64())
+}
+
+#[cfg(test)]
+mod registered_outcome_tests {
+    use super::*;
+    use serde_json::json;
+
+    #[test]
+    fn sums_both_sides_and_keeps_yes_last_price() {
+        let value = json!({"outcomes": [
+            {"outcomeId": 1718, "deployerVenue": null,
+             "yesStats": {"coin": "#17180", "trades": 3, "uniqueTraders": 2, "volumeNotional": "91.52073", "lastPrice": "0.48993", "lastTrade": 1788000000000i64},
+             "noStats": {"coin": "#17181", "trades": 4, "uniqueTraders": 1, "volumeNotional": "119.14778", "lastPrice": "0.51", "lastTrade": 1788000005000i64}},
+            {"outcomeId": 1726, "deployerVenue": "out",
+             "yesStats": {"coin": "#17260", "trades": 0, "uniqueTraders": 0, "volumeNotional": "0", "lastPrice": "0", "lastTrade": 0},
+             "noStats": {"coin": "#17261", "trades": 0, "uniqueTraders": 0, "volumeNotional": "0", "lastPrice": "0", "lastTrade": 0}}
+        ], "questions": []});
+        let stats = parse_registered_outcome_stats(&value);
+        let traded = stats[&1718];
+        assert_eq!(traded.trades, 7);
+        assert_eq!(traded.unique_traders, 3);
+        assert!((traded.volume_notional - 210.66851).abs() < 1e-9);
+        assert_eq!(traded.yes_last_price, Some(0.48993));
+        assert_eq!(traded.last_trade_ms, Some(1788000005000));
+        assert_eq!(stats[&1726], OutcomeTradeStats::default());
+    }
+
+    #[test]
+    fn tolerates_a_missing_outcomes_list() {
+        assert!(parse_registered_outcome_stats(&json!({"error": "x"})).is_empty());
+    }
+}

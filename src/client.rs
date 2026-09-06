@@ -4,11 +4,17 @@
 
 use std::time::Duration;
 
-use serde_json::Value;
+use serde_json::{json, Value};
 
 use crate::error::{Error, Result};
 use crate::net::Network;
-use crate::types::{PerpPriceHistoryRequest, PerpPriceRow, PERP_PRICE_HISTORY_ROW_LIMIT};
+use crate::types::{
+    parse_registered_outcome_stats, OutcomeTradeStats, PerpPriceHistoryRequest, PerpPriceRow,
+    PERP_PRICE_HISTORY_ROW_LIMIT,
+};
+
+/// Documented maximum for `registeredOutcomes`.
+pub const REGISTERED_OUTCOMES_LIMIT: usize = 100;
 
 pub struct Client {
     http: reqwest::Client,
@@ -78,6 +84,22 @@ impl Client {
             started.elapsed().as_secs_f64(),
         );
         Ok(serde_json::from_str(&body)?)
+    }
+
+    /// Trading totals for the most recent registered outcomes, all venues.
+    /// The endpoint caps at 100 rows and has no venue filter.
+    pub async fn registered_outcome_stats(
+        &self,
+    ) -> Result<std::collections::BTreeMap<u64, OutcomeTradeStats>> {
+        let value = self
+            .info(json!({"type": "registeredOutcomes", "limit": REGISTERED_OUTCOMES_LIMIT}))
+            .await?;
+        if value.get("outcomes").and_then(Value::as_array).is_none() {
+            return Err(Error::fail(
+                "registeredOutcomes did not return an outcomes list",
+            ));
+        }
+        Ok(parse_registered_outcome_stats(&value))
     }
 
     /// Accepted oracle rounds (mark/oracle/ext-perp) for one coin. Fails
