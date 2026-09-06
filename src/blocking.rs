@@ -4,7 +4,7 @@
 //! load-bearing for settlement evidence.
 
 use std::path::Path;
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use anyhow::{bail, Context, Result};
 use reqwest::blocking::Client;
@@ -64,13 +64,44 @@ impl BlockingClient {
         if !matches!(kind, "registeredOutcomesById" | "oraclePriceHistoryByTime") {
             bail!("refused non-allowlisted Hydromancer request")
         }
-        let response = self
+        let operation = match kind {
+            "registeredOutcomesById" => "registered_outcomes",
+            _ => "price_history",
+        };
+        let started = Instant::now();
+        let observe = |result: &'static str| {
+            outcome_observability::external(
+                "hydromancer",
+                operation,
+                result,
+                started.elapsed().as_secs_f64(),
+            );
+        };
+        let response = match self
             .http
             .post(self.network.info_url())
             .bearer_auth(&self.key)
             .json(&payload)
-            .send()?
-            .error_for_status()?;
+            .send()
+        {
+            Ok(response) => response,
+            Err(error) => {
+                observe(if error.is_timeout() {
+                    "timeout"
+                } else {
+                    "error"
+                });
+                return Err(error.into());
+            }
+        };
+        let response = match response.error_for_status() {
+            Ok(response) => response,
+            Err(error) => {
+                observe("error");
+                return Err(error.into());
+            }
+        };
+        observe("success");
         response.json().context("invalid Hydromancer JSON")
     }
 
