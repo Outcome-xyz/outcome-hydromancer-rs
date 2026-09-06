@@ -407,19 +407,18 @@ impl<C: Connector, G: GapFiller> Supervisor<C, G> {
     }
 
     fn backoff(&self, attempt: u32) -> Duration {
-        let base = self
-            .config
-            .backoff_initial
-            .checked_mul(1u32 << attempt.saturating_sub(1).min(20))
-            .unwrap_or(self.config.backoff_max)
-            .min(self.config.backoff_max);
         // ±25% jitter without a rand dependency.
         let nanos = SystemTime::now()
             .duration_since(UNIX_EPOCH)
             .map(|d| d.subsec_nanos())
             .unwrap_or(0);
         let factor = 0.75 + (nanos % 1000) as f64 / 2000.0;
-        base.mul_f64(factor).min(self.config.backoff_max)
+        backoff_with_jitter(
+            self.config.backoff_initial,
+            self.config.backoff_max,
+            attempt,
+            factor,
+        )
     }
 
     fn earliest_deadline(&self) -> Option<Instant> {
@@ -654,6 +653,17 @@ fn now_ms() -> i64 {
         .duration_since(UNIX_EPOCH)
         .map(|d| d.as_millis() as i64)
         .unwrap_or(0)
+}
+
+/// Exponential backoff for reconnect `attempt` (1-based): `initial * 2^(attempt-1)`
+/// scaled by `factor`, never above `max`. Pure so the schedule is testable
+/// without a clock; `Supervisor::backoff` supplies the time-derived jitter.
+fn backoff_with_jitter(initial: Duration, max: Duration, attempt: u32, factor: f64) -> Duration {
+    let base = initial
+        .checked_mul(1u32 << attempt.saturating_sub(1).min(20))
+        .unwrap_or(max)
+        .min(max);
+    base.mul_f64(factor).min(max)
 }
 
 #[cfg(test)]
@@ -1189,19 +1199,39 @@ mod tests {
         );
     }
 
+    #[test]
+    fn backoff_grows_and_is_capped() {
+        let initial = Duration::from_millis(100);
+        let max = Duration::from_millis(450);
+        let expected = [100u64, 200, 400, 450, 450, 450];
+        for (attempt, expected) in (1u32..).zip(expected) {
+            let got = backoff_with_jitter(initial, max, attempt, 1.0).as_millis() as u64;
+            assert_eq!(got, expected, "attempt {attempt}");
+        }
+    }
+
+    #[test]
+    fn backoff_jitter_scales_the_base_and_respects_the_cap() {
+        let initial = Duration::from_millis(100);
+        let max = Duration::from_millis(450);
+        assert_eq!(backoff_with_jitter(initial, max, 1, 0.75).as_millis(), 75);
+        assert_eq!(backoff_with_jitter(initial, max, 1, 1.25).as_millis(), 125);
+        // Jitter above 1.0 never pushes past the cap.
+        assert_eq!(backoff_with_jitter(initial, max, 3, 1.25).as_millis(), 450);
+        assert_eq!(backoff_with_jitter(initial, max, 10, 1.25).as_millis(), 450);
+        // A huge attempt count saturates instead of overflowing.
+        assert_eq!(backoff_with_jitter(initial, max, u32::MAX, 1.0), max);
+    }
+
     #[tokio::test]
-    async fn backoff_grows_and_is_capped() {
+    async fn supervisor_backoff_stays_within_jitter_band() {
         let (mut s, _, _) = supervisor(vec![], &["BTC"]);
         s.config.backoff_initial = Duration::from_millis(100);
         s.config.backoff_max = Duration::from_millis(450);
-        let expected = [100u64, 200, 400, 450, 450, 450];
-        for (attempt, expected) in (1u32..).zip(expected) {
-            let got = s.backoff(attempt).as_millis() as u64;
-            let low = expected * 3 / 4;
-            assert!(
-                got >= low && got <= expected.min(450),
-                "attempt {attempt}: {got}ms"
-            );
+        for _ in 0..50 {
+            let got = s.backoff(1).as_millis();
+            assert!((75..125).contains(&got), "attempt 1: {got}ms");
+            assert!(s.backoff(9) <= s.config.backoff_max);
         }
     }
 
