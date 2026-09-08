@@ -10,6 +10,9 @@ use crate::error::{Error, Result};
 use crate::net::Network;
 use crate::types::{PerpPriceHistoryRequest, PerpPriceRow, PERP_PRICE_HISTORY_ROW_LIMIT};
 
+const HISTORY_MAX_DEPTH: usize = 24;
+const HISTORY_REQUEST_BUDGET: usize = 64;
+
 pub struct Client {
     http: reqwest::Client,
     info_url: String,
@@ -80,28 +83,133 @@ impl Client {
         Ok(serde_json::from_str(&body)?)
     }
 
-    /// Accepted oracle rounds (mark/oracle/ext-perp) for one coin. Fails
-    /// closed when the response hits the row limit: the range may be
-    /// truncated, so the caller must narrow it rather than trust a prefix.
+    /// Accepted oracle rounds (mark/oracle/ext-perp) for one coin. A bounded
+    /// request is subdivided when a response hits the row limit, with a small
+    /// overlap so undocumented endpoint inclusivity cannot omit a round.
+    /// Unbounded, unsplittable, or over-budget saturated ranges fail closed.
     pub async fn perp_price_history(
         &self,
         request: &PerpPriceHistoryRequest,
     ) -> Result<Vec<PerpPriceRow>> {
-        let value = self.info(request.payload()).await?;
-        perp_price_rows(value, request)
+        let mut history = HistorySubdivision::new(request);
+        while let Some(range) = history.next_range()? {
+            let value = self.info(range.request.payload()).await?;
+            history.accept(range, value)?;
+        }
+        Ok(history.finish())
     }
 }
 
-fn perp_price_rows(value: Value, request: &PerpPriceHistoryRequest) -> Result<Vec<PerpPriceRow>> {
-    let rows: Vec<PerpPriceRow> = serde_json::from_value(value)?;
-    let limit = request.limit.unwrap_or(PERP_PRICE_HISTORY_ROW_LIMIT);
-    if rows.len() >= limit {
-        return Err(Error::fail(format!(
-            "perpPriceHistoryByTime for {} returned {} rows (limit {limit}); range may be truncated",
-            request.coin,
-            rows.len()
-        )));
+#[derive(Debug, Clone)]
+struct HistoryRange {
+    request: PerpPriceHistoryRequest,
+    depth: usize,
+}
+
+/// Iterative counterpart of the blocking client's bounded recursive history
+/// fetch. Exact overlap duplicates are intentionally retained: settlement's
+/// validation layer deterministically deduplicates equal prices and rejects
+/// conflicting prices at one timestamp.
+#[derive(Debug)]
+struct HistorySubdivision {
+    pending: Vec<HistoryRange>,
+    rows: Vec<PerpPriceRow>,
+    requests: usize,
+}
+
+impl HistorySubdivision {
+    fn new(request: &PerpPriceHistoryRequest) -> Self {
+        Self {
+            pending: vec![HistoryRange {
+                request: request.clone(),
+                depth: 0,
+            }],
+            rows: Vec::new(),
+            requests: 0,
+        }
     }
+
+    fn next_range(&mut self) -> Result<Option<HistoryRange>> {
+        let Some(range) = self.pending.pop() else {
+            return Ok(None);
+        };
+        let limit = range.request.limit.unwrap_or(PERP_PRICE_HISTORY_ROW_LIMIT);
+        if limit == 0 || limit > PERP_PRICE_HISTORY_ROW_LIMIT {
+            return Err(Error::fail(format!(
+                "perpPriceHistoryByTime limit must be between 1 and {PERP_PRICE_HISTORY_ROW_LIMIT}"
+            )));
+        }
+        if range
+            .request
+            .end_time
+            .is_some_and(|end| end <= range.request.start_time)
+            || range.depth > HISTORY_MAX_DEPTH
+            || self.requests >= HISTORY_REQUEST_BUDGET
+        {
+            return Err(Error::fail(
+                "history completeness could not be proven within bounded subdivision",
+            ));
+        }
+        self.requests += 1;
+        Ok(Some(range))
+    }
+
+    fn accept(&mut self, range: HistoryRange, value: Value) -> Result<()> {
+        let rows = decode_perp_price_rows(value, &range.request)?;
+        let limit = range.request.limit.unwrap_or(PERP_PRICE_HISTORY_ROW_LIMIT);
+        if rows.len() < limit {
+            self.rows.extend(rows);
+            return Ok(());
+        }
+
+        let start = range.request.start_time;
+        let end = range.request.end_time.ok_or_else(|| {
+            Error::fail(format!(
+                "perpPriceHistoryByTime for {} returned {} rows (limit {limit}); an unbounded range cannot be subdivided safely",
+                range.request.coin,
+                rows.len()
+            ))
+        })?;
+        let span = end.checked_sub(start).ok_or_else(|| {
+            Error::fail("history interval overflows the supported timestamp range")
+        })?;
+        let midpoint = start + span / 2;
+        if midpoint <= start || midpoint >= end {
+            return Err(Error::fail(
+                "history row limit reached in an indivisible interval",
+            ));
+        }
+
+        let mut left = range.request.clone();
+        left.start_time = start;
+        left.end_time = Some(midpoint + 1);
+        let mut right = range.request;
+        right.start_time = midpoint - 1;
+        right.end_time = Some(end);
+
+        // LIFO ordering keeps the returned rows consistent with the blocking
+        // recursive implementation: the complete left subtree precedes right.
+        self.pending.push(HistoryRange {
+            request: right,
+            depth: range.depth + 1,
+        });
+        self.pending.push(HistoryRange {
+            request: left,
+            depth: range.depth + 1,
+        });
+        Ok(())
+    }
+
+    fn finish(self) -> Vec<PerpPriceRow> {
+        self.rows
+    }
+}
+
+fn decode_perp_price_rows(
+    value: Value,
+    request: &PerpPriceHistoryRequest,
+) -> Result<Vec<PerpPriceRow>> {
+    let rows: Vec<PerpPriceRow> = serde_json::from_value(value)?;
     if let Some(row) = rows.iter().find(|row| row.coin != request.coin) {
         return Err(Error::fail(format!(
             "perpPriceHistoryByTime coin mismatch: requested {}, got {}",
@@ -119,17 +227,28 @@ mod tests {
     fn row(coin: &str, dex: &str, time: i64) -> Value {
         json!({
             "time": time,
-            "blockNumber": 1130393728_u64 + time as u64,
+            "blockNumber": (time.max(0) as u64).saturating_add(1_130_393_728),
             "dex": dex,
             "coin": coin,
             "markPx": "1.0"
         })
     }
 
+    fn accept_one(request: &PerpPriceHistoryRequest, value: Value) -> Result<HistorySubdivision> {
+        let mut history = HistorySubdivision::new(request);
+        let range = history
+            .next_range()?
+            .ok_or_else(|| Error::fail("missing initial history range"))?;
+        history.accept(range, value)?;
+        Ok(history)
+    }
+
     #[test]
     fn native_rows_pass_through() {
         let request = PerpPriceHistoryRequest::new("BTC", 0);
-        let rows = perp_price_rows(json!([row("BTC", "hyperliquid", 1)]), &request).unwrap();
+        let mut history = accept_one(&request, json!([row("BTC", "hyperliquid", 1)])).unwrap();
+        assert!(history.next_range().unwrap().is_none());
+        let rows = history.finish();
         assert_eq!(rows.len(), 1);
         assert_eq!(rows[0].dex, "hyperliquid");
     }
@@ -137,7 +256,9 @@ mod tests {
     #[test]
     fn hip3_rows_pass_through() {
         let request = PerpPriceHistoryRequest::new("xyz:AAOI", 0).dex("xyz");
-        let rows = perp_price_rows(json!([row("xyz:AAOI", "xyz", 1)]), &request).unwrap();
+        let mut history = accept_one(&request, json!([row("xyz:AAOI", "xyz", 1)])).unwrap();
+        assert!(history.next_range().unwrap().is_none());
+        let rows = history.finish();
         assert_eq!(rows[0].coin, "xyz:AAOI");
     }
 
@@ -145,40 +266,186 @@ mod tests {
     fn row_limit_fails_closed() {
         let request = PerpPriceHistoryRequest::new("BTC", 0).limit(2);
         let value = json!([row("BTC", "hyperliquid", 1), row("BTC", "hyperliquid", 2)]);
-        let error = perp_price_rows(value, &request).unwrap_err();
+        let error = accept_one(&request, value).unwrap_err();
         assert!(matches!(error, Error::FailClosed(_)), "{error}");
-        assert!(error.to_string().contains("truncated"));
+        assert!(error.to_string().contains("unbounded range"));
     }
 
     #[test]
     fn default_row_limit_is_2000() {
         let request = PerpPriceHistoryRequest::new("BTC", 0);
         let rows: Vec<Value> = (0..2000).map(|t| row("BTC", "hyperliquid", t)).collect();
-        assert!(perp_price_rows(Value::Array(rows), &request).is_err());
+        assert!(accept_one(&request, Value::Array(rows)).is_err());
         let rows: Vec<Value> = (0..1999).map(|t| row("BTC", "hyperliquid", t)).collect();
-        assert_eq!(
-            perp_price_rows(Value::Array(rows), &request).unwrap().len(),
-            1999
-        );
+        let mut history = accept_one(&request, Value::Array(rows)).unwrap();
+        assert!(history.next_range().unwrap().is_none());
+        assert_eq!(history.finish().len(), 1999);
     }
 
     #[test]
     fn coin_mismatch_fails_closed() {
         let request = PerpPriceHistoryRequest::new("BTC", 0);
-        let error = perp_price_rows(json!([row("ETH", "hyperliquid", 1)]), &request).unwrap_err();
+        let error = accept_one(&request, json!([row("ETH", "hyperliquid", 1)])).unwrap_err();
         assert!(error.to_string().contains("coin mismatch"));
     }
 
     #[test]
     fn empty_response_is_ok() {
         let request = PerpPriceHistoryRequest::new("BTC", 0);
-        assert!(perp_price_rows(json!([]), &request).unwrap().is_empty());
+        let mut history = accept_one(&request, json!([])).unwrap();
+        assert!(history.next_range().unwrap().is_none());
+        assert!(history.finish().is_empty());
     }
 
     #[test]
     fn non_array_response_is_json_error() {
         let request = PerpPriceHistoryRequest::new("BTC", 0);
-        let error = perp_price_rows(json!({"error": "nope"}), &request).unwrap_err();
+        let error = accept_one(&request, json!({"error": "nope"})).unwrap_err();
         assert!(matches!(error, Error::Json(_)));
+    }
+
+    #[test]
+    fn saturated_bounded_range_subdivides_with_overlap_and_keeps_duplicates() {
+        let request = PerpPriceHistoryRequest::new("BTC", 0)
+            .end_time(100)
+            .limit(3);
+        let mut history = HistorySubdivision::new(&request);
+
+        let whole = history.next_range().unwrap().unwrap();
+        assert_eq!(
+            (whole.request.start_time, whole.request.end_time),
+            (0, Some(100))
+        );
+        history
+            .accept(
+                whole,
+                json!([
+                    row("BTC", "hyperliquid", 0),
+                    row("BTC", "hyperliquid", 50),
+                    row("BTC", "hyperliquid", 100)
+                ]),
+            )
+            .unwrap();
+
+        let left = history.next_range().unwrap().unwrap();
+        assert_eq!(
+            (left.request.start_time, left.request.end_time),
+            (0, Some(51))
+        );
+        history
+            .accept(
+                left,
+                json!([row("BTC", "hyperliquid", 0), row("BTC", "hyperliquid", 50)]),
+            )
+            .unwrap();
+
+        let right = history.next_range().unwrap().unwrap();
+        assert_eq!(
+            (right.request.start_time, right.request.end_time),
+            (49, Some(100))
+        );
+        history
+            .accept(
+                right,
+                json!([
+                    row("BTC", "hyperliquid", 50),
+                    row("BTC", "hyperliquid", 100)
+                ]),
+            )
+            .unwrap();
+        assert!(history.next_range().unwrap().is_none());
+        assert_eq!(
+            history
+                .finish()
+                .into_iter()
+                .map(|row| row.time)
+                .collect::<Vec<_>>(),
+            vec![0, 50, 50, 100]
+        );
+    }
+
+    #[test]
+    fn saturated_unbounded_or_indivisible_range_fails_closed() {
+        let request = PerpPriceHistoryRequest::new("BTC", 0).limit(2);
+        let mut history = HistorySubdivision::new(&request);
+        let range = history.next_range().unwrap().unwrap();
+        let error = history
+            .accept(
+                range,
+                json!([row("BTC", "hyperliquid", 0), row("BTC", "hyperliquid", 1)]),
+            )
+            .unwrap_err();
+        assert!(error.to_string().contains("unbounded range"));
+
+        let request = PerpPriceHistoryRequest::new("BTC", 0).end_time(1).limit(2);
+        let mut history = HistorySubdivision::new(&request);
+        let range = history.next_range().unwrap().unwrap();
+        let error = history
+            .accept(
+                range,
+                json!([row("BTC", "hyperliquid", 0), row("BTC", "hyperliquid", 1)]),
+            )
+            .unwrap_err();
+        assert!(error.to_string().contains("indivisible interval"));
+    }
+
+    #[test]
+    fn subdivision_request_budget_is_bounded() {
+        let request = PerpPriceHistoryRequest::new("BTC", 0)
+            .end_time(1_000_000)
+            .limit(2);
+        let mut history = HistorySubdivision::new(&request);
+        loop {
+            match history.next_range() {
+                Ok(Some(range)) => {
+                    let value = if range.depth < 6 {
+                        json!([
+                            row("BTC", "hyperliquid", range.request.start_time),
+                            row(
+                                "BTC",
+                                "hyperliquid",
+                                range.request.end_time.expect("bounded test range")
+                            )
+                        ])
+                    } else {
+                        json!([])
+                    };
+                    history.accept(range, value).unwrap();
+                }
+                Ok(None) => panic!("saturated subdivision unexpectedly completed"),
+                Err(error) => {
+                    assert!(error.to_string().contains("bounded subdivision"));
+                    assert_eq!(history.requests, HISTORY_REQUEST_BUDGET);
+                    break;
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn invalid_range_limit_and_timestamp_overflow_fail_closed() {
+        for request in [
+            PerpPriceHistoryRequest::new("BTC", 10).end_time(10),
+            PerpPriceHistoryRequest::new("BTC", 10).end_time(9),
+            PerpPriceHistoryRequest::new("BTC", 0).end_time(10).limit(0),
+            PerpPriceHistoryRequest::new("BTC", 0)
+                .end_time(10)
+                .limit(PERP_PRICE_HISTORY_ROW_LIMIT + 1),
+        ] {
+            assert!(HistorySubdivision::new(&request).next_range().is_err());
+        }
+
+        let request = PerpPriceHistoryRequest::new("BTC", i64::MIN)
+            .end_time(i64::MAX)
+            .limit(2);
+        let error = accept_one(
+            &request,
+            json!([
+                row("BTC", "hyperliquid", i64::MIN),
+                row("BTC", "hyperliquid", i64::MAX)
+            ]),
+        )
+        .unwrap_err();
+        assert!(error.to_string().contains("overflows"));
     }
 }
