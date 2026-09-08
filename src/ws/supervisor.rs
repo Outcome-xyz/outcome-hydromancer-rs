@@ -1189,19 +1189,35 @@ mod tests {
         );
     }
 
-    #[tokio::test]
-    async fn backoff_grows_and_is_capped() {
+    #[test]
+    fn backoff_grows_and_is_capped() {
         let (mut s, _, _) = supervisor(vec![], &["BTC"]);
         s.config.backoff_initial = Duration::from_millis(100);
         s.config.backoff_max = Duration::from_millis(450);
-        let expected = [100u64, 200, 400, 450, 450, 450];
-        for (attempt, expected) in (1u32..).zip(expected) {
-            let got = s.backoff(attempt).as_millis() as u64;
-            let low = expected * 3 / 4;
-            assert!(
-                got >= low && got <= expected.min(450),
-                "attempt {attempt}: {got}ms"
-            );
+        let expected_bases = [
+            (0, 100),
+            (1, 100),
+            (2, 200),
+            (3, 400),
+            (4, 450),
+            (5, 450),
+            (6, 450),
+            (u32::MAX, 450),
+        ];
+        for (attempt, expected_base_ms) in expected_bases {
+            let base = Duration::from_millis(expected_base_ms);
+            let low = base.mul_f64(0.75);
+            let high = base.mul_f64(1.25).min(s.config.backoff_max);
+            // SystemTime selects the jitter, not elapsed test time. Every
+            // possible draw must be valid: a 100ms base can legitimately yield
+            // 123ms. Checking against the unjittered base made this test flaky.
+            for _ in 0..256 {
+                let got = s.backoff(attempt);
+                assert!(
+                    (low..=high).contains(&got),
+                    "attempt {attempt}: {got:?} outside {low:?}..={high:?}"
+                );
+            }
         }
     }
 
