@@ -9,7 +9,10 @@ use serde_json::{json, Value};
 use crate::error::{Error, Result};
 use crate::net::Network;
 use crate::types::{
-    parse_registered_outcome_stats, OutcomeTradeStats, PerpPriceHistoryRequest, PerpPriceRow,
+    candle_snapshot_payload, outcome_venues_overview_payload, outcomes_by_id_payload,
+    outcomes_list_payload, parse_candles, parse_hydromancer_outcomes,
+    parse_outcome_venues_overview, parse_registered_outcome_stats, Candle, HydromancerOutcome,
+    OutcomeTradeStats, OutcomeVenueOverview, PerpPriceHistoryRequest, PerpPriceRow,
     PERP_PRICE_HISTORY_ROW_LIMIT,
 };
 
@@ -34,6 +37,7 @@ impl Client {
         Ok(Self {
             http: reqwest::Client::builder()
                 .timeout(Duration::from_secs(20))
+                .user_agent("outcome-hydromancer/1")
                 .build()?,
             info_url: format!("{api_base}/info"),
             key,
@@ -105,6 +109,80 @@ impl Client {
         Ok(parse_registered_outcome_stats(&value))
     }
 
+    pub async fn outcome_venues_overview(&self) -> Result<Vec<OutcomeVenueOverview>> {
+        let value = self.info(outcome_venues_overview_payload()).await?;
+        if value.get("venues").and_then(Value::as_array).is_none() {
+            return Err(Error::fail(
+                "outcomeVenuesOverview did not return a venues list",
+            ));
+        }
+        Ok(parse_outcome_venues_overview(&value))
+    }
+
+    pub async fn registered_outcomes(
+        &self,
+        venue: Option<&str>,
+        limit: usize,
+    ) -> Result<Vec<HydromancerOutcome>> {
+        self.outcomes_list("registeredOutcomes", venue, limit).await
+    }
+
+    pub async fn settled_outcomes(
+        &self,
+        venue: Option<&str>,
+        limit: usize,
+    ) -> Result<Vec<HydromancerOutcome>> {
+        self.outcomes_list("settledOutcomes", venue, limit).await
+    }
+
+    pub async fn settled_outcomes_by_id(&self, ids: &[u64]) -> Result<Vec<HydromancerOutcome>> {
+        self.outcomes_by_id("settledOutcomesById", ids).await
+    }
+
+    pub async fn registered_outcomes_by_id(&self, ids: &[u64]) -> Result<Vec<HydromancerOutcome>> {
+        self.outcomes_by_id("registeredOutcomesById", ids).await
+    }
+
+    pub async fn candle_snapshot(
+        &self,
+        coin: &str,
+        interval: &str,
+        start_ms: i64,
+        end_ms: i64,
+    ) -> Result<Vec<Candle>> {
+        let value = self
+            .info(candle_snapshot_payload(coin, interval, start_ms, end_ms))
+            .await?;
+        if !value.is_array() {
+            return Err(Error::fail("candleSnapshot did not return an array"));
+        }
+        Ok(parse_candles(&value))
+    }
+
+    async fn outcomes_list(
+        &self,
+        type_name: &str,
+        venue: Option<&str>,
+        limit: usize,
+    ) -> Result<Vec<HydromancerOutcome>> {
+        let value = self
+            .info(outcomes_list_payload(type_name, venue, limit))
+            .await?;
+        require_outcomes_list(&value, type_name)?;
+        Ok(parse_hydromancer_outcomes(&value))
+    }
+
+    async fn outcomes_by_id(
+        &self,
+        type_name: &str,
+        ids: &[u64],
+    ) -> Result<Vec<HydromancerOutcome>> {
+        require_outcome_ids(ids)?;
+        let value = self.info(outcomes_by_id_payload(type_name, ids)).await?;
+        require_outcomes_list(&value, type_name)?;
+        Ok(parse_hydromancer_outcomes(&value))
+    }
+
     /// Accepted oracle rounds (mark/oracle/ext-perp) for one coin. A bounded
     /// request is subdivided when a response hits the row limit, with a small
     /// overlap so undocumented endpoint inclusivity cannot omit a round.
@@ -120,6 +198,28 @@ impl Client {
         }
         Ok(history.finish())
     }
+}
+
+fn require_outcomes_list(value: &Value, endpoint: &str) -> Result<()> {
+    if value.get("outcomes").and_then(Value::as_array).is_none() {
+        return Err(Error::fail(format!(
+            "{endpoint} did not return an outcomes list"
+        )));
+    }
+    Ok(())
+}
+
+fn require_outcome_ids(ids: &[u64]) -> Result<()> {
+    if ids.is_empty() {
+        return Err(Error::fail("outcome_ids must not be empty"));
+    }
+    if ids.len() > REGISTERED_OUTCOMES_LIMIT {
+        return Err(Error::fail(format!(
+            "outcome_ids accepts at most {REGISTERED_OUTCOMES_LIMIT} ids, got {}",
+            ids.len()
+        )));
+    }
+    Ok(())
 }
 
 #[derive(Debug, Clone)]
@@ -469,5 +569,22 @@ mod tests {
         )
         .unwrap_err();
         assert!(error.to_string().contains("overflows"));
+    }
+
+    #[test]
+    fn by_id_rejects_empty_and_over_cap() {
+        assert!(require_outcome_ids(&[]).is_err());
+        let too_many: Vec<u64> = (0..101).collect();
+        let error = require_outcome_ids(&too_many).unwrap_err();
+        assert!(error.to_string().contains("at most 100"));
+        let max: Vec<u64> = (0..100).collect();
+        assert!(require_outcome_ids(&max).is_ok());
+        assert!(require_outcome_ids(&[1]).is_ok());
+    }
+
+    #[test]
+    fn outcomes_list_requires_outcomes_key() {
+        assert!(require_outcomes_list(&json!({"questions": []}), "settledOutcomes").is_err());
+        assert!(require_outcomes_list(&json!({"outcomes": []}), "settledOutcomes").is_ok());
     }
 }

@@ -884,6 +884,186 @@ fn decimal_field(value: &Value) -> Option<f64> {
         .or_else(|| value.as_f64())
 }
 
+/// One venue from `outcomeVenuesOverview`. Extra wire fields are ignored.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct OutcomeVenueOverview {
+    pub venue_name: String,
+    pub deployer: String,
+    pub is_active: bool,
+    pub activated_at: Option<i64>,
+}
+
+/// Orderbook totals for one outcome side (`yesStats` / `noStats`).
+#[derive(Debug, Clone, Copy, Default, PartialEq)]
+pub struct OutcomeSideStats {
+    pub trades: u64,
+    pub unique_traders: u64,
+    pub volume_notional: f64,
+    pub first_trade_ms: Option<i64>,
+    pub last_trade_ms: Option<i64>,
+}
+
+/// One row from `registeredOutcomes` / `settledOutcomes` (and the by-id variants).
+#[derive(Debug, Clone, PartialEq)]
+pub struct HydromancerOutcome {
+    pub outcome_id: u64,
+    pub name: String,
+    pub description: String,
+    pub deployer_venue: Option<String>,
+    pub deployer_address: Option<String>,
+    pub deployer_fee_scale: Option<String>,
+    pub yes_asset_id: String,
+    pub no_asset_id: String,
+    pub yes_stats: OutcomeSideStats,
+    pub no_stats: OutcomeSideStats,
+    /// `true` when the wire object carries `settleFraction`.
+    pub settled: bool,
+}
+
+/// One `candleSnapshot` bucket. Wire names: `s`, `t`, `q`, `v`, `n`, `x`.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Candle {
+    pub coin: String,
+    pub open_ms: i64,
+    pub quote_volume: Option<f64>,
+    pub base_volume: f64,
+    pub trades: u64,
+    pub closed: bool,
+}
+
+pub fn outcome_volume_notional(outcome: &HydromancerOutcome) -> f64 {
+    outcome.yes_stats.volume_notional + outcome.no_stats.volume_notional
+}
+
+pub fn parse_outcome_venues_overview(value: &Value) -> Vec<OutcomeVenueOverview> {
+    outcome_array(value, "venues")
+        .iter()
+        .filter_map(parse_outcome_venue)
+        .collect()
+}
+
+pub fn parse_hydromancer_outcomes(value: &Value) -> Vec<HydromancerOutcome> {
+    outcome_array(value, "outcomes")
+        .iter()
+        .filter_map(parse_hydromancer_outcome)
+        .collect()
+}
+
+pub fn parse_candles(value: &Value) -> Vec<Candle> {
+    value
+        .as_array()
+        .map(|rows| rows.iter().filter_map(parse_candle).collect())
+        .unwrap_or_default()
+}
+
+pub(crate) fn outcome_venues_overview_payload() -> Value {
+    serde_json::json!({ "type": "outcomeVenuesOverview" })
+}
+
+pub(crate) fn outcomes_list_payload(type_name: &str, venue: Option<&str>, limit: usize) -> Value {
+    let mut payload = serde_json::json!({
+        "type": type_name,
+        "limit": limit,
+        "kind": "all",
+    });
+    if let Some(venue) = venue {
+        payload["venue"] = Value::from(venue);
+    }
+    payload
+}
+
+pub(crate) fn outcomes_by_id_payload(type_name: &str, ids: &[u64]) -> Value {
+    serde_json::json!({
+        "type": type_name,
+        "outcome_ids": ids,
+    })
+}
+
+pub(crate) fn candle_snapshot_payload(
+    coin: &str,
+    interval: &str,
+    start_ms: i64,
+    end_ms: i64,
+) -> Value {
+    serde_json::json!({
+        "type": "candleSnapshot",
+        "req": {
+            "coin": coin,
+            "interval": interval,
+            "startTime": start_ms,
+            "endTime": end_ms,
+        }
+    })
+}
+
+fn outcome_array<'a>(value: &'a Value, key: &str) -> &'a [Value] {
+    value
+        .get(key)
+        .and_then(Value::as_array)
+        .map(Vec::as_slice)
+        .unwrap_or(&[])
+}
+
+fn parse_outcome_venue(row: &Value) -> Option<OutcomeVenueOverview> {
+    Some(OutcomeVenueOverview {
+        venue_name: string_field(row, "venueName")?,
+        deployer: string_field(row, "deployer").unwrap_or_default(),
+        is_active: row
+            .get("isActive")
+            .and_then(Value::as_bool)
+            .unwrap_or(false),
+        activated_at: row.get("activatedAt").and_then(Value::as_i64),
+    })
+}
+
+fn parse_hydromancer_outcome(row: &Value) -> Option<HydromancerOutcome> {
+    Some(HydromancerOutcome {
+        outcome_id: row.get("outcomeId").and_then(Value::as_u64)?,
+        name: string_field(row, "name").unwrap_or_default(),
+        description: string_field(row, "description").unwrap_or_default(),
+        deployer_venue: string_field(row, "deployerVenue"),
+        deployer_address: string_field(row, "deployerAddress"),
+        deployer_fee_scale: string_field(row, "deployerFeeScale"),
+        yes_asset_id: string_field(row, "yesAssetId").unwrap_or_default(),
+        no_asset_id: string_field(row, "noAssetId").unwrap_or_default(),
+        yes_stats: parse_side_stats(row.get("yesStats")),
+        no_stats: parse_side_stats(row.get("noStats")),
+        settled: row
+            .get("settleFraction")
+            .is_some_and(|value| !value.is_null()),
+    })
+}
+
+fn parse_side_stats(side: Option<&Value>) -> OutcomeSideStats {
+    OutcomeSideStats {
+        trades: stat_u64(side, "trades"),
+        unique_traders: stat_u64(side, "uniqueTraders"),
+        volume_notional: stat_f64(side, "volumeNotional"),
+        first_trade_ms: nonzero_ms(side, "firstTrade"),
+        last_trade_ms: nonzero_ms(side, "lastTrade"),
+    }
+}
+
+fn parse_candle(row: &Value) -> Option<Candle> {
+    Some(Candle {
+        coin: string_field(row, "s")?,
+        open_ms: row.get("t").and_then(Value::as_i64)?,
+        quote_volume: row.get("q").and_then(decimal_field),
+        base_volume: row.get("v").and_then(decimal_field)?,
+        trades: row.get("n").and_then(Value::as_u64).unwrap_or(0),
+        closed: row.get("x").and_then(Value::as_bool).unwrap_or(false),
+    })
+}
+
+fn string_field(row: &Value, key: &str) -> Option<String> {
+    row.get(key).and_then(Value::as_str).map(str::to_string)
+}
+
+fn nonzero_ms(side: Option<&Value>, key: &str) -> Option<i64> {
+    let ms = side.and_then(|s| s.get(key)).and_then(Value::as_i64)?;
+    (ms > 0).then_some(ms)
+}
+
 #[cfg(test)]
 mod registered_outcome_tests {
     use super::*;
@@ -912,5 +1092,244 @@ mod registered_outcome_tests {
     #[test]
     fn tolerates_a_missing_outcomes_list() {
         assert!(parse_registered_outcome_stats(&json!({"error": "x"})).is_empty());
+    }
+}
+
+#[cfg(test)]
+mod analytics_info_tests {
+    use super::*;
+    use serde_json::json;
+
+    #[test]
+    fn parses_venue_overview_and_ignores_extra_fields() {
+        let value = json!({"venues": [{
+            "venueName": "out",
+            "deployer": "0x0c46eb73fae2816f219fcf11f50d6d3c59b5819e",
+            "activatedAt": 1787992549143_i64,
+            "deactivatedAt": null,
+            "isActive": true,
+            "subDeployers": [{"user": "0xabc", "variants": ["settleOutcome"]}]
+        }, {
+            "venueName": "old",
+            "deployer": "0xdead",
+            "activatedAt": null,
+            "deactivatedAt": 1,
+            "isActive": false,
+            "subDeployers": []
+        }]});
+        let venues = parse_outcome_venues_overview(&value);
+        assert_eq!(venues.len(), 2);
+        assert_eq!(venues[0].venue_name, "out");
+        assert_eq!(
+            venues[0].deployer,
+            "0x0c46eb73fae2816f219fcf11f50d6d3c59b5819e"
+        );
+        assert!(venues[0].is_active);
+        assert_eq!(venues[0].activated_at, Some(1787992549143));
+        assert!(!venues[1].is_active);
+        assert_eq!(venues[1].activated_at, None);
+    }
+
+    #[test]
+    fn venue_overview_payload() {
+        assert_eq!(
+            outcome_venues_overview_payload(),
+            json!({"type": "outcomeVenuesOverview"})
+        );
+    }
+
+    fn side_stats(volume: &str, first: i64, last: i64, extra: bool) -> Value {
+        let mut stats = json!({
+            "trades": 3,
+            "uniqueTraders": 2,
+            "volumeNotional": volume,
+            "firstTrade": first,
+            "lastTrade": last,
+            "lastPrice": "0.5",
+        });
+        if extra {
+            stats["settlementClosedPnl"] = json!("1.25");
+        }
+        stats
+    }
+
+    #[test]
+    fn parses_registered_outcome_string_volume_and_zero_timestamps() {
+        let value = json!({"outcomes": [{
+            "outcomeId": 1718,
+            "name": "Traded",
+            "description": "desc",
+            "deployerVenue": "out",
+            "deployerAddress": "0xabc",
+            "deployerFeeScale": "10",
+            "yesAssetId": "#17180",
+            "noAssetId": "#17181",
+            "yesStats": side_stats("166.81", 1788000000000, 1788000005000, false),
+            "noStats": side_stats("10.19", 0, 0, false),
+            "kind": "canonical",
+        }, {
+            "outcomeId": 1726,
+            "name": "Idle",
+            "description": "",
+            "deployerVenue": null,
+            "deployerAddress": null,
+            "yesAssetId": "#17260",
+            "noAssetId": "#17261",
+            "yesStats": {
+                "trades": 0,
+                "uniqueTraders": 0,
+                "volumeNotional": "0",
+                "firstTrade": 0,
+                "lastTrade": 0
+            },
+            "noStats": {
+                "trades": 0,
+                "uniqueTraders": 0,
+                "volumeNotional": "0",
+                "firstTrade": 0,
+                "lastTrade": 0
+            },
+        }], "questions": []});
+        let rows = parse_hydromancer_outcomes(&value);
+        assert_eq!(rows.len(), 2);
+        let traded = &rows[0];
+        assert_eq!(traded.outcome_id, 1718);
+        assert_eq!(traded.deployer_venue.as_deref(), Some("out"));
+        assert_eq!(traded.yes_stats.trades, 3);
+        assert!((traded.yes_stats.volume_notional - 166.81).abs() < 1e-9);
+        assert_eq!(traded.yes_stats.first_trade_ms, Some(1788000000000));
+        assert_eq!(traded.no_stats.first_trade_ms, None);
+        assert_eq!(traded.no_stats.last_trade_ms, None);
+        assert!(!traded.settled);
+        assert!((outcome_volume_notional(traded) - 177.0).abs() < 1e-9);
+        let idle = &rows[1];
+        assert_eq!(idle.deployer_venue, None);
+        assert_eq!(idle.yes_stats, OutcomeSideStats::default());
+        assert!(!idle.settled);
+    }
+
+    #[test]
+    fn parses_settled_outcome_stats_and_marks_settled() {
+        let value = json!({"outcomes": [{
+            "outcomeId": 9,
+            "name": "Settled",
+            "description": "done",
+            "yesAssetId": "#90",
+            "noAssetId": "#91",
+            "settleFraction": "1",
+            "settleDetails": "73336",
+            "yesStats": side_stats("50.5", 10, 20, true),
+            "noStats": side_stats("1.5", 11, 21, true),
+        }], "questions": []});
+        let rows = parse_hydromancer_outcomes(&value);
+        assert_eq!(rows.len(), 1);
+        assert!(rows[0].settled);
+        assert!((outcome_volume_notional(&rows[0]) - 52.0).abs() < 1e-9);
+        assert_eq!(rows[0].yes_stats.last_trade_ms, Some(20));
+    }
+
+    #[test]
+    fn parses_settled_by_id_batch() {
+        let value = json!({"outcomes": [
+            {
+                "outcomeId": 2,
+                "name": "B",
+                "yesAssetId": "#20",
+                "noAssetId": "#21",
+                "settleFraction": "0",
+                "yesStats": {"trades": 1, "uniqueTraders": 1, "volumeNotional": "2", "firstTrade": 1, "lastTrade": 1},
+                "noStats": {"trades": 0, "uniqueTraders": 0, "volumeNotional": "0", "firstTrade": 0, "lastTrade": 0}
+            },
+            {
+                "outcomeId": 1,
+                "name": "A",
+                "yesAssetId": "#10",
+                "noAssetId": "#11",
+                "settleFraction": "1",
+                "yesStats": {"trades": 0, "uniqueTraders": 0, "volumeNotional": "0", "firstTrade": 0, "lastTrade": 0},
+                "noStats": {"trades": 4, "uniqueTraders": 2, "volumeNotional": "8.25", "firstTrade": 5, "lastTrade": 6}
+            }
+        ], "questions": []});
+        let rows = parse_hydromancer_outcomes(&value);
+        assert_eq!(
+            rows.iter().map(|r| r.outcome_id).collect::<Vec<_>>(),
+            vec![2, 1]
+        );
+        assert!(rows.iter().all(|r| r.settled));
+        assert_eq!(rows[1].no_stats.unique_traders, 2);
+        assert!((rows[1].no_stats.volume_notional - 8.25).abs() < 1e-12);
+        assert_eq!(
+            outcomes_by_id_payload("settledOutcomesById", &[2, 1]),
+            json!({"type": "settledOutcomesById", "outcome_ids": [2, 1]})
+        );
+    }
+
+    #[test]
+    fn list_payload_omits_venue_unless_set() {
+        assert_eq!(
+            outcomes_list_payload("registeredOutcomes", None, 100),
+            json!({"type": "registeredOutcomes", "limit": 100, "kind": "all"})
+        );
+        assert_eq!(
+            outcomes_list_payload("settledOutcomes", Some("out"), 100),
+            json!({"type": "settledOutcomes", "limit": 100, "kind": "all", "venue": "out"})
+        );
+    }
+
+    #[test]
+    fn candle_parses_quote_volume_string_and_null() {
+        let value = json!([
+            {
+                "s": "#28510",
+                "i": "1d",
+                "t": 1700000000000_i64,
+                "T": 1700086399999_i64,
+                "o": "0.5",
+                "h": "0.6",
+                "l": "0.4",
+                "c": "0.55",
+                "v": "10.5",
+                "q": "5.25",
+                "n": 12,
+                "x": true
+            },
+            {
+                "s": "#28510",
+                "i": "1d",
+                "t": 1700086400000_i64,
+                "T": 1700172799999_i64,
+                "o": "0.55",
+                "h": "0.7",
+                "l": "0.5",
+                "c": "0.6",
+                "v": "3",
+                "q": null,
+                "n": 2,
+                "x": false
+            }
+        ]);
+        let candles = parse_candles(&value);
+        assert_eq!(candles.len(), 2);
+        assert_eq!(candles[0].coin, "#28510");
+        assert_eq!(candles[0].open_ms, 1700000000000);
+        assert_eq!(candles[0].quote_volume, Some(5.25));
+        assert_eq!(candles[0].base_volume, 10.5);
+        assert_eq!(candles[0].trades, 12);
+        assert!(candles[0].closed);
+        assert_eq!(candles[1].quote_volume, None);
+        assert_eq!(candles[1].base_volume, 3.0);
+        assert!(!candles[1].closed);
+        assert_eq!(
+            candle_snapshot_payload("#28510", "1d", 1, 2),
+            json!({
+                "type": "candleSnapshot",
+                "req": {
+                    "coin": "#28510",
+                    "interval": "1d",
+                    "startTime": 1,
+                    "endTime": 2
+                }
+            })
+        );
     }
 }
