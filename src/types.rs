@@ -74,6 +74,7 @@ pub struct PerpPriceHistoryRequest {
     pub start_time: i64,
     pub end_time: Option<i64>,
     pub limit: Option<usize>,
+    pub include_height: bool,
 }
 
 impl PerpPriceHistoryRequest {
@@ -84,7 +85,15 @@ impl PerpPriceHistoryRequest {
             start_time,
             end_time: None,
             limit: None,
+            include_height: false,
         }
+    }
+
+    /// Wrap the rows with the latest block Hydromancer had processed, so a
+    /// window can be proven complete without waiting for the next round.
+    pub fn include_height(mut self) -> Self {
+        self.include_height = true;
+        self
     }
 
     pub fn dex(mut self, dex: impl Into<String>) -> Self {
@@ -118,8 +127,43 @@ impl PerpPriceHistoryRequest {
         if let Some(limit) = self.limit {
             payload["limit"] = Value::from(limit);
         }
+        if self.include_height {
+            payload["includeHeight"] = Value::Bool(true);
+        }
         payload
     }
+}
+
+/// One perpPriceHistoryByTime response: bare rows, or (with `includeHeight`)
+/// rows plus the latest block Hydromancer had processed when answering.
+#[derive(Debug, Clone, Deserialize, PartialEq)]
+#[serde(untagged)]
+pub enum PerpPriceHistoryPage {
+    WithHeight {
+        height: u64,
+        timestamp: i64,
+        prices: Vec<PerpPriceRow>,
+    },
+    Rows(Vec<PerpPriceRow>),
+}
+
+impl PerpPriceHistoryPage {
+    pub fn into_parts(self) -> (Vec<PerpPriceRow>, Option<i64>) {
+        match self {
+            Self::WithHeight {
+                timestamp, prices, ..
+            } => (prices, Some(timestamp)),
+            Self::Rows(rows) => (rows, None),
+        }
+    }
+}
+
+/// Rows for a requested range. `observed_through_ms` is the processed-block
+/// time every page reported; no round exists in `(last row, observed_through]`.
+#[derive(Debug, Clone, Default, PartialEq)]
+pub struct PerpPriceHistory {
+    pub rows: Vec<PerpPriceRow>,
+    pub observed_through_ms: Option<i64>,
 }
 
 // ---------------------------------------------------------------------------
@@ -605,6 +649,53 @@ mod tests {
         assert!(payload.get("dex").is_none());
         assert!(payload.get("endTime").is_none());
         assert!(payload.get("limit").is_none());
+        assert!(payload.get("includeHeight").is_none());
+    }
+
+    #[test]
+    fn include_height_payload_matches_hydromancer_example() {
+        let payload = PerpPriceHistoryRequest::new("BTC", 1787528956000)
+            .end_time(1787528966000)
+            .include_height()
+            .payload();
+        assert_eq!(
+            payload,
+            serde_json::json!({
+                "type": "perpPriceHistoryByTime",
+                "coin": "BTC",
+                "startTime": 1787528956000_i64,
+                "endTime": 1787528966000_i64,
+                "includeHeight": true
+            })
+        );
+    }
+
+    /// Live mainnet response to `includeHeight: true` (2026-10-12).
+    const WITH_HEIGHT_RESPONSE: &str = r#"{
+        "height": 1180719553,
+        "timestamp": 1791782276872,
+        "prices": [
+            {"time":1791782271971,"blockNumber":1180719485,"dex":"hyperliquid","coin":"BTC","oraclePx":"84209.00","markPx":"84169.00","extPerpPx":"84168.60"},
+            {"time":1791782274993,"blockNumber":1180719525,"dex":"hyperliquid","coin":"BTC","oraclePx":"84209.00","markPx":"84169.00","extPerpPx":"84168.60"}
+        ]
+    }"#;
+
+    #[test]
+    fn page_with_height_exposes_processed_timestamp() {
+        let page: PerpPriceHistoryPage = serde_json::from_str(WITH_HEIGHT_RESPONSE).unwrap();
+        let (rows, observed) = page.into_parts();
+        assert_eq!(observed, Some(1791782276872));
+        assert_eq!(rows.len(), 2);
+        assert_eq!(rows[1].time, 1791782274993);
+        assert!(rows[1].extra.is_empty());
+    }
+
+    #[test]
+    fn bare_page_has_no_processed_timestamp() {
+        let page: PerpPriceHistoryPage = serde_json::from_str(NATIVE_RESPONSE).unwrap();
+        let (rows, observed) = page.into_parts();
+        assert_eq!(observed, None);
+        assert_eq!(rows.len(), 2);
     }
 
     // -- WebSocket wire shapes ------------------------------------------------

@@ -91,3 +91,59 @@ async fn explicit_dex_filter_matches_prefixed_coin() {
     assert!(!rows.is_empty());
     assert!(rows.iter().all(|row| row.dex == "xyz"));
 }
+
+#[tokio::test]
+#[ignore = "needs HYDROMANCER_API_KEY_MAINNET and network"]
+async fn include_height_proves_a_window_that_just_closed() {
+    let Some(client) = client() else {
+        panic!("HYDROMANCER_API_KEY_MAINNET is not set");
+    };
+    let end = now_ms();
+    let request = PerpPriceHistoryRequest::new("BTC", end - 30_000).end_time(end);
+    let history = client
+        .perp_price_history_with_height(&request)
+        .await
+        .unwrap();
+
+    let observed = history
+        .observed_through_ms
+        .expect("includeHeight response carries timestamp");
+    assert!(!history.rows.is_empty(), "no BTC rounds in the last 30s");
+    let last = history.rows.last().unwrap().time;
+    assert!(last <= end, "row after endTime: {last} > {end}");
+    assert!(
+        observed >= last,
+        "processed {observed} behind last row {last}"
+    );
+    assert!(
+        (observed - end).abs() < 10_000,
+        "processed {observed} far from now {end}"
+    );
+}
+
+#[tokio::test]
+#[ignore = "needs HYDROMANCER_API_KEY_MAINNET and network"]
+async fn include_height_covers_a_past_window_on_native_and_hip3() {
+    let Some(client) = client() else {
+        panic!("HYDROMANCER_API_KEY_MAINNET is not set");
+    };
+    let now = now_ms();
+    let (start, end) = (now - 120_000, now - 60_000);
+    for coin in ["BTC", "xyz:AAOI"] {
+        let mut request = PerpPriceHistoryRequest::new(coin, start).end_time(end);
+        if let Some((dex, _)) = coin.split_once(':') {
+            request = request.dex(dex);
+        }
+        let history = client
+            .perp_price_history_with_height(&request)
+            .await
+            .unwrap();
+        let observed = history.observed_through_ms.expect("timestamp present");
+        assert!(observed >= end, "{coin}: processed {observed} < end {end}");
+        assert!(!history.rows.is_empty(), "{coin}: no rounds");
+        assert!(history
+            .rows
+            .iter()
+            .all(|row| row.coin == coin && row.time >= start && row.time <= end));
+    }
+}

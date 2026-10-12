@@ -12,8 +12,8 @@ use crate::types::{
     candle_snapshot_payload, outcome_venues_overview_payload, outcomes_by_id_payload,
     outcomes_list_payload, parse_candles, parse_hydromancer_outcomes,
     parse_outcome_venues_overview, parse_registered_outcome_stats, Candle, HydromancerOutcome,
-    OutcomeTradeStats, OutcomeVenueOverview, PerpPriceHistoryRequest, PerpPriceRow,
-    PERP_PRICE_HISTORY_ROW_LIMIT,
+    OutcomeTradeStats, OutcomeVenueOverview, PerpPriceHistory, PerpPriceHistoryPage,
+    PerpPriceHistoryRequest, PerpPriceRow, PERP_PRICE_HISTORY_ROW_LIMIT,
 };
 
 /// Documented maximum for `registeredOutcomes`.
@@ -191,7 +191,16 @@ impl Client {
         &self,
         request: &PerpPriceHistoryRequest,
     ) -> Result<Vec<PerpPriceRow>> {
-        let mut history = HistorySubdivision::new(request);
+        Ok(self.perp_price_history_with_height(request).await?.rows)
+    }
+
+    /// `perp_price_history` plus the processed-block time Hydromancer reported
+    /// (`includeHeight`), the proof that no later round is missing.
+    pub async fn perp_price_history_with_height(
+        &self,
+        request: &PerpPriceHistoryRequest,
+    ) -> Result<PerpPriceHistory> {
+        let mut history = HistorySubdivision::new(&request.clone().include_height());
         while let Some(range) = history.next_range()? {
             let value = self.info(range.request.payload()).await?;
             history.accept(range, value)?;
@@ -236,6 +245,7 @@ struct HistoryRange {
 struct HistorySubdivision {
     pending: Vec<HistoryRange>,
     rows: Vec<PerpPriceRow>,
+    observed: Vec<Option<i64>>,
     requests: usize,
 }
 
@@ -247,6 +257,7 @@ impl HistorySubdivision {
                 depth: 0,
             }],
             rows: Vec::new(),
+            observed: Vec::new(),
             requests: 0,
         }
     }
@@ -277,7 +288,8 @@ impl HistorySubdivision {
     }
 
     fn accept(&mut self, range: HistoryRange, value: Value) -> Result<()> {
-        let rows = decode_perp_price_rows(value, &range.request)?;
+        let (rows, observed) = decode_perp_price_page(value, &range.request)?;
+        self.observed.push(observed);
         let limit = range.request.limit.unwrap_or(PERP_PRICE_HISTORY_ROW_LIMIT);
         if rows.len() < limit {
             self.rows.extend(rows);
@@ -322,23 +334,33 @@ impl HistorySubdivision {
         Ok(())
     }
 
-    fn finish(self) -> Vec<PerpPriceRow> {
-        self.rows
+    /// Proven only through the oldest page's processed time, and not at all if
+    /// any page omitted it.
+    fn finish(self) -> PerpPriceHistory {
+        let observed_through_ms = self
+            .observed
+            .into_iter()
+            .collect::<Option<Vec<_>>>()
+            .and_then(|times| times.into_iter().min());
+        PerpPriceHistory {
+            rows: self.rows,
+            observed_through_ms,
+        }
     }
 }
 
-fn decode_perp_price_rows(
+fn decode_perp_price_page(
     value: Value,
     request: &PerpPriceHistoryRequest,
-) -> Result<Vec<PerpPriceRow>> {
-    let rows: Vec<PerpPriceRow> = serde_json::from_value(value)?;
+) -> Result<(Vec<PerpPriceRow>, Option<i64>)> {
+    let (rows, observed) = serde_json::from_value::<PerpPriceHistoryPage>(value)?.into_parts();
     if let Some(row) = rows.iter().find(|row| row.coin != request.coin) {
         return Err(Error::fail(format!(
             "perpPriceHistoryByTime coin mismatch: requested {}, got {}",
             request.coin, row.coin
         )));
     }
-    Ok(rows)
+    Ok((rows, observed))
 }
 
 #[cfg(test)]
@@ -370,7 +392,7 @@ mod tests {
         let request = PerpPriceHistoryRequest::new("BTC", 0);
         let mut history = accept_one(&request, json!([row("BTC", "hyperliquid", 1)])).unwrap();
         assert!(history.next_range().unwrap().is_none());
-        let rows = history.finish();
+        let rows = history.finish().rows;
         assert_eq!(rows.len(), 1);
         assert_eq!(rows[0].dex, "hyperliquid");
     }
@@ -380,7 +402,7 @@ mod tests {
         let request = PerpPriceHistoryRequest::new("xyz:AAOI", 0).dex("xyz");
         let mut history = accept_one(&request, json!([row("xyz:AAOI", "xyz", 1)])).unwrap();
         assert!(history.next_range().unwrap().is_none());
-        let rows = history.finish();
+        let rows = history.finish().rows;
         assert_eq!(rows[0].coin, "xyz:AAOI");
     }
 
@@ -401,7 +423,7 @@ mod tests {
         let rows: Vec<Value> = (0..1999).map(|t| row("BTC", "hyperliquid", t)).collect();
         let mut history = accept_one(&request, Value::Array(rows)).unwrap();
         assert!(history.next_range().unwrap().is_none());
-        assert_eq!(history.finish().len(), 1999);
+        assert_eq!(history.finish().rows.len(), 1999);
     }
 
     #[test]
@@ -416,7 +438,86 @@ mod tests {
         let request = PerpPriceHistoryRequest::new("BTC", 0);
         let mut history = accept_one(&request, json!([])).unwrap();
         assert!(history.next_range().unwrap().is_none());
-        assert!(history.finish().is_empty());
+        assert!(history.finish().rows.is_empty());
+    }
+
+    fn page(timestamp: i64, rows: Vec<Value>) -> Value {
+        json!({"height": 1_180_719_553_u64, "timestamp": timestamp, "prices": rows})
+    }
+
+    #[test]
+    fn height_page_reports_observed_through() {
+        let request = PerpPriceHistoryRequest::new("BTC", 0).end_time(100);
+        let history = accept_one(&request, page(150, vec![row("BTC", "hyperliquid", 40)]))
+            .unwrap()
+            .finish();
+        assert_eq!(history.observed_through_ms, Some(150));
+        assert_eq!(history.rows.len(), 1);
+    }
+
+    #[test]
+    fn bare_page_reports_no_observed_through() {
+        let request = PerpPriceHistoryRequest::new("BTC", 0).end_time(100);
+        let history = accept_one(&request, json!([row("BTC", "hyperliquid", 40)]))
+            .unwrap()
+            .finish();
+        assert_eq!(history.observed_through_ms, None);
+    }
+
+    #[test]
+    fn height_page_still_checks_coin() {
+        let request = PerpPriceHistoryRequest::new("BTC", 0);
+        let error = accept_one(&request, page(1, vec![row("ETH", "hyperliquid", 1)])).unwrap_err();
+        assert!(error.to_string().contains("coin mismatch"));
+    }
+
+    #[test]
+    fn subdivided_pages_prove_only_the_oldest_processed_time() {
+        let request = PerpPriceHistoryRequest::new("BTC", 0)
+            .end_time(100)
+            .limit(3);
+        let rows = |times: &[i64]| -> Vec<Value> {
+            times
+                .iter()
+                .map(|t| row("BTC", "hyperliquid", *t))
+                .collect()
+        };
+        let mut history = HistorySubdivision::new(&request);
+        let whole = history.next_range().unwrap().unwrap();
+        history
+            .accept(whole, page(300, rows(&[0, 50, 100])))
+            .unwrap();
+        let left = history.next_range().unwrap().unwrap();
+        history.accept(left, page(200, rows(&[0, 50]))).unwrap();
+        let right = history.next_range().unwrap().unwrap();
+        history.accept(right, page(250, rows(&[50, 100]))).unwrap();
+        assert!(history.next_range().unwrap().is_none());
+        assert_eq!(history.finish().observed_through_ms, Some(200));
+    }
+
+    #[test]
+    fn one_bare_page_voids_observed_through() {
+        let request = PerpPriceHistoryRequest::new("BTC", 0)
+            .end_time(100)
+            .limit(3);
+        let rows = |times: &[i64]| -> Vec<Value> {
+            times
+                .iter()
+                .map(|t| row("BTC", "hyperliquid", *t))
+                .collect()
+        };
+        let mut history = HistorySubdivision::new(&request);
+        let whole = history.next_range().unwrap().unwrap();
+        history
+            .accept(whole, page(300, rows(&[0, 50, 100])))
+            .unwrap();
+        let left = history.next_range().unwrap().unwrap();
+        history.accept(left, page(200, rows(&[0, 50]))).unwrap();
+        let right = history.next_range().unwrap().unwrap();
+        history
+            .accept(right, Value::Array(rows(&[50, 100])))
+            .unwrap();
+        assert_eq!(history.finish().observed_through_ms, None);
     }
 
     #[test]
@@ -479,6 +580,7 @@ mod tests {
         assert_eq!(
             history
                 .finish()
+                .rows
                 .into_iter()
                 .map(|row| row.time)
                 .collect::<Vec<_>>(),
