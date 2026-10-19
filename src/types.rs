@@ -992,6 +992,10 @@ pub struct OutcomeSideStats {
     pub volume_notional: f64,
     pub first_trade_ms: Option<i64>,
     pub last_trade_ms: Option<i64>,
+    pub volume_notional_24h: f64,
+    pub volume_contracts_24h: f64,
+    /// Outstanding shares on this side.
+    pub open_interest_contracts: f64,
 }
 
 /// One row from `registeredOutcomes` / `settledOutcomes` (and the by-id variants).
@@ -1132,6 +1136,9 @@ fn parse_side_stats(side: Option<&Value>) -> OutcomeSideStats {
         volume_notional: stat_f64(side, "volumeNotional"),
         first_trade_ms: nonzero_ms(side, "firstTrade"),
         last_trade_ms: nonzero_ms(side, "lastTrade"),
+        volume_notional_24h: stat_f64(side, "volumeNotional24h"),
+        volume_contracts_24h: stat_f64(side, "volumeContracts24h"),
+        open_interest_contracts: stat_f64(side, "openInterestContracts"),
     }
 }
 
@@ -1159,6 +1166,27 @@ fn nonzero_ms(side: Option<&Value>, key: &str) -> Option<i64> {
 mod registered_outcome_tests {
     use super::*;
     use serde_json::json;
+
+    /// Live `registeredOutcomes` side, api.hydromancer.xyz, 2026-10-19.
+    #[test]
+    fn side_stats_carry_the_24h_volume_and_open_interest() {
+        let value = json!({"outcomes": [{
+            "outcomeId": 3600,
+            "yesAssetId": "#36000",
+            "noAssetId": "#36001",
+            "yesStats": {"coin": "#36000", "trades": 9, "volumeNotional": "1000",
+                "volumeNotional24h": "231837.19", "volumeContracts24h": "267798.00",
+                "openInterestContracts": "61411.00", "lastPrice": "0.8719"},
+            "noStats": {"coin": "#36001", "volumeNotional24h": "35960.81",
+                "volumeContracts24h": "267798.00", "openInterestContracts": "32860.00"}
+        }]});
+        let row = &parse_hydromancer_outcomes(&value)[0];
+        assert_eq!(row.yes_stats.volume_notional_24h, 231837.19);
+        assert_eq!(row.yes_stats.volume_contracts_24h, 267798.0);
+        assert_eq!(row.yes_stats.open_interest_contracts, 61411.0);
+        assert_eq!(row.no_stats.volume_notional_24h, 35960.81);
+        assert_eq!(row.no_stats.open_interest_contracts, 32860.0);
+    }
 
     #[test]
     fn sums_both_sides_and_keeps_yes_last_price() {

@@ -18,6 +18,8 @@ use crate::types::{
 
 /// Documented maximum for `registeredOutcomes`.
 pub const REGISTERED_OUTCOMES_LIMIT: usize = 100;
+/// Bounds a cursor walk of `registeredOutcomes` (100 rows a page).
+const MAX_REGISTERED_OUTCOME_PAGES: usize = 50;
 
 const HISTORY_MAX_DEPTH: usize = 24;
 const HISTORY_REQUEST_BUDGET: usize = 64;
@@ -137,6 +139,31 @@ impl Client {
 
     pub async fn settled_outcomes_by_id(&self, ids: &[u64]) -> Result<Vec<HydromancerOutcome>> {
         self.outcomes_by_id("settledOutcomesById", ids).await
+    }
+
+    /// Every registered (unsettled) outcome, all venues, walking the cursor.
+    pub async fn all_registered_outcomes(&self) -> Result<Vec<HydromancerOutcome>> {
+        let mut rows = Vec::new();
+        let mut cursor: Option<String> = None;
+        for _ in 0..MAX_REGISTERED_OUTCOME_PAGES {
+            let mut payload =
+                outcomes_list_payload("registeredOutcomes", None, REGISTERED_OUTCOMES_LIMIT);
+            if let Some(cursor) = &cursor {
+                payload["cursor"] = Value::from(cursor.as_str());
+            }
+            let value = self.info(payload).await?;
+            require_outcomes_list(&value, "registeredOutcomes")?;
+            rows.extend(parse_hydromancer_outcomes(&value));
+            match value.get("cursor").and_then(Value::as_str) {
+                Some(next) if value.get("hasMore").and_then(Value::as_bool) != Some(false) => {
+                    cursor = Some(next.to_string())
+                }
+                _ => return Ok(rows),
+            }
+        }
+        Err(Error::fail(format!(
+            "registeredOutcomes did not end within {MAX_REGISTERED_OUTCOME_PAGES} pages"
+        )))
     }
 
     pub async fn registered_outcomes_by_id(&self, ids: &[u64]) -> Result<Vec<HydromancerOutcome>> {
