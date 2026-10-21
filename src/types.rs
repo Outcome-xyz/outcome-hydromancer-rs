@@ -1013,6 +1013,17 @@ pub struct HydromancerOutcome {
     pub no_stats: OutcomeSideStats,
     /// `true` when the wire object carries `settleFraction`.
     pub settled: bool,
+    pub template_id: Option<String>,
+    /// Block of the event that registered the outcome; `None` unless both
+    /// `time` and `blockNumber` are present.
+    pub registered_at: Option<ChainPosition>,
+}
+
+/// `registeredAt`: where on chain an outcome was registered.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct ChainPosition {
+    pub time_ms: i64,
+    pub block_number: u64,
 }
 
 /// One `candleSnapshot` bucket. Wire names: `s`, `t`, `q`, `v`, `n`, `x`.
@@ -1126,6 +1137,13 @@ fn parse_hydromancer_outcome(row: &Value) -> Option<HydromancerOutcome> {
         settled: row
             .get("settleFraction")
             .is_some_and(|value| !value.is_null()),
+        template_id: string_field(row, "templateId"),
+        registered_at: row.get("registeredAt").and_then(|at| {
+            Some(ChainPosition {
+                time_ms: at.get("time").and_then(Value::as_i64)?,
+                block_number: at.get("blockNumber").and_then(Value::as_u64)?,
+            })
+        }),
     })
 }
 
@@ -1211,6 +1229,45 @@ mod registered_outcome_tests {
     #[test]
     fn tolerates_a_missing_outcomes_list() {
         assert!(parse_registered_outcome_stats(&json!({"error": "x"})).is_empty());
+    }
+
+    /// Live `registeredOutcomesById` row (outcome 7186), api.hydromancer.xyz,
+    /// 2026-10-21; stats trimmed.
+    #[test]
+    fn by_id_rows_carry_the_template_and_registration_position() {
+        let value = json!({"outcomes": [{
+            "outcomeId": 7186,
+            "registeredAt": {"time": 1790814795921i64, "blockNumber": 1167199569u64, "txIndex": 0},
+            "kind": "price",
+            "name": "template:priceTouch",
+            "description": "perp:HYPE|priceDescription:HYPE-USDC perp mark|seconds:3|target:75|time:20261101-0000",
+            "templateId": "priceTouch",
+            "deployerVenue": "out",
+            "deployerAddress": "0xf1923927d7d2847191fb7ef8b1a16028aa5ae754",
+            "yesAssetId": "#71860",
+            "noAssetId": "#71861"
+        }], "questions": [], "hasMore": false});
+        let row = &parse_hydromancer_outcomes(&value)[0];
+        assert_eq!(row.template_id.as_deref(), Some("priceTouch"));
+        assert_eq!(
+            row.registered_at,
+            Some(ChainPosition {
+                time_ms: 1790814795921,
+                block_number: 1167199569,
+            })
+        );
+        assert!(!row.settled);
+    }
+
+    #[test]
+    fn a_row_without_a_complete_registration_has_none() {
+        let value = json!({"outcomes": [
+            {"outcomeId": 1},
+            {"outcomeId": 2, "registeredAt": {"time": 1790814795921i64}}
+        ]});
+        let rows = parse_hydromancer_outcomes(&value);
+        assert_eq!(rows[0].registered_at, None);
+        assert_eq!(rows[1].registered_at, None);
     }
 }
 
