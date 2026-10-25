@@ -4,6 +4,7 @@
 
 use std::time::Duration;
 
+use outcome_observability::Upstream;
 use serde_json::{json, Value};
 
 use crate::error::{Error, Result};
@@ -47,6 +48,17 @@ impl Client {
     }
 
     pub async fn info(&self, payload: Value) -> Result<Value> {
+        let operation = payload
+            .get("type")
+            .and_then(Value::as_str)
+            .unwrap_or("unknown")
+            .to_string();
+        self.send_info(payload).await.inspect_err(|error| {
+            outcome_observability::upstream_error(Upstream::Hydromancer, &operation, error)
+        })
+    }
+
+    async fn send_info(&self, payload: Value) -> Result<Value> {
         let started = std::time::Instant::now();
         let response = match self
             .http
@@ -228,9 +240,16 @@ impl Client {
         request: &PerpPriceHistoryRequest,
     ) -> Result<PerpPriceHistory> {
         let mut history = HistorySubdivision::new(&request.clone().include_height());
-        while let Some(range) = history.next_range()? {
+        let local = |error: &Error| {
+            outcome_observability::upstream_error(
+                Upstream::Hydromancer,
+                "perp_price_history",
+                error,
+            )
+        };
+        while let Some(range) = history.next_range().inspect_err(local)? {
             let value = self.info(range.request.payload()).await?;
-            history.accept(range, value)?;
+            history.accept(range, value).inspect_err(local)?;
         }
         Ok(history.finish())
     }
@@ -715,5 +734,67 @@ mod tests {
     fn outcomes_list_requires_outcomes_key() {
         assert!(require_outcomes_list(&json!({"questions": []}), "settledOutcomes").is_err());
         assert!(require_outcomes_list(&json!({"outcomes": []}), "settledOutcomes").is_ok());
+    }
+
+    #[derive(Clone, Default)]
+    struct Captured(std::sync::Arc<std::sync::Mutex<Vec<u8>>>);
+
+    impl std::io::Write for Captured {
+        fn write(&mut self, buf: &[u8]) -> std::io::Result<usize> {
+            self.0.lock().unwrap().extend_from_slice(buf);
+            Ok(buf.len())
+        }
+        fn flush(&mut self) -> std::io::Result<()> {
+            Ok(())
+        }
+    }
+
+    async fn serve_once(status_line: &'static str, body: &'static str) -> String {
+        use tokio::io::{AsyncReadExt, AsyncWriteExt};
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let base = format!("http://{}", listener.local_addr().unwrap());
+        tokio::spawn(async move {
+            let (mut socket, _) = listener.accept().await.unwrap();
+            let mut buf = [0u8; 4096];
+            let _ = socket.read(&mut buf).await;
+            let response = format!(
+                "HTTP/1.1 {status_line}\r\ncontent-length: {}\r\nconnection: close\r\n\r\n{body}",
+                body.len()
+            );
+            socket.write_all(response.as_bytes()).await.unwrap();
+        });
+        base
+    }
+
+    #[tokio::test]
+    async fn failed_price_history_logs_the_upstream_cause() {
+        let base = serve_once("429 Too Many Requests", "rate limit exceeded").await;
+        let client = Client::with_base(base, "key".into()).unwrap();
+        let captured = Captured::default();
+        let writer = captured.clone();
+        let subscriber = tracing_subscriber::fmt()
+            .json()
+            .with_writer(move || writer.clone())
+            .finish();
+        let _guard = tracing::subscriber::set_default(subscriber);
+
+        let request = PerpPriceHistoryRequest::new("HYPE", 0).end_time(1_000);
+        assert!(client
+            .perp_price_history_with_height(&request)
+            .await
+            .is_err());
+
+        let out = String::from_utf8(captured.0.lock().unwrap().clone()).unwrap();
+        let line: Value = out
+            .lines()
+            .map(|line| serde_json::from_str::<Value>(line).unwrap())
+            .find(|line| line["fields"]["message"] == "upstream.fail")
+            .expect("upstream.fail logged");
+        assert_eq!(line["level"], "WARN");
+        assert_eq!(line["fields"]["upstream"], "hydromancer");
+        assert_eq!(line["fields"]["operation"], "perpPriceHistoryByTime");
+        let error = line["fields"]["error"].as_str().unwrap();
+        assert!(error.contains("429"), "{error}");
+        assert!(error.contains("rate limit exceeded"), "{error}");
     }
 }

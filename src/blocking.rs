@@ -7,6 +7,7 @@ use std::path::Path;
 use std::time::{Duration, Instant};
 
 use anyhow::{bail, Context, Result};
+use outcome_observability::Upstream;
 use reqwest::blocking::Client;
 use rusqlite::{params, Connection, OptionalExtension};
 use serde_json::{json, Value};
@@ -57,6 +58,17 @@ impl BlockingClient {
     }
 
     fn post(&self, payload: Value) -> Result<Value> {
+        let operation = payload
+            .get("type")
+            .and_then(Value::as_str)
+            .unwrap_or("unknown")
+            .to_string();
+        self.send(payload).inspect_err(|error| {
+            outcome_observability::upstream_error(Upstream::Hydromancer, &operation, error.as_ref())
+        })
+    }
+
+    fn send(&self, payload: Value) -> Result<Value> {
         let kind = payload
             .get("type")
             .and_then(Value::as_str)
