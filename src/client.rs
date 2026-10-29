@@ -239,6 +239,17 @@ impl Client {
         &self,
         request: &PerpPriceHistoryRequest,
     ) -> Result<PerpPriceHistory> {
+        self.perp_price_history_with_progress(request, &|_| {})
+            .await
+    }
+
+    /// `perp_price_history_with_height`, reporting the percent of a bounded
+    /// range fetched after every page.
+    pub async fn perp_price_history_with_progress(
+        &self,
+        request: &PerpPriceHistoryRequest,
+        progress: &(dyn Fn(u8) + Send + Sync),
+    ) -> Result<PerpPriceHistory> {
         let mut history = HistorySubdivision::new(&request.clone().include_height());
         let local = |error: &Error| {
             outcome_observability::upstream_error(
@@ -250,6 +261,9 @@ impl Client {
         while let Some(range) = history.next_range().inspect_err(local)? {
             let value = self.info(range.request.payload()).await?;
             history.accept(range, value).inspect_err(local)?;
+            if let Some(percent) = history.progress_percent() {
+                progress(percent);
+            }
         }
         Ok(history.finish())
     }
@@ -293,6 +307,11 @@ struct HistorySubdivision {
     rows: Vec<PerpPriceRow>,
     observed: Vec<Option<i64>>,
     requests: usize,
+    /// End of the newest complete page. Pages complete oldest first, so this
+    /// is how far the range is fetched.
+    fetched_through_ms: i64,
+    start_ms: i64,
+    end_ms: Option<i64>,
 }
 
 impl HistorySubdivision {
@@ -305,7 +324,18 @@ impl HistorySubdivision {
             rows: Vec::new(),
             observed: Vec::new(),
             requests: 0,
+            fetched_through_ms: request.start_time,
+            start_ms: request.start_time,
+            end_ms: request.end_time,
         }
+    }
+
+    /// `None` for an unbounded range, whose size is unknown.
+    fn progress_percent(&self) -> Option<u8> {
+        let end = self.end_ms?;
+        let span = end.saturating_sub(self.start_ms).max(1);
+        let done = self.fetched_through_ms.saturating_sub(self.start_ms);
+        Some((done.saturating_mul(100) / span).clamp(0, 100) as u8)
     }
 
     fn next_range(&mut self) -> Result<Option<HistoryRange>> {
@@ -339,6 +369,9 @@ impl HistorySubdivision {
         let limit = range.request.limit.unwrap_or(PERP_PRICE_HISTORY_ROW_LIMIT);
         if rows.len() < limit {
             self.rows.extend(rows);
+            if let Some(end) = range.request.end_time {
+                self.fetched_through_ms = self.fetched_through_ms.max(end);
+            }
             return Ok(());
         }
 
@@ -632,6 +665,42 @@ mod tests {
                 .collect::<Vec<_>>(),
             vec![0, 50, 50, 100]
         );
+    }
+
+    #[test]
+    fn progress_follows_the_newest_complete_page_through_subdivision() {
+        let request = PerpPriceHistoryRequest::new("BTC", 0)
+            .end_time(100)
+            .limit(3);
+        let mut history = HistorySubdivision::new(&request);
+        assert_eq!(history.progress_percent(), Some(0));
+
+        let whole = history.next_range().unwrap().unwrap();
+        let saturated = json!([
+            row("BTC", "hyperliquid", 0),
+            row("BTC", "hyperliquid", 50),
+            row("BTC", "hyperliquid", 100)
+        ]);
+        history.accept(whole, saturated).unwrap();
+        assert_eq!(history.progress_percent(), Some(0));
+
+        let left = history.next_range().unwrap().unwrap();
+        history
+            .accept(left, json!([row("BTC", "hyperliquid", 0)]))
+            .unwrap();
+        assert_eq!(history.progress_percent(), Some(51));
+
+        let right = history.next_range().unwrap().unwrap();
+        history
+            .accept(right, json!([row("BTC", "hyperliquid", 100)]))
+            .unwrap();
+        assert_eq!(history.progress_percent(), Some(100));
+    }
+
+    #[test]
+    fn progress_is_unknown_for_an_unbounded_range() {
+        let history = HistorySubdivision::new(&PerpPriceHistoryRequest::new("BTC", 0));
+        assert_eq!(history.progress_percent(), None);
     }
 
     #[test]
