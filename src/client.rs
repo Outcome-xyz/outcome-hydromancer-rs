@@ -305,7 +305,8 @@ struct HistoryRange {
 struct HistorySubdivision {
     pending: Vec<HistoryRange>,
     rows: Vec<PerpPriceRow>,
-    observed: Vec<Option<i64>>,
+    /// The indexed tip each kept (short) page reported.
+    indexed_through: Vec<Option<i64>>,
     requests: usize,
     /// End of the newest complete page. Pages complete oldest first, so this
     /// is how far the range is fetched.
@@ -322,7 +323,7 @@ impl HistorySubdivision {
                 depth: 0,
             }],
             rows: Vec::new(),
-            observed: Vec::new(),
+            indexed_through: Vec::new(),
             requests: 0,
             fetched_through_ms: request.start_time,
             start_ms: request.start_time,
@@ -364,23 +365,27 @@ impl HistorySubdivision {
     }
 
     fn accept(&mut self, range: HistoryRange, value: Value) -> Result<()> {
-        let (rows, observed) = decode_perp_price_page(value, &range.request)?;
-        self.observed.push(observed);
+        let (rows, reported_ms) = decode_perp_price_page(value, &range.request)?;
         let limit = range.request.limit.unwrap_or(PERP_PRICE_HISTORY_ROW_LIMIT);
-        if rows.len() < limit {
-            self.rows.extend(rows);
-            if let Some(end) = range.request.end_time {
-                self.fetched_through_ms = self.fetched_through_ms.max(end);
-            }
-            return Ok(());
+        if rows.len() >= limit {
+            // A full page reports its last row, a cursor: it proves nothing
+            // about how far Hydromancer has indexed.
+            return self.subdivide(range, rows.len(), limit);
         }
+        self.indexed_through.push(reported_ms);
+        self.rows.extend(rows);
+        if let Some(end) = range.request.end_time {
+            self.fetched_through_ms = self.fetched_through_ms.max(end);
+        }
+        Ok(())
+    }
 
+    fn subdivide(&mut self, range: HistoryRange, rows: usize, limit: usize) -> Result<()> {
         let start = range.request.start_time;
         let end = range.request.end_time.ok_or_else(|| {
             Error::fail(format!(
-                "perpPriceHistoryByTime for {} returned {} rows (limit {limit}); an unbounded range cannot be subdivided safely",
+                "perpPriceHistoryByTime for {} returned {rows} rows (limit {limit}); an unbounded range cannot be subdivided safely",
                 range.request.coin,
-                rows.len()
             ))
         })?;
         let span = end.checked_sub(start).ok_or_else(|| {
@@ -413,11 +418,11 @@ impl HistorySubdivision {
         Ok(())
     }
 
-    /// Proven only through the oldest page's processed time, and not at all if
-    /// any page omitted it.
+    /// Proven only through the oldest kept page's indexed tip, and not at all
+    /// if any kept page omitted it.
     fn finish(self) -> PerpPriceHistory {
         let observed_through_ms = self
-            .observed
+            .indexed_through
             .into_iter()
             .collect::<Option<Vec<_>>>()
             .and_then(|times| times.into_iter().min());
@@ -550,28 +555,102 @@ mod tests {
         assert!(error.to_string().contains("coin mismatch"));
     }
 
+    /// Hydromancer as probed on mainnet: a full page (`min(limit, 2000)`
+    /// rows) reports its last row as `timestamp`, a cursor; a short page
+    /// reports the indexed tip. Bounds are inclusive; nothing past the tip is
+    /// served.
+    fn hydromancer_page(times: &[i64], request: &PerpPriceHistoryRequest, tip: i64) -> Value {
+        let limit = request
+            .limit
+            .unwrap_or(PERP_PRICE_HISTORY_ROW_LIMIT)
+            .min(PERP_PRICE_HISTORY_ROW_LIMIT);
+        let end = request.end_time.unwrap_or(i64::MAX).min(tip);
+        let rows: Vec<i64> = times
+            .iter()
+            .copied()
+            .filter(|t| *t >= request.start_time && *t <= end)
+            .take(limit)
+            .collect();
+        let timestamp = match rows.last() {
+            Some(last) if rows.len() == limit => *last,
+            _ => tip,
+        };
+        page(
+            timestamp,
+            rows.iter().map(|t| row("BTC", "hyperliquid", *t)).collect(),
+        )
+    }
+
+    /// Runs a subdivision against the fake; `tip` is the indexed tip each
+    /// request sees.
+    fn drive(
+        request: &PerpPriceHistoryRequest,
+        times: &[i64],
+        tip: impl Fn(&PerpPriceHistoryRequest) -> i64,
+    ) -> PerpPriceHistory {
+        let mut history = HistorySubdivision::new(request);
+        while let Some(range) = history.next_range().unwrap() {
+            let value = hydromancer_page(times, &range.request, tip(&range.request));
+            history.accept(range, value).unwrap();
+        }
+        history.finish()
+    }
+
     #[test]
-    fn subdivided_pages_prove_only_the_oldest_processed_time() {
+    fn a_full_pages_cursor_is_not_observed_through() {
         let request = PerpPriceHistoryRequest::new("BTC", 0)
             .end_time(100)
             .limit(3);
-        let rows = |times: &[i64]| -> Vec<Value> {
-            times
-                .iter()
-                .map(|t| row("BTC", "hyperliquid", *t))
-                .collect()
-        };
-        let mut history = HistorySubdivision::new(&request);
-        let whole = history.next_range().unwrap().unwrap();
-        history
-            .accept(whole, page(300, rows(&[0, 50, 100])))
-            .unwrap();
-        let left = history.next_range().unwrap().unwrap();
-        history.accept(left, page(200, rows(&[0, 50]))).unwrap();
-        let right = history.next_range().unwrap().unwrap();
-        history.accept(right, page(250, rows(&[50, 100]))).unwrap();
-        assert!(history.next_range().unwrap().is_none());
-        assert_eq!(history.finish().observed_through_ms, Some(200));
+        let history = drive(&request, &[0, 30, 60, 90], |_| 500);
+        assert_eq!(history.observed_through_ms, Some(500));
+    }
+
+    #[test]
+    fn data_ending_exactly_at_the_limit_is_observed_through_the_tip() {
+        let request = PerpPriceHistoryRequest::new("BTC", 0)
+            .end_time(100)
+            .limit(3);
+        let history = drive(&request, &[0, 50, 100], |_| 500);
+        assert_eq!(history.observed_through_ms, Some(500));
+    }
+
+    #[test]
+    fn proven_only_through_the_oldest_tip_a_kept_page_reported() {
+        let request = PerpPriceHistoryRequest::new("BTC", 0)
+            .end_time(100)
+            .limit(3);
+        let tip = |range: &PerpPriceHistoryRequest| if range.start_time == 0 { 200 } else { 250 };
+        let history = drive(&request, &[0, 30, 60, 90], tip);
+        assert_eq!(history.observed_through_ms, Some(200));
+    }
+
+    #[test]
+    fn a_lagging_tip_is_reported_below_the_range_end() {
+        let request = PerpPriceHistoryRequest::new("BTC", 0)
+            .end_time(100)
+            .limit(3);
+        let history = drive(&request, &[0, 30, 60, 90], |_| 80);
+        assert_eq!(history.observed_through_ms, Some(80));
+        assert_eq!(
+            history.rows.iter().map(|row| row.time).collect::<Vec<_>>(),
+            vec![0, 30, 60]
+        );
+    }
+
+    #[test]
+    fn a_twelve_hour_range_is_observed_through_its_end() {
+        const TWELVE_HOURS: i64 = 12 * 60 * 60 * 1000;
+        let start = 1_790_813_771_271;
+        let end = start + TWELVE_HOURS;
+        let tip = end + 30 * 24 * 60 * 60 * 1000;
+        let times: Vec<i64> = (start..=end).step_by(3_000).collect();
+        let request = PerpPriceHistoryRequest::new("BTC", start).end_time(end);
+        let history = drive(&request, &times, |_| tip);
+        assert!(
+            matches!(history.observed_through_ms, Some(at) if at >= end),
+            "observed through {:?}, needs {end}",
+            history.observed_through_ms
+        );
     }
 
     #[test]

@@ -147,3 +147,58 @@ async fn include_height_covers_a_past_window_on_native_and_hip3() {
             .all(|row| row.coin == coin && row.time >= start && row.time <= end));
     }
 }
+
+/// The vendor behaviour `observed_through_ms` relies on: a full page reports
+/// its last row, a cursor; a short page reports the indexed tip.
+#[tokio::test]
+#[ignore = "needs HYDROMANCER_API_KEY_MAINNET and network"]
+async fn a_full_page_reports_its_last_row_and_a_short_page_the_tip() {
+    let Some(client) = client() else {
+        panic!("HYDROMANCER_API_KEY_MAINNET is not set");
+    };
+    let now = now_ms();
+    let start = now - 86_400_000;
+    let full = PerpPriceHistoryRequest::new("BTC", start)
+        .end_time(start + 3_600_000)
+        .limit(10)
+        .include_height();
+    let page = client.info(full.payload()).await.unwrap();
+    let prices = page["prices"].as_array().unwrap();
+    assert_eq!(prices.len(), 10);
+    assert_eq!(page["timestamp"], prices[9]["time"], "full page: cursor");
+
+    let short = PerpPriceHistoryRequest::new("BTC", start)
+        .end_time(start + 30_000)
+        .include_height();
+    let page = client.info(short.payload()).await.unwrap();
+    let prices = page["prices"].as_array().unwrap();
+    assert!(prices.len() < 2000, "short page: {} rows", prices.len());
+    let last = prices.last().and_then(|row| row["time"].as_i64()).unwrap();
+    let tip = page["timestamp"].as_i64().unwrap();
+    // The tip is the indexer's head, far past the window; how close to the
+    // wall clock depends on indexing lag.
+    assert!(
+        tip > start + 3_600_000 && tip > last,
+        "short page: tip {tip}, last row {last}"
+    );
+}
+
+/// Outcome 7173's first full-life NO slice: 12 h, about 14k rows, split into
+/// many pages. Must be proven through its end.
+#[tokio::test]
+#[ignore = "needs HYDROMANCER_API_KEY_MAINNET and network"]
+async fn a_subdivided_twelve_hour_range_is_observed_through_its_end() {
+    let Some(client) = client() else {
+        panic!("HYDROMANCER_API_KEY_MAINNET is not set");
+    };
+    let start = 1_790_813_771_271;
+    let end = start + 12 * 3_600_000;
+    let request = PerpPriceHistoryRequest::new("BTC", start).end_time(end);
+    let history = client
+        .perp_price_history_with_height(&request)
+        .await
+        .unwrap();
+    let observed = history.observed_through_ms.expect("timestamp present");
+    assert!(observed >= end, "processed {observed} < end {end}");
+    assert!(history.rows.len() > 2000, "{} rows", history.rows.len());
+}

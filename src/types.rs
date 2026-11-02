@@ -134,8 +134,10 @@ impl PerpPriceHistoryRequest {
     }
 }
 
-/// One perpPriceHistoryByTime response: bare rows, or (with `includeHeight`)
-/// rows plus the latest block Hydromancer had processed when answering.
+/// One perpPriceHistoryByTime response: bare rows, or rows plus `height` /
+/// `timestamp`. On a short page (fewer than `min(limit, 2000)` rows) those are
+/// the latest block Hydromancer had indexed; on a full page they are the last
+/// row's, a cursor (probed on mainnet 2026-11-02).
 #[derive(Debug, Clone, Deserialize, PartialEq)]
 #[serde(untagged)]
 pub enum PerpPriceHistoryPage {
@@ -158,8 +160,9 @@ impl PerpPriceHistoryPage {
     }
 }
 
-/// Rows for a requested range. `observed_through_ms` is the processed-block
-/// time every page reported; no round exists in `(last row, observed_through]`.
+/// Rows for a requested range. `observed_through_ms` is the oldest indexed tip
+/// the kept (short) pages reported; no round exists in
+/// `(last row, observed_through]`.
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct PerpPriceHistory {
     pub rows: Vec<PerpPriceRow>,
