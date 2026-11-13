@@ -1,7 +1,9 @@
 //! Hyperliquid-shaped bodies rendered from Hydromancer rows, so a caller of
 //! `outcomeMeta` / `settledOutcome` can be served by Hydromancer unchanged.
 //! Only rows of one venue are rendered: an outcome without a venue is never
-//! ours.
+//! ours. A row Hyperliquid's shape cannot hold (no side specs, quote token or
+//! fallback) is left out rather than rendered with `null`s: one such row
+//! must not fail every typed reader of the body.
 
 use std::collections::BTreeMap;
 
@@ -23,7 +25,9 @@ pub fn render_outcome_meta(venue: &str, pages: &[Value], venues_overview: &Value
                 row.get("outcomeId").and_then(Value::as_u64),
                 in_venue(row, venue),
             ) {
-                outcomes.insert(id, render_outcome(id, row));
+                if let Some(outcome) = render_outcome(id, row) {
+                    outcomes.insert(id, outcome);
+                }
             }
         }
         for row in rows(page, "questions") {
@@ -31,7 +35,9 @@ pub fn render_outcome_meta(venue: &str, pages: &[Value], venues_overview: &Value
                 row.get("questionId").and_then(Value::as_u64),
                 in_venue(row, venue),
             ) {
-                questions.insert(id, render_question(id, row));
+                if let Some(question) = render_question(id, row) {
+                    questions.insert(id, question);
+                }
             }
         }
     }
@@ -43,7 +49,8 @@ pub fn render_outcome_meta(venue: &str, pages: &[Value], venues_overview: &Value
 }
 
 /// Hyperliquid `settledOutcome` for `outcome` from a `settledOutcomesById`
-/// body: `null` when the body has no settled row for it.
+/// body: `null` when the body has no settled row for it. `spec` is left out
+/// when the row cannot be rendered; the fraction is what callers read.
 pub fn render_settled_outcome(outcome: u64, body: &Value) -> Value {
     let Some(row) = rows(body, "outcomes").iter().find(|row| {
         row.get("outcomeId").and_then(Value::as_u64) == Some(outcome)
@@ -52,7 +59,9 @@ pub fn render_settled_outcome(outcome: u64, body: &Value) -> Value {
         return Value::Null;
     };
     let mut settled = Map::new();
-    settled.insert("spec".into(), render_outcome(outcome, row));
+    if let Some(spec) = render_outcome(outcome, row) {
+        settled.insert("spec".into(), spec);
+    }
     if let Some(fraction) = row.get("settleFraction").and_then(Value::as_str) {
         settled.insert("settleFraction".into(), Value::from(hl_decimal(fraction)));
     }
@@ -62,13 +71,13 @@ pub fn render_settled_outcome(outcome: u64, body: &Value) -> Value {
     Value::Object(settled)
 }
 
-fn render_outcome(id: u64, row: &Value) -> Value {
+fn render_outcome(id: u64, row: &Value) -> Option<Value> {
     let mut out = Map::new();
     out.insert("outcome".into(), Value::from(id));
     out.insert("name".into(), text(row, "name"));
     out.insert("description".into(), text(row, "description"));
-    out.insert("sideSpecs".into(), side_specs(row.get("sideSpecs")));
-    out.insert("quoteToken".into(), quote_token(row.get("quoteToken")));
+    out.insert("sideSpecs".into(), side_specs(row.get("sideSpecs"))?);
+    out.insert("quoteToken".into(), quote_token(row.get("quoteToken"))?);
     if let Some(venue) = row.get("deployerVenue").and_then(Value::as_str) {
         out.insert("venue".into(), Value::from(venue));
     }
@@ -80,18 +89,19 @@ fn render_outcome(id: u64, row: &Value) -> Value {
     {
         out.insert("deployerFeeScale".into(), Value::from(hl_decimal(scale)));
     }
-    Value::Object(out)
+    Some(Value::Object(out))
 }
 
-fn render_question(id: u64, row: &Value) -> Value {
-    json!({
+fn render_question(id: u64, row: &Value) -> Option<Value> {
+    let fallback = row.get("fallbackOutcome").and_then(Value::as_u64)?;
+    Some(json!({
         "question": id,
         "name": text(row, "name"),
         "description": text(row, "description"),
-        "fallbackOutcome": row.get("fallbackOutcome").cloned().unwrap_or(Value::Null),
+        "fallbackOutcome": fallback,
         "namedOutcomes": outcome_ids(row.get("namedOutcomes")),
         "settledNamedOutcomes": outcome_ids(row.get("settledNamedOutcomes")),
-    })
+    }))
 }
 
 /// Hyperliquid's `deployers[]` entry for `venue`: `[permission, [addresses]]`
@@ -146,26 +156,26 @@ fn text(row: &Value, key: &str) -> Value {
     Value::from(row.get(key).and_then(Value::as_str).unwrap_or_default())
 }
 
-/// `sideSpecs` arrives as an array, or (WS) as a JSON-encoded string.
-fn side_specs(value: Option<&Value>) -> Value {
-    match value {
-        Some(Value::String(encoded)) => serde_json::from_str(encoded).unwrap_or(Value::Null),
-        Some(specs) => specs.clone(),
-        None => Value::Null,
-    }
+/// `sideSpecs` as an array; it arrives as one, or (WS) JSON-encoded.
+fn side_specs(value: Option<&Value>) -> Option<Value> {
+    let specs = match value? {
+        Value::String(encoded) => serde_json::from_str(encoded).ok()?,
+        specs => specs.clone(),
+    };
+    specs.is_array().then_some(specs)
 }
 
-fn quote_token(value: Option<&Value>) -> Value {
-    let token = match value {
-        Some(Value::Number(index)) => index.to_string(),
-        Some(Value::String(token)) => token.clone(),
-        _ => return Value::Null,
+fn quote_token(value: Option<&Value>) -> Option<Value> {
+    let token = match value? {
+        Value::Number(index) => index.to_string(),
+        Value::String(token) => token.clone(),
+        _ => return None,
     };
-    Value::from(if token == USDC_TOKEN_INDEX {
+    Some(Value::from(if token == USDC_TOKEN_INDEX {
         "USDC".into()
     } else {
         token
-    })
+    }))
 }
 
 /// Bare ids, or `{outcomeId}` objects (both shapes seen on mainnet).
@@ -332,6 +342,49 @@ mod tests {
         let mut expected = hl;
         expected.as_object_mut().unwrap().remove("details");
         assert_eq!(rendered, expected);
+    }
+
+    /// One malformed row must not cost the whole venue its body: typed
+    /// readers (`Market.sideSpecs`, `quoteToken`, `Question.fallbackOutcome`)
+    /// reject `null`.
+    #[test]
+    fn rows_hyperliquid_cannot_hold_are_left_out() {
+        let good = json!({"outcomeId": 1, "deployerVenue": "out", "name": "n", "description": "d",
+            "sideSpecs": [{"name": "Yes"}, {"name": "No"}], "quoteToken": "0"});
+        let mut no_specs = good.clone();
+        no_specs["outcomeId"] = json!(2);
+        no_specs.as_object_mut().unwrap().remove("sideSpecs");
+        let mut bad_specs = good.clone();
+        bad_specs["outcomeId"] = json!(3);
+        bad_specs["sideSpecs"] = json!("not json");
+        let mut no_quote = good.clone();
+        no_quote["outcomeId"] = json!(4);
+        no_quote["quoteToken"] = Value::Null;
+        let page = json!({
+            "outcomes": [good, no_specs, bad_specs, no_quote],
+            "questions": [
+                {"questionId": 7, "deployerVenue": "out", "fallbackOutcome": 1, "namedOutcomes": [1]},
+                {"questionId": 8, "deployerVenue": "out", "fallbackOutcome": null, "namedOutcomes": [1]}
+            ]
+        });
+        let rendered = render_outcome_meta("out", &[page], &json!({}));
+        let ids: Vec<u64> = rendered["outcomes"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|o| o["outcome"].as_u64().unwrap())
+            .collect();
+        assert_eq!(ids, vec![1]);
+        assert_eq!(rendered["questions"].as_array().unwrap().len(), 1);
+    }
+
+    #[test]
+    fn a_settled_row_without_a_spec_still_carries_its_fraction() {
+        let body = json!({"outcomes": [{"outcomeId": 5, "settleFraction": "1"}]});
+        assert_eq!(
+            render_settled_outcome(5, &body),
+            json!({"settleFraction": "1.0"})
+        );
     }
 
     #[test]

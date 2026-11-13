@@ -52,6 +52,20 @@ fn longest(description: &str) -> Option<&str> {
         .max_by(|a, b| a.len().cmp(&b.len()).then_with(|| b.cmp(a)))
 }
 
+/// The word question identity searches for: the longest whitespace-free
+/// word of the child's values (as `coordinator::question_identity_search`).
+fn longest_word(description: &str) -> Option<&str> {
+    let mut words: Vec<&str> = pairs(description)
+        .into_iter()
+        .filter_map(|pair| pair.split_once(':').map(|(_, value)| value))
+        .flat_map(str::split_whitespace)
+        .collect();
+    words.sort_unstable();
+    words
+        .into_iter()
+        .max_by(|a, b| a.len().cmp(&b.len()).then_with(|| b.cmp(a)))
+}
+
 /// One narrowed read, waiting out the per-minute rate limit once.
 async fn matching(client: &Client, search: &str) -> Option<Value> {
     match client.outcome_meta_matching(VENUE, search).await {
@@ -79,6 +93,7 @@ async fn the_identity_pair_search_holds_every_row_carrying_it() {
     let client = client();
     let (outcomes, _) = whole_venue(&client).await;
     assert!(!outcomes.is_empty());
+    let mut checked = 0;
     for row in &outcomes {
         let description = row["description"].as_str().unwrap();
         if let Some(pair) = longest(description) {
@@ -96,13 +111,19 @@ async fn the_identity_pair_search_holds_every_row_carrying_it() {
                 "{pair:?}: missing {:?}",
                 expected.difference(&got)
             );
+            checked += 1;
         }
     }
+    assert!(
+        checked > outcomes.len() / 2,
+        "only {checked} of {} checked",
+        outcomes.len()
+    );
 }
 
 #[tokio::test]
 #[ignore = "needs HYDROMANCER_API_KEY_MAINNET and network"]
-async fn a_child_identity_pair_search_returns_its_question_with_every_member() {
+async fn a_child_word_search_returns_every_question_holding_it_with_every_member() {
     let client = client();
     let (outcomes, questions) = whole_venue(&client).await;
     let description = |id: u64| {
@@ -123,19 +144,20 @@ async fn a_child_identity_pair_search_returns_its_question_with_every_member() {
         let Some(child_description) = named.first().and_then(|first| description(*first)) else {
             continue;
         };
-        if let Some(pair) = longest(&child_description) {
-            let Some(meta) = matching(&client, pair).await else {
+        if let Some(word) = longest_word(&child_description) {
+            let Some(meta) = matching(&client, word).await else {
                 continue;
             };
             assert!(
                 ids(&meta, "questions", "question").contains(&id),
-                "question {id} absent for {pair:?}"
+                "question {id} absent for {word:?}"
             );
             let members = ids(&meta, "outcomes", "outcome");
-            for member in &named {
+            let fallback = question["fallbackOutcome"].as_u64();
+            for member in named.iter().chain(fallback.iter()) {
                 assert!(
                     members.contains(member),
-                    "question {id} member {member} absent for {pair:?}"
+                    "question {id} member {member} absent for {word:?}"
                 );
             }
             checked += 1;

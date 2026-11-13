@@ -1320,7 +1320,8 @@ mod registered_outcome_tests {
         assert!(first_named_member(&value, 581).is_none());
     }
 
-    /// Live `settledOutcomesById` row (outcome 34249), 2026-11-13; stats trimmed.
+    /// Shaped like the live `settledOutcomesById` row for outcome 34249
+    /// (2026-11-13). Live `txIndex` is 0; 2 here pins a non-zero index.
     #[test]
     fn settled_rows_carry_the_settle_position() {
         let value = json!({"outcomes": [{
