@@ -5,7 +5,7 @@
 //! fallback) is left out rather than rendered with `null`s: one such row
 //! must not fail every typed reader of the body.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 use serde_json::{json, Map, Value};
 
@@ -17,16 +17,76 @@ const USDC_TOKEN_INDEX: &str = "0";
 /// (Hyperliquid's order carries no meaning); a question repeated across pages
 /// is rendered once.
 pub fn render_outcome_meta(venue: &str, pages: &[Value], venues_overview: &Value) -> Value {
+    let (outcomes, questions, _) = render_rows(venue, pages);
+    json!({
+        "outcomes": outcomes.into_values().collect::<Vec<_>>(),
+        "questions": questions.into_values().collect::<Vec<_>>(),
+        "deployers": render_deployers(venue, venues_overview),
+    })
+}
+
+/// Deploy identity's view of `venue`: every row that can be the deploy, or
+/// `None` when that cannot be proven, because a row Hyperliquid's shape
+/// cannot hold was left out or a row has no registration time. With
+/// `registered_since` (chain ms), rows registered earlier cannot be ours
+/// and are not candidates; a question goes by its first named member's
+/// time, and its members go with it. No `deployers`.
+pub fn identity_meta(venue: &str, pages: &[Value], registered_since: Option<i64>) -> Option<Value> {
+    let (mut outcomes, mut questions, dropped) = render_rows(venue, pages);
+    if dropped > 0 {
+        return None;
+    }
+    if let Some(since) = registered_since {
+        let times = registration_times(venue, pages);
+        let time = |id: u64| times.get(&id).copied().flatten();
+        let mut earlier = BTreeSet::new();
+        let mut members = BTreeSet::new();
+        for (id, question) in &questions {
+            let named = question_members(question);
+            let first = named.first().copied()?;
+            if time(first)? < since {
+                earlier.insert(*id);
+            }
+            members.extend(named);
+            members.extend(question["fallbackOutcome"].as_u64());
+        }
+        let mut gone = BTreeSet::new();
+        for id in &earlier {
+            gone.extend(question_members(&questions[id]));
+            gone.extend(questions[id]["fallbackOutcome"].as_u64());
+        }
+        questions.retain(|id, _| !earlier.contains(id));
+        for id in outcomes.keys() {
+            if !members.contains(id) && time(*id)? < since {
+                gone.insert(*id);
+            }
+        }
+        outcomes.retain(|id, _| !gone.contains(id));
+    }
+    Some(json!({
+        "outcomes": outcomes.into_values().collect::<Vec<_>>(),
+        "questions": questions.into_values().collect::<Vec<_>>(),
+    }))
+}
+
+type Rendered = (BTreeMap<u64, Value>, BTreeMap<u64, Value>, usize);
+
+/// `venue`'s outcomes and questions by id, and how many were left out.
+fn render_rows(venue: &str, pages: &[Value]) -> Rendered {
     let mut outcomes = BTreeMap::new();
     let mut questions = BTreeMap::new();
+    let mut dropped = 0;
     for page in pages {
         for row in rows(page, "outcomes") {
             if let (Some(id), true) = (
                 row.get("outcomeId").and_then(Value::as_u64),
                 in_venue(row, venue),
             ) {
-                if let Some(outcome) = render_outcome(id, row) {
-                    outcomes.insert(id, outcome);
+                match render_outcome(id, row) {
+                    Some(outcome) => {
+                        outcomes.insert(id, outcome);
+                    }
+                    None => dropped += 1,
                 }
             }
         }
@@ -35,17 +95,39 @@ pub fn render_outcome_meta(venue: &str, pages: &[Value], venues_overview: &Value
                 row.get("questionId").and_then(Value::as_u64),
                 in_venue(row, venue),
             ) {
-                if let Some(question) = render_question(id, row) {
-                    questions.insert(id, question);
+                match render_question(id, row) {
+                    Some(question) => {
+                        questions.insert(id, question);
+                    }
+                    None => dropped += 1,
                 }
             }
         }
     }
-    json!({
-        "outcomes": outcomes.into_values().collect::<Vec<_>>(),
-        "questions": questions.into_values().collect::<Vec<_>>(),
-        "deployers": render_deployers(venue, venues_overview),
-    })
+    (outcomes, questions, dropped)
+}
+
+/// `registeredAt.time` of `venue`'s outcome rows (`None`: absent).
+fn registration_times(venue: &str, pages: &[Value]) -> BTreeMap<u64, Option<i64>> {
+    pages
+        .iter()
+        .flat_map(|page| rows(page, "outcomes"))
+        .filter(|row| in_venue(row, venue))
+        .filter_map(|row| {
+            let id = row.get("outcomeId").and_then(Value::as_u64)?;
+            Some((
+                id,
+                row.pointer("/registeredAt/time").and_then(Value::as_i64),
+            ))
+        })
+        .collect()
+}
+
+fn question_members(question: &Value) -> Vec<u64> {
+    question["namedOutcomes"]
+        .as_array()
+        .map(|ids| ids.iter().filter_map(Value::as_u64).collect())
+        .unwrap_or_default()
 }
 
 /// Hyperliquid `settledOutcome` for `outcome` from a `settledOutcomesById`
@@ -376,6 +458,87 @@ mod tests {
             .collect();
         assert_eq!(ids, vec![1]);
         assert_eq!(rendered["questions"].as_array().unwrap().len(), 1);
+    }
+
+    fn registered(id: u64, time: i64) -> Value {
+        json!({"outcomeId": id, "deployerVenue": "out", "name": "template:binaryPrice",
+               "description": "threshold:1", "sideSpecs": [{"name": "Yes"}, {"name": "No"}],
+               "quoteToken": "0", "registeredAt": {"time": time, "blockNumber": 1, "txIndex": 0}})
+    }
+
+    fn outcome_ids_of(meta: &Value) -> Vec<u64> {
+        meta["outcomes"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|o| o["outcome"].as_u64().unwrap())
+            .collect()
+    }
+
+    /// Greptile on #276: a twin left out for a missing display field would
+    /// make ours look unique. Identity refuses such a read instead.
+    #[test]
+    fn identity_meta_refuses_a_read_that_left_a_row_out() {
+        let mut twin = registered(2, 100);
+        twin.as_object_mut().unwrap().remove("sideSpecs");
+        let page = json!({"outcomes": [registered(1, 100), twin], "questions": []});
+        assert_eq!(
+            identity_meta("out", std::slice::from_ref(&page), None),
+            None
+        );
+        assert_eq!(identity_meta("out", &[page], Some(0)), None);
+        let question = json!({"outcomes": [registered(1, 100)],
+            "questions": [{"questionId": 9, "deployerVenue": "out", "namedOutcomes": [1]}]});
+        assert_eq!(identity_meta("out", &[question], None), None);
+    }
+
+    #[test]
+    fn identity_meta_drops_rows_registered_before_the_send() {
+        let page = json!({"outcomes": [registered(1, 99), registered(2, 100), registered(3, 101)],
+            "questions": []});
+        let meta = identity_meta("out", std::slice::from_ref(&page), Some(100)).unwrap();
+        assert_eq!(outcome_ids_of(&meta), vec![2, 3]);
+        assert_eq!(
+            outcome_ids_of(&identity_meta("out", &[page], None).unwrap()),
+            vec![1, 2, 3]
+        );
+    }
+
+    /// An undated row cannot be ruled in or out: the read is refused.
+    #[test]
+    fn identity_meta_refuses_an_undated_row_when_filtering() {
+        let mut undated = registered(2, 0);
+        undated.as_object_mut().unwrap().remove("registeredAt");
+        let page = json!({"outcomes": [registered(1, 100), undated], "questions": []});
+        assert_eq!(
+            identity_meta("out", std::slice::from_ref(&page), Some(50)),
+            None
+        );
+        assert!(identity_meta("out", &[page], None).is_some());
+    }
+
+    /// A question is dated by its first named member and leaves with all
+    /// its members; the question row itself carries no time.
+    #[test]
+    fn identity_meta_dates_a_question_by_its_first_named_member() {
+        let question = |id: u64, fallback: u64, named: [u64; 2]| {
+            json!({"questionId": id, "deployerVenue": "out", "name": "q", "description": "d",
+                   "fallbackOutcome": fallback, "namedOutcomes": named, "settledNamedOutcomes": []})
+        };
+        let page = json!({
+            "outcomes": [registered(10, 50), registered(11, 50), registered(12, 50),
+                         registered(20, 150), registered(21, 150), registered(22, 150)],
+            "questions": [question(1, 10, [11, 12]), question(2, 20, [21, 22])]
+        });
+        let meta = identity_meta("out", &[page], Some(100)).unwrap();
+        assert_eq!(outcome_ids_of(&meta), vec![20, 21, 22]);
+        let questions: Vec<u64> = meta["questions"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|q| q["question"].as_u64().unwrap())
+            .collect();
+        assert_eq!(questions, vec![2]);
     }
 
     #[test]

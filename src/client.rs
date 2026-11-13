@@ -9,7 +9,7 @@ use serde_json::{json, Value};
 
 use crate::error::{Error, Result};
 use crate::net::Network;
-use crate::outcome_meta::{render_outcome_meta, render_settled_outcome};
+use crate::outcome_meta::{identity_meta, render_outcome_meta, render_settled_outcome};
 use crate::types::{
     candle_snapshot_payload, first_named_member, outcome_venues_overview_payload,
     outcomes_by_id_payload, outcomes_list_payload, parse_candles, parse_hydromancer_outcomes,
@@ -177,13 +177,21 @@ impl Client {
         Ok(render_outcome_meta(venue, &pages, &overview))
     }
 
-    /// `outcomeMeta` for `venue` narrowed to the registered outcomes whose
-    /// text contains `search`, plus the questions
-    /// listing any of them with all their members. Hydromancer's `search` is a
-    /// case-insensitive substring match, so every row whose description holds
-    /// `search` is in the result. `None` when one page cannot hold them all:
-    /// the caller must then read the whole venue.
-    pub async fn outcome_meta_matching(&self, venue: &str, search: &str) -> Result<Option<Value>> {
+    /// Deploy identity's narrowed view of `venue`
+    /// (`outcome_meta::identity_meta`): the registered outcomes whose text
+    /// contains `search`, registered at or after `registered_since` (chain
+    /// ms) when given, plus the questions listing any of them with all their
+    /// members. Hydromancer's `search` is a case-insensitive substring match,
+    /// so every row whose description holds `search` is in the result.
+    /// `None` when the read cannot prove that (one page cannot hold them
+    /// all, a row was left out, or a row is undated): the caller must then
+    /// read the whole venue elsewhere.
+    pub async fn outcome_meta_matching(
+        &self,
+        venue: &str,
+        search: &str,
+        registered_since: Option<i64>,
+    ) -> Result<Option<Value>> {
         let mut payload =
             outcomes_list_payload("registeredOutcomes", Some(venue), REGISTERED_OUTCOMES_LIMIT);
         payload["search"] = Value::from(search);
@@ -209,7 +217,7 @@ impl Client {
             require_outcomes_list(&members, "registeredOutcomesById")?;
             pages.push(members);
         }
-        Ok(Some(render_outcome_meta(venue, &pages, &json!({}))))
+        Ok(identity_meta(venue, &pages, registered_since))
     }
 
     /// Hyperliquid-shaped `settledOutcome`: `null` while Hydromancer has no
@@ -1129,7 +1137,7 @@ mod tests {
         .await;
         let client = Client::with_base(base, "key".into()).unwrap();
         let meta = client
-            .outcome_meta_matching("out", "participant:Belgium")
+            .outcome_meta_matching("out", "participant:Belgium", None)
             .await
             .unwrap()
             .unwrap();
@@ -1165,12 +1173,32 @@ mod tests {
         .await;
         let client = Client::with_base(base, "key".into()).unwrap();
         let meta = client
-            .outcome_meta_matching("out", "threshold:1932.4")
+            .outcome_meta_matching("out", "threshold:1932.4", None)
             .await
             .unwrap()
             .unwrap();
         assert_eq!(meta["outcomes"].as_array().unwrap().len(), 1);
         assert_eq!(seen.lock().unwrap().len(), 1);
+    }
+
+    /// A matched row Hyperliquid's shape cannot hold is a read identity
+    /// cannot trust, not a row to drop.
+    #[tokio::test]
+    async fn matching_meta_is_none_when_a_hit_cannot_be_rendered() {
+        let (base, _) = serve_info(|_| {
+            let mut broken = outcome(2, "threshold:1932.4");
+            broken.as_object_mut().unwrap().remove("quoteToken");
+            json!({"outcomes": [outcome(1, "threshold:1932.4"), broken], "questions": [], "hasMore": false})
+        })
+        .await;
+        let client = Client::with_base(base, "key".into()).unwrap();
+        assert_eq!(
+            client
+                .outcome_meta_matching("out", "threshold:1932.4", None)
+                .await
+                .unwrap(),
+            None
+        );
     }
 
     /// A page that does not hold every hit cannot prove a match unique.
@@ -1187,7 +1215,10 @@ mod tests {
             };
             let client = Client::with_base(base, "key".into()).unwrap();
             assert_eq!(
-                client.outcome_meta_matching("out", "x:y").await.unwrap(),
+                client
+                    .outcome_meta_matching("out", "x:y", None)
+                    .await
+                    .unwrap(),
                 None
             );
         }

@@ -68,11 +68,14 @@ fn longest_word(description: &str) -> Option<&str> {
 
 /// One narrowed read, waiting out the per-minute rate limit once.
 async fn matching(client: &Client, search: &str) -> Option<Value> {
-    match client.outcome_meta_matching(VENUE, search).await {
+    match client.outcome_meta_matching(VENUE, search, None).await {
         Ok(meta) => meta,
         Err(error) if error.to_string().contains("429") => {
             tokio::time::sleep(std::time::Duration::from_secs(61)).await;
-            client.outcome_meta_matching(VENUE, search).await.unwrap()
+            client
+                .outcome_meta_matching(VENUE, search, None)
+                .await
+                .unwrap()
         }
         Err(error) => panic!("{error}"),
     }
