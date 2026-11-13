@@ -9,12 +9,13 @@ use serde_json::{json, Value};
 
 use crate::error::{Error, Result};
 use crate::net::Network;
+use crate::outcome_meta::{render_outcome_meta, render_settled_outcome};
 use crate::types::{
-    candle_snapshot_payload, outcome_venues_overview_payload, outcomes_by_id_payload,
-    outcomes_list_payload, parse_candles, parse_hydromancer_outcomes,
-    parse_outcome_venues_overview, parse_registered_outcome_stats, Candle, HydromancerOutcome,
-    OutcomeTradeStats, OutcomeVenueOverview, PerpPriceHistory, PerpPriceHistoryPage,
-    PerpPriceHistoryRequest, PerpPriceRow, PERP_PRICE_HISTORY_ROW_LIMIT,
+    candle_snapshot_payload, first_named_member, outcome_venues_overview_payload,
+    outcomes_by_id_payload, outcomes_list_payload, parse_candles, parse_hydromancer_outcomes,
+    parse_outcome_venues_overview, parse_registered_outcome_stats, questions_by_id_payload, Candle,
+    HydromancerOutcome, OutcomeTradeStats, OutcomeVenueOverview, PerpPriceHistory,
+    PerpPriceHistoryPage, PerpPriceHistoryRequest, PerpPriceRow, PERP_PRICE_HISTORY_ROW_LIMIT,
 };
 
 /// Documented maximum for `registeredOutcomes`.
@@ -155,22 +156,124 @@ impl Client {
 
     /// Every registered (unsettled) outcome, all venues, walking the cursor.
     pub async fn all_registered_outcomes(&self) -> Result<Vec<HydromancerOutcome>> {
-        let mut rows = Vec::new();
+        Ok(self
+            .registered_outcome_pages(None)
+            .await?
+            .iter()
+            .flat_map(parse_hydromancer_outcomes)
+            .collect())
+    }
+
+    /// Hyperliquid-shaped `outcomeMeta` for `venue`: every registered outcome
+    /// and question of the venue, plus its `deployers[]` entry.
+    pub async fn outcome_meta(&self, venue: &str) -> Result<Value> {
+        let pages = self.registered_outcome_pages(Some(venue)).await?;
+        let overview = self.info(outcome_venues_overview_payload()).await?;
+        if overview.get("venues").and_then(Value::as_array).is_none() {
+            return Err(Error::fail(
+                "outcomeVenuesOverview did not return a venues list",
+            ));
+        }
+        Ok(render_outcome_meta(venue, &pages, &overview))
+    }
+
+    /// `outcomeMeta` for `venue` narrowed to the registered outcomes whose
+    /// text contains `search`, plus the questions
+    /// listing any of them with all their members. Hydromancer's `search` is a
+    /// case-insensitive substring match, so every row whose description holds
+    /// `search` is in the result. `None` when one page cannot hold them all:
+    /// the caller must then read the whole venue.
+    pub async fn outcome_meta_matching(&self, venue: &str, search: &str) -> Result<Option<Value>> {
+        let mut payload =
+            outcomes_list_payload("registeredOutcomes", Some(venue), REGISTERED_OUTCOMES_LIMIT);
+        payload["search"] = Value::from(search);
+        let page = self.info(payload).await?;
+        require_outcomes_list(&page, "registeredOutcomes")?;
+        if page.get("hasMore").and_then(Value::as_bool) != Some(false) {
+            return Ok(None);
+        }
+        let questions: Vec<u64> = page
+            .get("questions")
+            .and_then(Value::as_array)
+            .map(|rows| {
+                rows.iter()
+                    .filter_map(|row| row.get("questionId").and_then(Value::as_u64))
+                    .collect()
+            })
+            .unwrap_or_default();
+        let mut pages = vec![page];
+        for ids in questions.chunks(REGISTERED_OUTCOMES_LIMIT) {
+            let members = self
+                .info(questions_by_id_payload("registeredOutcomesById", ids))
+                .await?;
+            require_outcomes_list(&members, "registeredOutcomesById")?;
+            pages.push(members);
+        }
+        Ok(Some(render_outcome_meta(venue, &pages, &json!({}))))
+    }
+
+    /// Hyperliquid-shaped `settledOutcome`: `null` while Hydromancer has no
+    /// settled row for `outcome`.
+    pub async fn settled_outcome(&self, outcome: u64) -> Result<Value> {
+        let value = self
+            .info(outcomes_by_id_payload("settledOutcomesById", &[outcome]))
+            .await?;
+        require_outcomes_list(&value, "settledOutcomesById")?;
+        Ok(render_settled_outcome(outcome, &value))
+    }
+
+    /// First named member of an open question (its `registeredAt` is the
+    /// question's: the question row itself carries none).
+    pub async fn registered_question_member(
+        &self,
+        question: u64,
+    ) -> Result<Option<HydromancerOutcome>> {
+        self.question_member("registeredOutcomesById", question)
+            .await
+    }
+
+    /// First named member of a settled question (carries `settledAt`).
+    pub async fn settled_question_member(
+        &self,
+        question: u64,
+    ) -> Result<Option<HydromancerOutcome>> {
+        self.question_member("settledOutcomesById", question).await
+    }
+
+    async fn question_member(
+        &self,
+        type_name: &str,
+        question: u64,
+    ) -> Result<Option<HydromancerOutcome>> {
+        let value = self
+            .info(questions_by_id_payload(type_name, &[question]))
+            .await?;
+        require_outcomes_list(&value, type_name)?;
+        Ok(first_named_member(&value, question))
+    }
+
+    /// Raw `registeredOutcomes` pages, walking the cursor.
+    async fn registered_outcome_pages(&self, venue: Option<&str>) -> Result<Vec<Value>> {
+        let mut pages = Vec::new();
         let mut cursor: Option<String> = None;
         for _ in 0..MAX_REGISTERED_OUTCOME_PAGES {
             let mut payload =
-                outcomes_list_payload("registeredOutcomes", None, REGISTERED_OUTCOMES_LIMIT);
+                outcomes_list_payload("registeredOutcomes", venue, REGISTERED_OUTCOMES_LIMIT);
             if let Some(cursor) = &cursor {
                 payload["cursor"] = Value::from(cursor.as_str());
             }
             let value = self.info(payload).await?;
             require_outcomes_list(&value, "registeredOutcomes")?;
-            rows.extend(parse_hydromancer_outcomes(&value));
-            match value.get("cursor").and_then(Value::as_str) {
+            let next = match value.get("cursor").and_then(Value::as_str) {
                 Some(next) if value.get("hasMore").and_then(Value::as_bool) != Some(false) => {
-                    cursor = Some(next.to_string())
+                    Some(next.to_string())
                 }
-                _ => return Ok(rows),
+                _ => None,
+            };
+            pages.push(value);
+            match next {
+                Some(next) => cursor = Some(next),
+                None => return Ok(pages),
             }
         }
         Err(Error::fail(format!(
@@ -944,5 +1047,149 @@ mod tests {
         let error = line["fields"]["error"].as_str().unwrap();
         assert!(error.contains("429"), "{error}");
         assert!(error.contains("rate limit exceeded"), "{error}");
+    }
+
+    type Seen = std::sync::Arc<std::sync::Mutex<Vec<Value>>>;
+
+    /// Answers every `/info` POST with `reply(body)`; records each body.
+    async fn serve_info(reply: fn(&Value) -> Value) -> (String, Seen) {
+        use tokio::io::{AsyncReadExt, AsyncWriteExt};
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let base = format!("http://{}", listener.local_addr().unwrap());
+        let seen = Seen::default();
+        let log = seen.clone();
+        tokio::spawn(async move {
+            loop {
+                let (mut socket, _) = listener.accept().await.unwrap();
+                let log = log.clone();
+                tokio::spawn(async move {
+                    let mut raw = Vec::new();
+                    let mut buf = [0u8; 8192];
+                    let body = loop {
+                        let n = socket.read(&mut buf).await.unwrap();
+                        if n == 0 {
+                            return;
+                        }
+                        raw.extend_from_slice(&buf[..n]);
+                        let text = String::from_utf8_lossy(&raw).to_string();
+                        let Some(split) = text.find("\r\n\r\n") else {
+                            continue;
+                        };
+                        let length = text[..split]
+                            .lines()
+                            .find_map(|line| {
+                                let (name, value) = line.split_once(':')?;
+                                name.eq_ignore_ascii_case("content-length")
+                                    .then(|| value.trim().parse::<usize>().ok())?
+                            })
+                            .unwrap_or(0);
+                        if raw.len() >= split + 4 + length {
+                            break serde_json::from_slice::<Value>(
+                                &raw[split + 4..split + 4 + length],
+                            )
+                            .unwrap();
+                        }
+                    };
+                    let response = reply(&body).to_string();
+                    log.lock().unwrap().push(body);
+                    let http = format!(
+                        "HTTP/1.1 200 OK\r\ncontent-type: application/json\r\ncontent-length: {}\r\nconnection: close\r\n\r\n{response}",
+                        response.len()
+                    );
+                    socket.write_all(http.as_bytes()).await.unwrap();
+                });
+            }
+        });
+        (base, seen)
+    }
+
+    fn outcome(id: u64, description: &str) -> Value {
+        json!({"outcomeId": id, "deployerVenue": "out", "name": "template:sportsContestParticipant2",
+               "description": description, "sideSpecs": [{"name": "Yes"}, {"name": "No"}],
+               "quoteToken": "0", "deployerFeeScale": "1"})
+    }
+
+    #[tokio::test]
+    async fn matching_meta_sends_the_filters_and_fetches_question_members() {
+        let (base, seen) = serve_info(|body| match body["type"].as_str().unwrap() {
+            "registeredOutcomes" => json!({
+                "outcomes": [outcome(33723, "participant:Belgium")],
+                "questions": [{"questionId": 635, "deployerVenue": "out", "name": "template:sportsContestResult",
+                    "description": "d", "fallbackOutcome": 33722, "namedOutcomes": [33723, 33724, 33725],
+                    "settledNamedOutcomes": []}],
+                "hasMore": false
+            }),
+            "registeredOutcomesById" => json!({
+                "outcomes": [outcome(33722, "other"), outcome(33723, "participant:Belgium"),
+                             outcome(33724, "participant:Italy"), outcome(33725, "participant:draw")],
+                "questions": [], "hasMore": false
+            }),
+            other => panic!("unexpected {other}"),
+        })
+        .await;
+        let client = Client::with_base(base, "key".into()).unwrap();
+        let meta = client
+            .outcome_meta_matching("out", "participant:Belgium")
+            .await
+            .unwrap()
+            .unwrap();
+        let seen = seen.lock().unwrap().clone();
+        assert_eq!(seen[0]["venue"], "out");
+        assert!(seen[0].get("name").is_none());
+        assert_eq!(seen[0]["search"], "participant:Belgium");
+        assert_eq!(seen[0]["limit"], 100);
+        assert_eq!(
+            seen[1],
+            json!({"type": "registeredOutcomesById", "question_ids": [635]})
+        );
+        let ids: Vec<u64> = meta["outcomes"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|o| o["outcome"].as_u64().unwrap())
+            .collect();
+        assert_eq!(ids, vec![33722, 33723, 33724, 33725]);
+        assert_eq!(
+            meta["questions"][0]["namedOutcomes"],
+            json!([33723, 33724, 33725])
+        );
+    }
+
+    #[tokio::test]
+    async fn matching_meta_without_questions_makes_one_call() {
+        let (base, seen) = serve_info(|_| {
+            json!({
+                "outcomes": [outcome(1, "threshold:1932.4")], "questions": [], "hasMore": false
+            })
+        })
+        .await;
+        let client = Client::with_base(base, "key".into()).unwrap();
+        let meta = client
+            .outcome_meta_matching("out", "threshold:1932.4")
+            .await
+            .unwrap()
+            .unwrap();
+        assert_eq!(meta["outcomes"].as_array().unwrap().len(), 1);
+        assert_eq!(seen.lock().unwrap().len(), 1);
+    }
+
+    /// A page that does not hold every hit cannot prove a match unique.
+    #[tokio::test]
+    async fn matching_meta_is_none_when_hits_overflow_one_page() {
+        for has_more in [json!(true), Value::Null] {
+            let (base, _) = if has_more == json!(true) {
+                serve_info(
+                    |_| json!({"outcomes": [], "questions": [], "hasMore": true, "cursor": "c"}),
+                )
+                .await
+            } else {
+                serve_info(|_| json!({"outcomes": [], "questions": []})).await
+            };
+            let client = Client::with_base(base, "key".into()).unwrap();
+            assert_eq!(
+                client.outcome_meta_matching("out", "x:y").await.unwrap(),
+                None
+            );
+        }
     }
 }

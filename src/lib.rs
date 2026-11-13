@@ -5,6 +5,7 @@
 //! SQLite cache, or `ws` for the `perpPrices` stream with reconnect.
 
 pub mod net;
+pub mod outcome_meta;
 pub mod types;
 
 #[cfg(feature = "blocking")]

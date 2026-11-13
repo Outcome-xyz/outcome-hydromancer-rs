@@ -1020,13 +1020,16 @@ pub struct HydromancerOutcome {
     /// Block of the event that registered the outcome; `None` unless both
     /// `time` and `blockNumber` are present.
     pub registered_at: Option<ChainPosition>,
+    /// Block of the event that settled the outcome (settled rows only).
+    pub settled_at: Option<ChainPosition>,
 }
 
-/// `registeredAt`: where on chain an outcome was registered.
+/// `registeredAt` / `settledAt`: where on chain an outcome event landed.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct ChainPosition {
     pub time_ms: i64,
     pub block_number: u64,
+    pub tx_index: Option<u32>,
 }
 
 /// One `candleSnapshot` bucket. Wire names: `s`, `t`, `q`, `v`, `n`, `x`.
@@ -1088,6 +1091,29 @@ pub(crate) fn outcomes_by_id_payload(type_name: &str, ids: &[u64]) -> Value {
     })
 }
 
+pub(crate) fn questions_by_id_payload(type_name: &str, ids: &[u64]) -> Value {
+    serde_json::json!({
+        "type": type_name,
+        "question_ids": ids,
+    })
+}
+
+/// The row of `question`'s first named member in a by-question-id body.
+pub fn first_named_member(value: &Value, question: u64) -> Option<HydromancerOutcome> {
+    let first = outcome_array(value, "questions")
+        .iter()
+        .find(|row| row.get("questionId").and_then(Value::as_u64) == Some(question))?
+        .get("namedOutcomes")?
+        .as_array()?
+        .first()?;
+    let member = first
+        .as_u64()
+        .or_else(|| first.get("outcomeId").and_then(Value::as_u64))?;
+    parse_hydromancer_outcomes(value)
+        .into_iter()
+        .find(|row| row.outcome_id == member)
+}
+
 pub(crate) fn candle_snapshot_payload(
     coin: &str,
     interval: &str,
@@ -1141,12 +1167,20 @@ fn parse_hydromancer_outcome(row: &Value) -> Option<HydromancerOutcome> {
             .get("settleFraction")
             .is_some_and(|value| !value.is_null()),
         template_id: string_field(row, "templateId"),
-        registered_at: row.get("registeredAt").and_then(|at| {
-            Some(ChainPosition {
-                time_ms: at.get("time").and_then(Value::as_i64)?,
-                block_number: at.get("blockNumber").and_then(Value::as_u64)?,
-            })
-        }),
+        registered_at: chain_position(row.get("registeredAt")),
+        settled_at: chain_position(row.get("settledAt")),
+    })
+}
+
+fn chain_position(at: Option<&Value>) -> Option<ChainPosition> {
+    let at = at?;
+    Some(ChainPosition {
+        time_ms: at.get("time").and_then(Value::as_i64)?,
+        block_number: at.get("blockNumber").and_then(Value::as_u64)?,
+        tx_index: at
+            .get("txIndex")
+            .and_then(Value::as_u64)
+            .and_then(|index| u32::try_from(index).ok()),
     })
 }
 
@@ -1257,9 +1291,54 @@ mod registered_outcome_tests {
             Some(ChainPosition {
                 time_ms: 1790814795921,
                 block_number: 1167199569,
+                tx_index: Some(0),
             })
         );
         assert!(!row.settled);
+        assert_eq!(row.settled_at, None);
+    }
+
+    /// Live `settledOutcomesById{question_ids:[580]}`, mainnet 2026-11-13,
+    /// trimmed: the question row has only `time`; members carry both positions.
+    #[test]
+    fn first_named_member_carries_the_question_positions() {
+        let at = |time: i64, block: u64, tx: u64| json!({"time": time, "blockNumber": block, "txIndex": tx});
+        let member = |id: u64| {
+            json!({"outcomeId": id, "settleFraction": "0",
+            "registeredAt": at(1793606407413, 1206163301, 0),
+            "settledAt": at(1793911407112, 1210464263, 1)})
+        };
+        let value = json!({
+            "outcomes": [member(23298), member(23297), member(23296), member(23295)],
+            "questions": [{"questionId": 580, "fallbackOutcome": 23295,
+                "namedOutcomes": [23296, 23297, 23298], "time": 1793911407112i64}]
+        });
+        let row = first_named_member(&value, 580).unwrap();
+        assert_eq!(row.outcome_id, 23296);
+        assert_eq!(row.settled_at.unwrap().tx_index, Some(1));
+        assert_eq!(row.registered_at.unwrap().block_number, 1206163301);
+        assert!(first_named_member(&value, 581).is_none());
+    }
+
+    /// Live `settledOutcomesById` row (outcome 34249), 2026-11-13; stats trimmed.
+    #[test]
+    fn settled_rows_carry_the_settle_position() {
+        let value = json!({"outcomes": [{
+            "outcomeId": 34249,
+            "settleFraction": "1",
+            "registeredAt": {"time": 1794547803540i64, "blockNumber": 1219403536u64, "txIndex": 0},
+            "settledAt": {"time": 1794548702004i64, "blockNumber": 1219416106u64, "txIndex": 2}
+        }]});
+        let row = &parse_hydromancer_outcomes(&value)[0];
+        assert!(row.settled);
+        assert_eq!(
+            row.settled_at,
+            Some(ChainPosition {
+                time_ms: 1794548702004,
+                block_number: 1219416106,
+                tx_index: Some(2),
+            })
+        );
     }
 
     #[test]

@@ -1,0 +1,110 @@
+{
+ "venues": [
+  {
+   "venueName": "fox",
+   "deployer": "0x10f32d13169dace9fa37ad7dcdc9071c290f3c11",
+   "activatedAt": 1792400122877,
+   "deactivatedAt": null,
+   "isActive": true,
+   "subDeployers": [
+    {
+     "user": "0x1dad88b30acbdd6f7515e0f5f26e785c5b66b16e",
+     "variants": [
+      "registerAndAssociateNamedOutcomeFromTemplate",
+      "registerQuestionFromTemplate",
+      "registerStandaloneOutcomeFromTemplate",
+      "settleOutcome",
+      "settleQuestion"
+     ]
+    }
+   ]
+  },
+  {
+   "venueName": "out",
+   "deployer": "0x0c46eb73fae2816f219fcf11f50d6d3c59b5819e",
+   "activatedAt": 1787992549143,
+   "deactivatedAt": null,
+   "isActive": true,
+   "subDeployers": [
+    {
+     "user": "0x6947a610ef50f8b5d4b59abcd94dd75aaaa645b9",
+     "variants": [
+      "registerAndAssociateNamedOutcomeFromTemplate",
+      "registerQuestionFromTemplate",
+      "registerStandaloneOutcomeFromTemplate",
+      "settleOutcome",
+      "settleQuestion"
+     ]
+    },
+    {
+     "user": "0xe5051ac5db90efacb1daffd43135dd477e5dbdab",
+     "variants": [
+      "registerAndAssociateNamedOutcomeFromTemplate",
+      "registerQuestionFromTemplate",
+      "registerStandaloneOutcomeFromTemplate",
+      "settleOutcome",
+      "settleQuestion"
+     ]
+    },
+    {
+     "user": "0xf1923927d7d2847191fb7ef8b1a16028aa5ae754",
+     "variants": [
+      "registerAndAssociateNamedOutcomeFromTemplate",
+      "registerQuestionFromTemplate",
+      "registerStandaloneOutcomeFromTemplate",
+      "settleOutcome",
+      "settleQuestion"
+     ]
+    }
+   ]
+  },
+  {
+   "venueName": "skew",
+   "deployer": "0x08e9c89f46dccee91bdb85c6532eb93a4c335efe",
+   "activatedAt": 1788028434205,
+   "deactivatedAt": null,
+   "isActive": true,
+   "subDeployers": [
+    {
+     "user": "0x1c867861e0cffb0eba07d9d94f716189c130dac6",
+     "variants": [
+      "registerAndAssociateNamedOutcomeFromTemplate",
+      "registerQuestionFromTemplate",
+      "registerStandaloneOutcomeFromTemplate",
+      "settleOutcome",
+      "settleQuestion"
+     ]
+    }
+   ]
+  },
+  {
+   "venueName": "txyz",
+   "deployer": "0x7aca09667816a4817b8bc697fb239ad42ff9f553",
+   "activatedAt": 1788614117548,
+   "deactivatedAt": null,
+   "isActive": true,
+   "subDeployers": [
+    {
+     "user": "0x786864b48a102a047b9796c2541256e5f08bbe70",
+     "variants": [
+      "registerAndAssociateNamedOutcomeFromTemplate",
+      "registerQuestionFromTemplate",
+      "registerStandaloneOutcomeFromTemplate",
+      "settleOutcome",
+      "settleQuestion"
+     ]
+    },
+    {
+     "user": "0x8ef95fa212d22448c9c7eafa277b4c8bbf3f9d57",
+     "variants": [
+      "registerAndAssociateNamedOutcomeFromTemplate",
+      "registerQuestionFromTemplate",
+      "registerStandaloneOutcomeFromTemplate",
+      "settleOutcome",
+      "settleQuestion"
+     ]
+    }
+   ]
+  }
+ ]
+}

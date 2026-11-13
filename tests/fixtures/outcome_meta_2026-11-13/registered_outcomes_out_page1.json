@@ -1,0 +1,2661 @@
+{
+ "outcomes": [
+  {
+   "outcomeId": 29464,
+   "kind": "canonical",
+   "name": "template fallback",
+   "description": "other",
+   "sideSpecs": [
+    {
+     "name": "Yes"
+    },
+    {
+     "name": "No"
+    }
+   ],
+   "class": null,
+   "underlying": null,
+   "expiry": null,
+   "targetPrice": null,
+   "period": null,
+   "category": null,
+   "subCategory": null,
+   "quoteToken": "0",
+   "yesAssetId": "#294640",
+   "noAssetId": "#294641",
+   "deployerAddress": "0xf1923927d7d2847191fb7ef8b1a16028aa5ae754",
+   "deployerVenue": "out",
+   "templateId": null,
+   "deployerFeeScale": "1",
+   "registeredAt": {
+    "time": 1794160933184,
+    "blockNumber": 1213999340,
+    "txIndex": 0
+   }
+  },
+  {
+   "outcomeId": 29104,
+   "kind": "canonical",
+   "name": "template:sportsContestParticipant2",
+   "description": "participant:Iceland",
+   "sideSpecs": [
+    {
+     "name": "Yes"
+    },
+    {
+     "name": "No"
+    }
+   ],
+   "class": null,
+   "underlying": null,
+   "expiry": null,
+   "targetPrice": null,
+   "period": null,
+   "category": null,
+   "subCategory": null,
+   "quoteToken": "0",
+   "yesAssetId": "#291040",
+   "noAssetId": "#291041",
+   "deployerAddress": "0xf1923927d7d2847191fb7ef8b1a16028aa5ae754",
+   "deployerVenue": "out",
+   "templateId": "sportsContestParticipant2",
+   "deployerFeeScale": "1",
+   "registeredAt": {
+    "time": 1794130778644,
+    "blockNumber": 1213571644,
+    "txIndex": 0
+   }
+  },
+  {
+   "outcomeId": 29103,
+   "kind": "canonical",
+   "name": "template:sportsContestDraw2",
+   "description": "",
+   "sideSpecs": [
+    {
+     "name": "Yes"
+    },
+    {
+     "name": "No"
+    }
+   ],
+   "class": null,
+   "underlying": null,
+   "expiry": null,
+   "targetPrice": null,
+   "period": null,
+   "category": null,
+   "subCategory": null,
+   "quoteToken": "0",
+   "yesAssetId": "#291030",
+   "noAssetId": "#291031",
+   "deployerAddress": "0xf1923927d7d2847191fb7ef8b1a16028aa5ae754",
+   "deployerVenue": "out",
+   "templateId": "sportsContestDraw2",
+   "deployerFeeScale": "1",
+   "registeredAt": {
+    "time": 1794130778644,
+    "blockNumber": 1213571644,
+    "txIndex": 0
+   }
+  },
+  {
+   "outcomeId": 29102,
+   "kind": "canonical",
+   "name": "template:sportsContestParticipant2",
+   "description": "participant:Bulgaria",
+   "sideSpecs": [
+    {
+     "name": "Yes"
+    },
+    {
+     "name": "No"
+    }
+   ],
+   "class": null,
+   "underlying": null,
+   "expiry": null,
+   "targetPrice": null,
+   "period": null,
+   "category": null,
+   "subCategory": null,
+   "quoteToken": "0",
+   "yesAssetId": "#291020",
+   "noAssetId": "#291021",
+   "deployerAddress": "0xf1923927d7d2847191fb7ef8b1a16028aa5ae754",
+   "deployerVenue": "out",
+   "templateId": "sportsContestParticipant2",
+   "deployerFeeScale": "1",
+   "registeredAt": {
+    "time": 1794130778644,
+    "blockNumber": 1213571644,
+    "txIndex": 0
+   }
+  },
+  {
+   "outcomeId": 29101,
+   "kind": "canonical",
+   "name": "template fallback",
+   "description": "other",
+   "sideSpecs": [
+    {
+     "name": "Yes"
+    },
+    {
+     "name": "No"
+    }
+   ],
+   "class": null,
+   "underlying": null,
+   "expiry": null,
+   "targetPrice": null,
+   "period": null,
+   "category": null,
+   "subCategory": null,
+   "quoteToken": "0",
+   "yesAssetId": "#291010",
+   "noAssetId": "#291011",
+   "deployerAddress": "0xf1923927d7d2847191fb7ef8b1a16028aa5ae754",
+   "deployerVenue": "out",
+   "templateId": null,
+   "deployerFeeScale": "1",
+   "registeredAt": {
+    "time": 1794130778644,
+    "blockNumber": 1213571644,
+    "txIndex": 0
+   }
+  },
+  {
+   "outcomeId": 29098,
+   "kind": "canonical",
+   "name": "template:sportsContestParticipant2",
+   "description": "participant:Switzerland",
+   "sideSpecs": [
+    {
+     "name": "Yes"
+    },
+    {
+     "name": "No"
+    }
+   ],
+   "class": null,
+   "underlying": null,
+   "expiry": null,
+   "targetPrice": null,
+   "period": null,
+   "category": null,
+   "subCategory": null,
+   "quoteToken": "0",
+   "yesAssetId": "#290980",
+   "noAssetId": "#290981",
+   "deployerAddress": "0xf1923927d7d2847191fb7ef8b1a16028aa5ae754",
+   "deployerVenue": "out",
+   "templateId": "sportsContestParticipant2",
+   "deployerFeeScale": "1",
+   "registeredAt": {
+    "time": 1794130681137,
+    "blockNumber": 1213570260,
+    "txIndex": 0
+   }
+  },
+  {
+   "outcomeId": 29097,
+   "kind": "canonical",
+   "name": "template:sportsContestDraw2",
+   "description": "",
+   "sideSpecs": [
+    {
+     "name": "Yes"
+    },
+    {
+     "name": "No"
+    }
+   ],
+   "class": null,
+   "underlying": null,
+   "expiry": null,
+   "targetPrice": null,
+   "period": null,
+   "category": null,
+   "subCategory": null,
+   "quoteToken": "0",
+   "yesAssetId": "#290970",
+   "noAssetId": "#290971",
+   "deployerAddress": "0xf1923927d7d2847191fb7ef8b1a16028aa5ae754",
+   "deployerVenue": "out",
+   "templateId": "sportsContestDraw2",
+   "deployerFeeScale": "1",
+   "registeredAt": {
+    "time": 1794130681137,
+    "blockNumber": 1213570260,
+    "txIndex": 0
+   }
+  },
+  {
+   "outcomeId": 29096,
+   "kind": "canonical",
+   "name": "template:sportsContestParticipant2",
+   "description": "participant:Slovenia",
+   "sideSpecs": [
+    {
+     "name": "Yes"
+    },
+    {
+     "name": "No"
+    }
+   ],
+   "class": null,
+   "underlying": null,
+   "expiry": null,
+   "targetPrice": null,
+   "period": null,
+   "category": null,
+   "subCategory": null,
+   "quoteToken": "0",
+   "yesAssetId": "#290960",
+   "noAssetId": "#290961",
+   "deployerAddress": "0xf1923927d7d2847191fb7ef8b1a16028aa5ae754",
+   "deployerVenue": "out",
+   "templateId": "sportsContestParticipant2",
+   "deployerFeeScale": "1",
+   "registeredAt": {
+    "time": 1794130681137,
+    "blockNumber": 1213570260,
+    "txIndex": 0
+   }
+  },
+  {
+   "outcomeId": 29095,
+   "kind": "canonical",
+   "name": "template fallback",
+   "description": "other",
+   "sideSpecs": [
+    {
+     "name": "Yes"
+    },
+    {
+     "name": "No"
+    }
+   ],
+   "class": null,
+   "underlying": null,
+   "expiry": null,
+   "targetPrice": null,
+   "period": null,
+   "category": null,
+   "subCategory": null,
+   "quoteToken": "0",
+   "yesAssetId": "#290950",
+   "noAssetId": "#290951",
+   "deployerAddress": "0xf1923927d7d2847191fb7ef8b1a16028aa5ae754",
+   "deployerVenue": "out",
+   "templateId": null,
+   "deployerFeeScale": "1",
+   "registeredAt": {
+    "time": 1794130681137,
+    "blockNumber": 1213570260,
+    "txIndex": 0
+   }
+  },
+  {
+   "outcomeId": 29093,
+   "kind": "canonical",
+   "name": "template:sportsContestParticipant2",
+   "description": "participant:North Macedonia",
+   "sideSpecs": [
+    {
+     "name": "Yes"
+    },
+    {
+     "name": "No"
+    }
+   ],
+   "class": null,
+   "underlying": null,
+   "expiry": null,
+   "targetPrice": null,
+   "period": null,
+   "category": null,
+   "subCategory": null,
+   "quoteToken": "0",
+   "yesAssetId": "#290930",
+   "noAssetId": "#290931",
+   "deployerAddress": "0xf1923927d7d2847191fb7ef8b1a16028aa5ae754",
+   "deployerVenue": "out",
+   "templateId": "sportsContestParticipant2",
+   "deployerFeeScale": "1",
+   "registeredAt": {
+    "time": 1794130589910,
+    "blockNumber": 1213568929,
+    "txIndex": 0
+   }
+  },
+  {
+   "outcomeId": 29092,
+   "kind": "canonical",
+   "name": "template:sportsContestDraw2",
+   "description": "",
+   "sideSpecs": [
+    {
+     "name": "Yes"
+    },
+    {
+     "name": "No"
+    }
+   ],
+   "class": null,
+   "underlying": null,
+   "expiry": null,
+   "targetPrice": null,
+   "period": null,
+   "category": null,
+   "subCategory": null,
+   "quoteToken": "0",
+   "yesAssetId": "#290920",
+   "noAssetId": "#290921",
+   "deployerAddress": "0xf1923927d7d2847191fb7ef8b1a16028aa5ae754",
+   "deployerVenue": "out",
+   "templateId": "sportsContestDraw2",
+   "deployerFeeScale": "1",
+   "registeredAt": {
+    "time": 1794130589910,
+    "blockNumber": 1213568929,
+    "txIndex": 0
+   }
+  },
+  {
+   "outcomeId": 29091,
+   "kind": "canonical",
+   "name": "template:sportsContestParticipant2",
+   "description": "participant:Scotland",
+   "sideSpecs": [
+    {
+     "name": "Yes"
+    },
+    {
+     "name": "No"
+    }
+   ],
+   "class": null,
+   "underlying": null,
+   "expiry": null,
+   "targetPrice": null,
+   "period": null,
+   "category": null,
+   "subCategory": null,
+   "quoteToken": "0",
+   "yesAssetId": "#290910",
+   "noAssetId": "#290911",
+   "deployerAddress": "0xf1923927d7d2847191fb7ef8b1a16028aa5ae754",
+   "deployerVenue": "out",
+   "templateId": "sportsContestParticipant2",
+   "deployerFeeScale": "1",
+   "registeredAt": {
+    "time": 1794130589910,
+    "blockNumber": 1213568929,
+    "txIndex": 0
+   }
+  },
+  {
+   "outcomeId": 29090,
+   "kind": "canonical",
+   "name": "template fallback",
+   "description": "other",
+   "sideSpecs": [
+    {
+     "name": "Yes"
+    },
+    {
+     "name": "No"
+    }
+   ],
+   "class": null,
+   "underlying": null,
+   "expiry": null,
+   "targetPrice": null,
+   "period": null,
+   "category": null,
+   "subCategory": null,
+   "quoteToken": "0",
+   "yesAssetId": "#290900",
+   "noAssetId": "#290901",
+   "deployerAddress": "0xf1923927d7d2847191fb7ef8b1a16028aa5ae754",
+   "deployerVenue": "out",
+   "templateId": null,
+   "deployerFeeScale": "1",
+   "registeredAt": {
+    "time": 1794130589910,
+    "blockNumber": 1213568929,
+    "txIndex": 0
+   }
+  },
+  {
+   "outcomeId": 29089,
+   "kind": "canonical",
+   "name": "template:sportsContestParticipant2",
+   "description": "participant:Greece",
+   "sideSpecs": [
+    {
+     "name": "Yes"
+    },
+    {
+     "name": "No"
+    }
+   ],
+   "class": null,
+   "underlying": null,
+   "expiry": null,
+   "targetPrice": null,
+   "period": null,
+   "category": null,
+   "subCategory": null,
+   "quoteToken": "0",
+   "yesAssetId": "#290890",
+   "noAssetId": "#290891",
+   "deployerAddress": "0xf1923927d7d2847191fb7ef8b1a16028aa5ae754",
+   "deployerVenue": "out",
+   "templateId": "sportsContestParticipant2",
+   "deployerFeeScale": "1",
+   "registeredAt": {
+    "time": 1794130493759,
+    "blockNumber": 1213567574,
+    "txIndex": 0
+   }
+  },
+  {
+   "outcomeId": 29088,
+   "kind": "canonical",
+   "name": "template:sportsContestDraw2",
+   "description": "",
+   "sideSpecs": [
+    {
+     "name": "Yes"
+    },
+    {
+     "name": "No"
+    }
+   ],
+   "class": null,
+   "underlying": null,
+   "expiry": null,
+   "targetPrice": null,
+   "period": null,
+   "category": null,
+   "subCategory": null,
+   "quoteToken": "0",
+   "yesAssetId": "#290880",
+   "noAssetId": "#290881",
+   "deployerAddress": "0xf1923927d7d2847191fb7ef8b1a16028aa5ae754",
+   "deployerVenue": "out",
+   "templateId": "sportsContestDraw2",
+   "deployerFeeScale": "1",
+   "registeredAt": {
+    "time": 1794130493759,
+    "blockNumber": 1213567574,
+    "txIndex": 0
+   }
+  },
+  {
+   "outcomeId": 29087,
+   "kind": "canonical",
+   "name": "template:sportsContestParticipant2",
+   "description": "participant:Netherlands",
+   "sideSpecs": [
+    {
+     "name": "Yes"
+    },
+    {
+     "name": "No"
+    }
+   ],
+   "class": null,
+   "underlying": null,
+   "expiry": null,
+   "targetPrice": null,
+   "period": null,
+   "category": null,
+   "subCategory": null,
+   "quoteToken": "0",
+   "yesAssetId": "#290870",
+   "noAssetId": "#290871",
+   "deployerAddress": "0xf1923927d7d2847191fb7ef8b1a16028aa5ae754",
+   "deployerVenue": "out",
+   "templateId": "sportsContestParticipant2",
+   "deployerFeeScale": "1",
+   "registeredAt": {
+    "time": 1794130493759,
+    "blockNumber": 1213567574,
+    "txIndex": 0
+   }
+  },
+  {
+   "outcomeId": 29086,
+   "kind": "canonical",
+   "name": "template fallback",
+   "description": "other",
+   "sideSpecs": [
+    {
+     "name": "Yes"
+    },
+    {
+     "name": "No"
+    }
+   ],
+   "class": null,
+   "underlying": null,
+   "expiry": null,
+   "targetPrice": null,
+   "period": null,
+   "category": null,
+   "subCategory": null,
+   "quoteToken": "0",
+   "yesAssetId": "#290860",
+   "noAssetId": "#290861",
+   "deployerAddress": "0xf1923927d7d2847191fb7ef8b1a16028aa5ae754",
+   "deployerVenue": "out",
+   "templateId": null,
+   "deployerFeeScale": "1",
+   "registeredAt": {
+    "time": 1794130493759,
+    "blockNumber": 1213567574,
+    "txIndex": 0
+   }
+  },
+  {
+   "outcomeId": 29084,
+   "kind": "canonical",
+   "name": "template:sportsContestParticipant2",
+   "description": "participant:Germany",
+   "sideSpecs": [
+    {
+     "name": "Yes"
+    },
+    {
+     "name": "No"
+    }
+   ],
+   "class": null,
+   "underlying": null,
+   "expiry": null,
+   "targetPrice": null,
+   "period": null,
+   "category": null,
+   "subCategory": null,
+   "quoteToken": "0",
+   "yesAssetId": "#290840",
+   "noAssetId": "#290841",
+   "deployerAddress": "0xf1923927d7d2847191fb7ef8b1a16028aa5ae754",
+   "deployerVenue": "out",
+   "templateId": "sportsContestParticipant2",
+   "deployerFeeScale": "1",
+   "registeredAt": {
+    "time": 1794130406896,
+    "blockNumber": 1213566348,
+    "txIndex": 0
+   }
+  },
+  {
+   "outcomeId": 29083,
+   "kind": "canonical",
+   "name": "template:sportsContestDraw2",
+   "description": "",
+   "sideSpecs": [
+    {
+     "name": "Yes"
+    },
+    {
+     "name": "No"
+    }
+   ],
+   "class": null,
+   "underlying": null,
+   "expiry": null,
+   "targetPrice": null,
+   "period": null,
+   "category": null,
+   "subCategory": null,
+   "quoteToken": "0",
+   "yesAssetId": "#290830",
+   "noAssetId": "#290831",
+   "deployerAddress": "0xf1923927d7d2847191fb7ef8b1a16028aa5ae754",
+   "deployerVenue": "out",
+   "templateId": "sportsContestDraw2",
+   "deployerFeeScale": "1",
+   "registeredAt": {
+    "time": 1794130406896,
+    "blockNumber": 1213566348,
+    "txIndex": 0
+   }
+  },
+  {
+   "outcomeId": 29082,
+   "kind": "canonical",
+   "name": "template:sportsContestParticipant2",
+   "description": "participant:Serbia",
+   "sideSpecs": [
+    {
+     "name": "Yes"
+    },
+    {
+     "name": "No"
+    }
+   ],
+   "class": null,
+   "underlying": null,
+   "expiry": null,
+   "targetPrice": null,
+   "period": null,
+   "category": null,
+   "subCategory": null,
+   "quoteToken": "0",
+   "yesAssetId": "#290820",
+   "noAssetId": "#290821",
+   "deployerAddress": "0xf1923927d7d2847191fb7ef8b1a16028aa5ae754",
+   "deployerVenue": "out",
+   "templateId": "sportsContestParticipant2",
+   "deployerFeeScale": "1",
+   "registeredAt": {
+    "time": 1794130406896,
+    "blockNumber": 1213566348,
+    "txIndex": 0
+   }
+  },
+  {
+   "outcomeId": 29081,
+   "kind": "canonical",
+   "name": "template fallback",
+   "description": "other",
+   "sideSpecs": [
+    {
+     "name": "Yes"
+    },
+    {
+     "name": "No"
+    }
+   ],
+   "class": null,
+   "underlying": null,
+   "expiry": null,
+   "targetPrice": null,
+   "period": null,
+   "category": null,
+   "subCategory": null,
+   "quoteToken": "0",
+   "yesAssetId": "#290810",
+   "noAssetId": "#290811",
+   "deployerAddress": "0xf1923927d7d2847191fb7ef8b1a16028aa5ae754",
+   "deployerVenue": "out",
+   "templateId": null,
+   "deployerFeeScale": "1",
+   "registeredAt": {
+    "time": 1794130406896,
+    "blockNumber": 1213566348,
+    "txIndex": 0
+   }
+  },
+  {
+   "outcomeId": 23548,
+   "kind": "canonical",
+   "name": "template:priceTouch",
+   "description": "perp:xyz:CL|priceDescription:xyz:CL-USDC perp mark|seconds:3|target:100|time:20261201-0000",
+   "sideSpecs": [
+    {
+     "name": "template:Yes"
+    },
+    {
+     "name": "template:No"
+    }
+   ],
+   "class": null,
+   "underlying": null,
+   "expiry": null,
+   "targetPrice": null,
+   "period": null,
+   "category": null,
+   "subCategory": null,
+   "quoteToken": "0",
+   "yesAssetId": "#235480",
+   "noAssetId": "#235481",
+   "deployerAddress": "0xf1923927d7d2847191fb7ef8b1a16028aa5ae754",
+   "deployerVenue": "out",
+   "templateId": "priceTouch",
+   "deployerFeeScale": "1",
+   "registeredAt": {
+    "time": 1793633680232,
+    "blockNumber": 1206543735,
+    "txIndex": 0
+   }
+  },
+  {
+   "outcomeId": 23343,
+   "kind": "canonical",
+   "name": "template:priceTouch",
+   "description": "perp:xyz:CL|priceDescription:xyz:CL-USDC perp mark|seconds:3|target:102.5|time:20261201-0000",
+   "sideSpecs": [
+    {
+     "name": "template:Yes"
+    },
+    {
+     "name": "template:No"
+    }
+   ],
+   "class": null,
+   "underlying": null,
+   "expiry": null,
+   "targetPrice": null,
+   "period": null,
+   "category": null,
+   "subCategory": null,
+   "quoteToken": "0",
+   "yesAssetId": "#233430",
+   "noAssetId": "#233431",
+   "deployerAddress": "0xf1923927d7d2847191fb7ef8b1a16028aa5ae754",
+   "deployerVenue": "out",
+   "templateId": "priceTouch",
+   "deployerFeeScale": "1",
+   "registeredAt": {
+    "time": 1793609751481,
+    "blockNumber": 1206210247,
+    "txIndex": 0
+   }
+  },
+  {
+   "outcomeId": 22105,
+   "kind": "canonical",
+   "name": "template:priceTouch",
+   "description": "perp:xyz:CL|priceDescription:xyz:CL-USDC perp mark|seconds:3|target:107.5|time:20261201-0000",
+   "sideSpecs": [
+    {
+     "name": "template:Yes"
+    },
+    {
+     "name": "template:No"
+    }
+   ],
+   "class": null,
+   "underlying": null,
+   "expiry": null,
+   "targetPrice": null,
+   "period": null,
+   "category": null,
+   "subCategory": null,
+   "quoteToken": "0",
+   "yesAssetId": "#221050",
+   "noAssetId": "#221051",
+   "deployerAddress": "0xf1923927d7d2847191fb7ef8b1a16028aa5ae754",
+   "deployerVenue": "out",
+   "templateId": "priceTouch",
+   "deployerFeeScale": "1",
+   "registeredAt": {
+    "time": 1793482765055,
+    "blockNumber": 1204431015,
+    "txIndex": 0
+   }
+  },
+  {
+   "outcomeId": 22104,
+   "kind": "canonical",
+   "name": "template:priceTouch",
+   "description": "perp:xyz:CL|priceDescription:xyz:CL-USDC perp mark|seconds:3|target:110|time:20261201-0000",
+   "sideSpecs": [
+    {
+     "name": "template:Yes"
+    },
+    {
+     "name": "template:No"
+    }
+   ],
+   "class": null,
+   "underlying": null,
+   "expiry": null,
+   "targetPrice": null,
+   "period": null,
+   "category": null,
+   "subCategory": null,
+   "quoteToken": "0",
+   "yesAssetId": "#221040",
+   "noAssetId": "#221041",
+   "deployerAddress": "0xf1923927d7d2847191fb7ef8b1a16028aa5ae754",
+   "deployerVenue": "out",
+   "templateId": "priceTouch",
+   "deployerFeeScale": "1",
+   "registeredAt": {
+    "time": 1793482603151,
+    "blockNumber": 1204428709,
+    "txIndex": 0
+   }
+  },
+  {
+   "outcomeId": 22102,
+   "kind": "canonical",
+   "name": "template:priceTouch",
+   "description": "perp:xyz:CL|priceDescription:xyz:CL-USDC perp mark|seconds:3|target:105|time:20261201-0000",
+   "sideSpecs": [
+    {
+     "name": "template:Yes"
+    },
+    {
+     "name": "template:No"
+    }
+   ],
+   "class": null,
+   "underlying": null,
+   "expiry": null,
+   "targetPrice": null,
+   "period": null,
+   "category": null,
+   "subCategory": null,
+   "quoteToken": "0",
+   "yesAssetId": "#221020",
+   "noAssetId": "#221021",
+   "deployerAddress": "0xf1923927d7d2847191fb7ef8b1a16028aa5ae754",
+   "deployerVenue": "out",
+   "templateId": "priceTouch",
+   "deployerFeeScale": "1",
+   "registeredAt": {
+    "time": 1793482371711,
+    "blockNumber": 1204425513,
+    "txIndex": 0
+   }
+  },
+  {
+   "outcomeId": 22093,
+   "kind": "canonical",
+   "name": "template:priceTouch",
+   "description": "perp:HYPE|priceDescription:HYPE-USDC perp mark|seconds:3|target:100|time:20261201-0000",
+   "sideSpecs": [
+    {
+     "name": "template:Yes"
+    },
+    {
+     "name": "template:No"
+    }
+   ],
+   "class": null,
+   "underlying": null,
+   "expiry": null,
+   "targetPrice": null,
+   "period": null,
+   "category": null,
+   "subCategory": null,
+   "quoteToken": "0",
+   "yesAssetId": "#220930",
+   "noAssetId": "#220931",
+   "deployerAddress": "0xf1923927d7d2847191fb7ef8b1a16028aa5ae754",
+   "deployerVenue": "out",
+   "templateId": "priceTouch",
+   "deployerFeeScale": "1",
+   "registeredAt": {
+    "time": 1793481898684,
+    "blockNumber": 1204418763,
+    "txIndex": 0
+   }
+  },
+  {
+   "outcomeId": 22091,
+   "kind": "canonical",
+   "name": "template:priceTouch",
+   "description": "perp:HYPE|priceDescription:HYPE-USDC perp mark|seconds:3|target:95|time:20261201-0000",
+   "sideSpecs": [
+    {
+     "name": "template:Yes"
+    },
+    {
+     "name": "template:No"
+    }
+   ],
+   "class": null,
+   "underlying": null,
+   "expiry": null,
+   "targetPrice": null,
+   "period": null,
+   "category": null,
+   "subCategory": null,
+   "quoteToken": "0",
+   "yesAssetId": "#220910",
+   "noAssetId": "#220911",
+   "deployerAddress": "0xf1923927d7d2847191fb7ef8b1a16028aa5ae754",
+   "deployerVenue": "out",
+   "templateId": "priceTouch",
+   "deployerFeeScale": "1",
+   "registeredAt": {
+    "time": 1793481772014,
+    "blockNumber": 1204416953,
+    "txIndex": 0
+   }
+  },
+  {
+   "outcomeId": 22090,
+   "kind": "canonical",
+   "name": "template:priceTouch",
+   "description": "perp:HYPE|priceDescription:HYPE-USDC perp mark|seconds:3|target:90|time:20261201-0000",
+   "sideSpecs": [
+    {
+     "name": "template:Yes"
+    },
+    {
+     "name": "template:No"
+    }
+   ],
+   "class": null,
+   "underlying": null,
+   "expiry": null,
+   "targetPrice": null,
+   "period": null,
+   "category": null,
+   "subCategory": null,
+   "quoteToken": "0",
+   "yesAssetId": "#220900",
+   "noAssetId": "#220901",
+   "deployerAddress": "0xf1923927d7d2847191fb7ef8b1a16028aa5ae754",
+   "deployerVenue": "out",
+   "templateId": "priceTouch",
+   "deployerFeeScale": "1",
+   "registeredAt": {
+    "time": 1793481590134,
+    "blockNumber": 1204414476,
+    "txIndex": 0
+   }
+  },
+  {
+   "outcomeId": 22088,
+   "kind": "canonical",
+   "name": "template:priceTouch",
+   "description": "perp:BTC|priceDescription:BTC-USDC perp mark|seconds:3|target:65000|time:20261201-0000",
+   "sideSpecs": [
+    {
+     "name": "template:Yes"
+    },
+    {
+     "name": "template:No"
+    }
+   ],
+   "class": null,
+   "underlying": null,
+   "expiry": null,
+   "targetPrice": null,
+   "period": null,
+   "category": null,
+   "subCategory": null,
+   "quoteToken": "0",
+   "yesAssetId": "#220880",
+   "noAssetId": "#220881",
+   "deployerAddress": "0xf1923927d7d2847191fb7ef8b1a16028aa5ae754",
+   "deployerVenue": "out",
+   "templateId": "priceTouch",
+   "deployerFeeScale": "1",
+   "registeredAt": {
+    "time": 1793481442108,
+    "blockNumber": 1204412434,
+    "txIndex": 0
+   }
+  },
+  {
+   "outcomeId": 22080,
+   "kind": "canonical",
+   "name": "template:priceTouch",
+   "description": "perp:BTC|priceDescription:BTC-USDC perp mark|seconds:3|target:90000|time:20261201-0000",
+   "sideSpecs": [
+    {
+     "name": "template:Yes"
+    },
+    {
+     "name": "template:No"
+    }
+   ],
+   "class": null,
+   "underlying": null,
+   "expiry": null,
+   "targetPrice": null,
+   "period": null,
+   "category": null,
+   "subCategory": null,
+   "quoteToken": "0",
+   "yesAssetId": "#220800",
+   "noAssetId": "#220801",
+   "deployerAddress": "0xf1923927d7d2847191fb7ef8b1a16028aa5ae754",
+   "deployerVenue": "out",
+   "templateId": "priceTouch",
+   "deployerFeeScale": "1",
+   "registeredAt": {
+    "time": 1793481182248,
+    "blockNumber": 1204408743,
+    "txIndex": 0
+   }
+  },
+  {
+   "outcomeId": 22079,
+   "kind": "canonical",
+   "name": "template:priceTouch",
+   "description": "perp:BTC|priceDescription:BTC-USDC perp mark|seconds:3|target:85000|time:20261201-0000",
+   "sideSpecs": [
+    {
+     "name": "template:Yes"
+    },
+    {
+     "name": "template:No"
+    }
+   ],
+   "class": null,
+   "underlying": null,
+   "expiry": null,
+   "targetPrice": null,
+   "period": null,
+   "category": null,
+   "subCategory": null,
+   "quoteToken": "0",
+   "yesAssetId": "#220790",
+   "noAssetId": "#220791",
+   "deployerAddress": "0xf1923927d7d2847191fb7ef8b1a16028aa5ae754",
+   "deployerVenue": "out",
+   "templateId": "priceTouch",
+   "deployerFeeScale": "1",
+   "registeredAt": {
+    "time": 1793481052570,
+    "blockNumber": 1204406919,
+    "txIndex": 0
+   }
+  },
+  {
+   "outcomeId": 19990,
+   "kind": "canonical",
+   "name": "template:policyRateIncrease",
+   "description": "",
+   "sideSpecs": [
+    {
+     "name": "Yes"
+    },
+    {
+     "name": "No"
+    }
+   ],
+   "class": null,
+   "underlying": null,
+   "expiry": null,
+   "targetPrice": null,
+   "period": null,
+   "category": null,
+   "subCategory": null,
+   "quoteToken": "0",
+   "yesAssetId": "#199900",
+   "noAssetId": "#199901",
+   "deployerAddress": "0xf1923927d7d2847191fb7ef8b1a16028aa5ae754",
+   "deployerVenue": "out",
+   "templateId": "policyRateIncrease",
+   "deployerFeeScale": "1",
+   "registeredAt": {
+    "time": 1793265250682,
+    "blockNumber": 1201376968,
+    "txIndex": 0
+   }
+  },
+  {
+   "outcomeId": 19989,
+   "kind": "canonical",
+   "name": "template:policyRateDecrease",
+   "description": "",
+   "sideSpecs": [
+    {
+     "name": "Yes"
+    },
+    {
+     "name": "No"
+    }
+   ],
+   "class": null,
+   "underlying": null,
+   "expiry": null,
+   "targetPrice": null,
+   "period": null,
+   "category": null,
+   "subCategory": null,
+   "quoteToken": "0",
+   "yesAssetId": "#199890",
+   "noAssetId": "#199891",
+   "deployerAddress": "0xf1923927d7d2847191fb7ef8b1a16028aa5ae754",
+   "deployerVenue": "out",
+   "templateId": "policyRateDecrease",
+   "deployerFeeScale": "1",
+   "registeredAt": {
+    "time": 1793265250682,
+    "blockNumber": 1201376968,
+    "txIndex": 0
+   }
+  },
+  {
+   "outcomeId": 19988,
+   "kind": "canonical",
+   "name": "template:policyRateNoChange",
+   "description": "",
+   "sideSpecs": [
+    {
+     "name": "Yes"
+    },
+    {
+     "name": "No"
+    }
+   ],
+   "class": null,
+   "underlying": null,
+   "expiry": null,
+   "targetPrice": null,
+   "period": null,
+   "category": null,
+   "subCategory": null,
+   "quoteToken": "0",
+   "yesAssetId": "#199880",
+   "noAssetId": "#199881",
+   "deployerAddress": "0xf1923927d7d2847191fb7ef8b1a16028aa5ae754",
+   "deployerVenue": "out",
+   "templateId": "policyRateNoChange",
+   "deployerFeeScale": "1",
+   "registeredAt": {
+    "time": 1793265250682,
+    "blockNumber": 1201376968,
+    "txIndex": 0
+   }
+  },
+  {
+   "outcomeId": 19987,
+   "kind": "canonical",
+   "name": "template fallback",
+   "description": "other",
+   "sideSpecs": [
+    {
+     "name": "Yes"
+    },
+    {
+     "name": "No"
+    }
+   ],
+   "class": null,
+   "underlying": null,
+   "expiry": null,
+   "targetPrice": null,
+   "period": null,
+   "category": null,
+   "subCategory": null,
+   "quoteToken": "0",
+   "yesAssetId": "#199870",
+   "noAssetId": "#199871",
+   "deployerAddress": "0xf1923927d7d2847191fb7ef8b1a16028aa5ae754",
+   "deployerVenue": "out",
+   "templateId": null,
+   "deployerFeeScale": "1",
+   "registeredAt": {
+    "time": 1793265250682,
+    "blockNumber": 1201376968,
+    "txIndex": 0
+   }
+  },
+  {
+   "outcomeId": 11499,
+   "kind": "canonical",
+   "name": "template:sportsTournamentParticipant",
+   "description": "participant:Cleveland Cavaliers",
+   "sideSpecs": [
+    {
+     "name": "Yes"
+    },
+    {
+     "name": "No"
+    }
+   ],
+   "class": null,
+   "underlying": null,
+   "expiry": null,
+   "targetPrice": null,
+   "period": null,
+   "category": null,
+   "subCategory": null,
+   "quoteToken": "0",
+   "yesAssetId": "#114990",
+   "noAssetId": "#114991",
+   "deployerAddress": "0xf1923927d7d2847191fb7ef8b1a16028aa5ae754",
+   "deployerVenue": "out",
+   "templateId": "sportsTournamentParticipant",
+   "deployerFeeScale": "1",
+   "registeredAt": {
+    "time": 1791797442350,
+    "blockNumber": 1180931412,
+    "txIndex": 0
+   }
+  },
+  {
+   "outcomeId": 11498,
+   "kind": "canonical",
+   "name": "template:sportsTournamentParticipant",
+   "description": "participant:Miami Heat",
+   "sideSpecs": [
+    {
+     "name": "Yes"
+    },
+    {
+     "name": "No"
+    }
+   ],
+   "class": null,
+   "underlying": null,
+   "expiry": null,
+   "targetPrice": null,
+   "period": null,
+   "category": null,
+   "subCategory": null,
+   "quoteToken": "0",
+   "yesAssetId": "#114980",
+   "noAssetId": "#114981",
+   "deployerAddress": "0xf1923927d7d2847191fb7ef8b1a16028aa5ae754",
+   "deployerVenue": "out",
+   "templateId": "sportsTournamentParticipant",
+   "deployerFeeScale": "1",
+   "registeredAt": {
+    "time": 1791797442350,
+    "blockNumber": 1180931412,
+    "txIndex": 0
+   }
+  },
+  {
+   "outcomeId": 11497,
+   "kind": "canonical",
+   "name": "template:sportsTournamentParticipant",
+   "description": "participant:Boston Celtics",
+   "sideSpecs": [
+    {
+     "name": "Yes"
+    },
+    {
+     "name": "No"
+    }
+   ],
+   "class": null,
+   "underlying": null,
+   "expiry": null,
+   "targetPrice": null,
+   "period": null,
+   "category": null,
+   "subCategory": null,
+   "quoteToken": "0",
+   "yesAssetId": "#114970",
+   "noAssetId": "#114971",
+   "deployerAddress": "0xf1923927d7d2847191fb7ef8b1a16028aa5ae754",
+   "deployerVenue": "out",
+   "templateId": "sportsTournamentParticipant",
+   "deployerFeeScale": "1",
+   "registeredAt": {
+    "time": 1791797442350,
+    "blockNumber": 1180931412,
+    "txIndex": 0
+   }
+  },
+  {
+   "outcomeId": 11496,
+   "kind": "canonical",
+   "name": "template:sportsTournamentParticipant",
+   "description": "participant:Minnesota Timberwolves",
+   "sideSpecs": [
+    {
+     "name": "Yes"
+    },
+    {
+     "name": "No"
+    }
+   ],
+   "class": null,
+   "underlying": null,
+   "expiry": null,
+   "targetPrice": null,
+   "period": null,
+   "category": null,
+   "subCategory": null,
+   "quoteToken": "0",
+   "yesAssetId": "#114960",
+   "noAssetId": "#114961",
+   "deployerAddress": "0xf1923927d7d2847191fb7ef8b1a16028aa5ae754",
+   "deployerVenue": "out",
+   "templateId": "sportsTournamentParticipant",
+   "deployerFeeScale": "1",
+   "registeredAt": {
+    "time": 1791797442350,
+    "blockNumber": 1180931412,
+    "txIndex": 0
+   }
+  },
+  {
+   "outcomeId": 11495,
+   "kind": "canonical",
+   "name": "template:sportsTournamentParticipant",
+   "description": "participant:Philadelphia 76ers",
+   "sideSpecs": [
+    {
+     "name": "Yes"
+    },
+    {
+     "name": "No"
+    }
+   ],
+   "class": null,
+   "underlying": null,
+   "expiry": null,
+   "targetPrice": null,
+   "period": null,
+   "category": null,
+   "subCategory": null,
+   "quoteToken": "0",
+   "yesAssetId": "#114950",
+   "noAssetId": "#114951",
+   "deployerAddress": "0xf1923927d7d2847191fb7ef8b1a16028aa5ae754",
+   "deployerVenue": "out",
+   "templateId": "sportsTournamentParticipant",
+   "deployerFeeScale": "1",
+   "registeredAt": {
+    "time": 1791797442350,
+    "blockNumber": 1180931412,
+    "txIndex": 0
+   }
+  },
+  {
+   "outcomeId": 11494,
+   "kind": "canonical",
+   "name": "template:sportsTournamentParticipant",
+   "description": "participant:New York Knicks",
+   "sideSpecs": [
+    {
+     "name": "Yes"
+    },
+    {
+     "name": "No"
+    }
+   ],
+   "class": null,
+   "underlying": null,
+   "expiry": null,
+   "targetPrice": null,
+   "period": null,
+   "category": null,
+   "subCategory": null,
+   "quoteToken": "0",
+   "yesAssetId": "#114940",
+   "noAssetId": "#114941",
+   "deployerAddress": "0xf1923927d7d2847191fb7ef8b1a16028aa5ae754",
+   "deployerVenue": "out",
+   "templateId": "sportsTournamentParticipant",
+   "deployerFeeScale": "1",
+   "registeredAt": {
+    "time": 1791797442350,
+    "blockNumber": 1180931412,
+    "txIndex": 0
+   }
+  },
+  {
+   "outcomeId": 11493,
+   "kind": "canonical",
+   "name": "template:sportsTournamentParticipant",
+   "description": "participant:San Antonio Spurs",
+   "sideSpecs": [
+    {
+     "name": "Yes"
+    },
+    {
+     "name": "No"
+    }
+   ],
+   "class": null,
+   "underlying": null,
+   "expiry": null,
+   "targetPrice": null,
+   "period": null,
+   "category": null,
+   "subCategory": null,
+   "quoteToken": "0",
+   "yesAssetId": "#114930",
+   "noAssetId": "#114931",
+   "deployerAddress": "0xf1923927d7d2847191fb7ef8b1a16028aa5ae754",
+   "deployerVenue": "out",
+   "templateId": "sportsTournamentParticipant",
+   "deployerFeeScale": "1",
+   "registeredAt": {
+    "time": 1791797442350,
+    "blockNumber": 1180931412,
+    "txIndex": 0
+   }
+  },
+  {
+   "outcomeId": 11492,
+   "kind": "canonical",
+   "name": "template:sportsTournamentParticipant",
+   "description": "participant:Oklahoma City Thunder",
+   "sideSpecs": [
+    {
+     "name": "Yes"
+    },
+    {
+     "name": "No"
+    }
+   ],
+   "class": null,
+   "underlying": null,
+   "expiry": null,
+   "targetPrice": null,
+   "period": null,
+   "category": null,
+   "subCategory": null,
+   "quoteToken": "0",
+   "yesAssetId": "#114920",
+   "noAssetId": "#114921",
+   "deployerAddress": "0xf1923927d7d2847191fb7ef8b1a16028aa5ae754",
+   "deployerVenue": "out",
+   "templateId": "sportsTournamentParticipant",
+   "deployerFeeScale": "1",
+   "registeredAt": {
+    "time": 1791797442350,
+    "blockNumber": 1180931412,
+    "txIndex": 0
+   }
+  },
+  {
+   "outcomeId": 11491,
+   "kind": "canonical",
+   "name": "template fallback",
+   "description": "other",
+   "sideSpecs": [
+    {
+     "name": "Yes"
+    },
+    {
+     "name": "No"
+    }
+   ],
+   "class": null,
+   "underlying": null,
+   "expiry": null,
+   "targetPrice": null,
+   "period": null,
+   "category": null,
+   "subCategory": null,
+   "quoteToken": "0",
+   "yesAssetId": "#114910",
+   "noAssetId": "#114911",
+   "deployerAddress": "0xf1923927d7d2847191fb7ef8b1a16028aa5ae754",
+   "deployerVenue": "out",
+   "templateId": null,
+   "deployerFeeScale": "1",
+   "registeredAt": {
+    "time": 1791797442350,
+    "blockNumber": 1180931412,
+    "txIndex": 0
+   }
+  },
+  {
+   "outcomeId": 8573,
+   "kind": "canonical",
+   "name": "template:companyIpoFirstDayMarketCap",
+   "description": "company:Anthropic|listingDeadline:20270101-0000|marketCapThresholdB:1500",
+   "sideSpecs": [
+    {
+     "name": "template:Yes"
+    },
+    {
+     "name": "template:No"
+    }
+   ],
+   "class": null,
+   "underlying": null,
+   "expiry": null,
+   "targetPrice": null,
+   "period": null,
+   "category": null,
+   "subCategory": null,
+   "quoteToken": "0",
+   "yesAssetId": "#85730",
+   "noAssetId": "#85731",
+   "deployerAddress": "0xf1923927d7d2847191fb7ef8b1a16028aa5ae754",
+   "deployerVenue": "out",
+   "templateId": "companyIpoFirstDayMarketCap",
+   "deployerFeeScale": "1",
+   "registeredAt": {
+    "time": 1791173866211,
+    "blockNumber": 1172214302,
+    "txIndex": 0
+   }
+  },
+  {
+   "outcomeId": 8572,
+   "kind": "canonical",
+   "name": "template:companyIpoFirstDayMarketCap",
+   "description": "company:Anthropic|listingDeadline:20270101-0000|marketCapThresholdB:1750",
+   "sideSpecs": [
+    {
+     "name": "template:Yes"
+    },
+    {
+     "name": "template:No"
+    }
+   ],
+   "class": null,
+   "underlying": null,
+   "expiry": null,
+   "targetPrice": null,
+   "period": null,
+   "category": null,
+   "subCategory": null,
+   "quoteToken": "0",
+   "yesAssetId": "#85720",
+   "noAssetId": "#85721",
+   "deployerAddress": "0xf1923927d7d2847191fb7ef8b1a16028aa5ae754",
+   "deployerVenue": "out",
+   "templateId": "companyIpoFirstDayMarketCap",
+   "deployerFeeScale": "1",
+   "registeredAt": {
+    "time": 1791173801121,
+    "blockNumber": 1172213421,
+    "txIndex": 0
+   }
+  },
+  {
+   "outcomeId": 8568,
+   "kind": "canonical",
+   "name": "template:companyIpoFirstDayMarketCap",
+   "description": "company:Anthropic|listingDeadline:20270101-0000|marketCapThresholdB:2000",
+   "sideSpecs": [
+    {
+     "name": "template:Yes"
+    },
+    {
+     "name": "template:No"
+    }
+   ],
+   "class": null,
+   "underlying": null,
+   "expiry": null,
+   "targetPrice": null,
+   "period": null,
+   "category": null,
+   "subCategory": null,
+   "quoteToken": "0",
+   "yesAssetId": "#85680",
+   "noAssetId": "#85681",
+   "deployerAddress": "0xf1923927d7d2847191fb7ef8b1a16028aa5ae754",
+   "deployerVenue": "out",
+   "templateId": "companyIpoFirstDayMarketCap",
+   "deployerFeeScale": "1",
+   "registeredAt": {
+    "time": 1791173659164,
+    "blockNumber": 1172211455,
+    "txIndex": 0
+   }
+  },
+  {
+   "outcomeId": 8567,
+   "kind": "canonical",
+   "name": "template:companyIpoFirstDayMarketCap",
+   "description": "company:Anthropic|listingDeadline:20270101-0000|marketCapThresholdB:2250",
+   "sideSpecs": [
+    {
+     "name": "template:Yes"
+    },
+    {
+     "name": "template:No"
+    }
+   ],
+   "class": null,
+   "underlying": null,
+   "expiry": null,
+   "targetPrice": null,
+   "period": null,
+   "category": null,
+   "subCategory": null,
+   "quoteToken": "0",
+   "yesAssetId": "#85670",
+   "noAssetId": "#85671",
+   "deployerAddress": "0xf1923927d7d2847191fb7ef8b1a16028aa5ae754",
+   "deployerVenue": "out",
+   "templateId": "companyIpoFirstDayMarketCap",
+   "deployerFeeScale": "1",
+   "registeredAt": {
+    "time": 1791173565903,
+    "blockNumber": 1172210088,
+    "txIndex": 0
+   }
+  },
+  {
+   "outcomeId": 8566,
+   "kind": "canonical",
+   "name": "template:companyIpoFirstDayMarketCap",
+   "description": "company:Anthropic|listingDeadline:20270101-0000|marketCapThresholdB:2500",
+   "sideSpecs": [
+    {
+     "name": "template:Yes"
+    },
+    {
+     "name": "template:No"
+    }
+   ],
+   "class": null,
+   "underlying": null,
+   "expiry": null,
+   "targetPrice": null,
+   "period": null,
+   "category": null,
+   "subCategory": null,
+   "quoteToken": "0",
+   "yesAssetId": "#85660",
+   "noAssetId": "#85661",
+   "deployerAddress": "0xf1923927d7d2847191fb7ef8b1a16028aa5ae754",
+   "deployerVenue": "out",
+   "templateId": "companyIpoFirstDayMarketCap",
+   "deployerFeeScale": "1",
+   "registeredAt": {
+    "time": 1791173476400,
+    "blockNumber": 1172208827,
+    "txIndex": 0
+   }
+  },
+  {
+   "outcomeId": 1492,
+   "kind": "canonical",
+   "name": "template:sportsTournamentParticipant",
+   "description": "participant:Dallas Cowboys",
+   "sideSpecs": [
+    {
+     "name": "Yes"
+    },
+    {
+     "name": "No"
+    }
+   ],
+   "class": null,
+   "underlying": null,
+   "expiry": null,
+   "targetPrice": null,
+   "period": null,
+   "category": null,
+   "subCategory": null,
+   "quoteToken": "0",
+   "yesAssetId": "#14920",
+   "noAssetId": "#14921",
+   "deployerAddress": "0xf1923927d7d2847191fb7ef8b1a16028aa5ae754",
+   "deployerVenue": "out",
+   "templateId": "sportsTournamentParticipant",
+   "deployerFeeScale": "1",
+   "registeredAt": {
+    "time": 1788528033802,
+    "blockNumber": 1135293926,
+    "txIndex": 0
+   }
+  },
+  {
+   "outcomeId": 1491,
+   "kind": "canonical",
+   "name": "template:sportsTournamentParticipant",
+   "description": "participant:Kansas City Chiefs",
+   "sideSpecs": [
+    {
+     "name": "Yes"
+    },
+    {
+     "name": "No"
+    }
+   ],
+   "class": null,
+   "underlying": null,
+   "expiry": null,
+   "targetPrice": null,
+   "period": null,
+   "category": null,
+   "subCategory": null,
+   "quoteToken": "0",
+   "yesAssetId": "#14910",
+   "noAssetId": "#14911",
+   "deployerAddress": "0xf1923927d7d2847191fb7ef8b1a16028aa5ae754",
+   "deployerVenue": "out",
+   "templateId": "sportsTournamentParticipant",
+   "deployerFeeScale": "1",
+   "registeredAt": {
+    "time": 1788528033802,
+    "blockNumber": 1135293926,
+    "txIndex": 0
+   }
+  },
+  {
+   "outcomeId": 1490,
+   "kind": "canonical",
+   "name": "template:sportsTournamentParticipant",
+   "description": "participant:Seattle Seahawks",
+   "sideSpecs": [
+    {
+     "name": "Yes"
+    },
+    {
+     "name": "No"
+    }
+   ],
+   "class": null,
+   "underlying": null,
+   "expiry": null,
+   "targetPrice": null,
+   "period": null,
+   "category": null,
+   "subCategory": null,
+   "quoteToken": "0",
+   "yesAssetId": "#14900",
+   "noAssetId": "#14901",
+   "deployerAddress": "0xf1923927d7d2847191fb7ef8b1a16028aa5ae754",
+   "deployerVenue": "out",
+   "templateId": "sportsTournamentParticipant",
+   "deployerFeeScale": "1",
+   "registeredAt": {
+    "time": 1788528033802,
+    "blockNumber": 1135293926,
+    "txIndex": 0
+   }
+  },
+  {
+   "outcomeId": 1489,
+   "kind": "canonical",
+   "name": "template:sportsTournamentParticipant",
+   "description": "participant:Baltimore Ravens",
+   "sideSpecs": [
+    {
+     "name": "Yes"
+    },
+    {
+     "name": "No"
+    }
+   ],
+   "class": null,
+   "underlying": null,
+   "expiry": null,
+   "targetPrice": null,
+   "period": null,
+   "category": null,
+   "subCategory": null,
+   "quoteToken": "0",
+   "yesAssetId": "#14890",
+   "noAssetId": "#14891",
+   "deployerAddress": "0xf1923927d7d2847191fb7ef8b1a16028aa5ae754",
+   "deployerVenue": "out",
+   "templateId": "sportsTournamentParticipant",
+   "deployerFeeScale": "1",
+   "registeredAt": {
+    "time": 1788528033802,
+    "blockNumber": 1135293926,
+    "txIndex": 0
+   }
+  },
+  {
+   "outcomeId": 1488,
+   "kind": "canonical",
+   "name": "template:sportsTournamentParticipant",
+   "description": "participant:Buffalo Bills",
+   "sideSpecs": [
+    {
+     "name": "Yes"
+    },
+    {
+     "name": "No"
+    }
+   ],
+   "class": null,
+   "underlying": null,
+   "expiry": null,
+   "targetPrice": null,
+   "period": null,
+   "category": null,
+   "subCategory": null,
+   "quoteToken": "0",
+   "yesAssetId": "#14880",
+   "noAssetId": "#14881",
+   "deployerAddress": "0xf1923927d7d2847191fb7ef8b1a16028aa5ae754",
+   "deployerVenue": "out",
+   "templateId": "sportsTournamentParticipant",
+   "deployerFeeScale": "1",
+   "registeredAt": {
+    "time": 1788528033802,
+    "blockNumber": 1135293926,
+    "txIndex": 0
+   }
+  },
+  {
+   "outcomeId": 1487,
+   "kind": "canonical",
+   "name": "template:sportsTournamentParticipant",
+   "description": "participant:Los Angeles Rams",
+   "sideSpecs": [
+    {
+     "name": "Yes"
+    },
+    {
+     "name": "No"
+    }
+   ],
+   "class": null,
+   "underlying": null,
+   "expiry": null,
+   "targetPrice": null,
+   "period": null,
+   "category": null,
+   "subCategory": null,
+   "quoteToken": "0",
+   "yesAssetId": "#14870",
+   "noAssetId": "#14871",
+   "deployerAddress": "0xf1923927d7d2847191fb7ef8b1a16028aa5ae754",
+   "deployerVenue": "out",
+   "templateId": "sportsTournamentParticipant",
+   "deployerFeeScale": "1",
+   "registeredAt": {
+    "time": 1788528033802,
+    "blockNumber": 1135293926,
+    "txIndex": 0
+   }
+  },
+  {
+   "outcomeId": 1486,
+   "kind": "canonical",
+   "name": "template fallback",
+   "description": "other",
+   "sideSpecs": [
+    {
+     "name": "Yes"
+    },
+    {
+     "name": "No"
+    }
+   ],
+   "class": null,
+   "underlying": null,
+   "expiry": null,
+   "targetPrice": null,
+   "period": null,
+   "category": null,
+   "subCategory": null,
+   "quoteToken": "0",
+   "yesAssetId": "#14860",
+   "noAssetId": "#14861",
+   "deployerAddress": "0xf1923927d7d2847191fb7ef8b1a16028aa5ae754",
+   "deployerVenue": "out",
+   "templateId": null,
+   "deployerFeeScale": "1",
+   "registeredAt": {
+    "time": 1788528033802,
+    "blockNumber": 1135293926,
+    "txIndex": 0
+   }
+  },
+  {
+   "outcomeId": 1485,
+   "kind": "canonical",
+   "name": "template:sportsTournamentParticipant",
+   "description": "participant:Paris Saint-Germain",
+   "sideSpecs": [
+    {
+     "name": "Yes"
+    },
+    {
+     "name": "No"
+    }
+   ],
+   "class": null,
+   "underlying": null,
+   "expiry": null,
+   "targetPrice": null,
+   "period": null,
+   "category": null,
+   "subCategory": null,
+   "quoteToken": "0",
+   "yesAssetId": "#14850",
+   "noAssetId": "#14851",
+   "deployerAddress": "0xf1923927d7d2847191fb7ef8b1a16028aa5ae754",
+   "deployerVenue": "out",
+   "templateId": "sportsTournamentParticipant",
+   "deployerFeeScale": "1",
+   "registeredAt": {
+    "time": 1788527326404,
+    "blockNumber": 1135284024,
+    "txIndex": 0
+   }
+  },
+  {
+   "outcomeId": 1484,
+   "kind": "canonical",
+   "name": "template:sportsTournamentParticipant",
+   "description": "participant:Manchester City",
+   "sideSpecs": [
+    {
+     "name": "Yes"
+    },
+    {
+     "name": "No"
+    }
+   ],
+   "class": null,
+   "underlying": null,
+   "expiry": null,
+   "targetPrice": null,
+   "period": null,
+   "category": null,
+   "subCategory": null,
+   "quoteToken": "0",
+   "yesAssetId": "#14840",
+   "noAssetId": "#14841",
+   "deployerAddress": "0xf1923927d7d2847191fb7ef8b1a16028aa5ae754",
+   "deployerVenue": "out",
+   "templateId": "sportsTournamentParticipant",
+   "deployerFeeScale": "1",
+   "registeredAt": {
+    "time": 1788527326404,
+    "blockNumber": 1135284024,
+    "txIndex": 0
+   }
+  },
+  {
+   "outcomeId": 1483,
+   "kind": "canonical",
+   "name": "template:sportsTournamentParticipant",
+   "description": "participant:Real Madrid",
+   "sideSpecs": [
+    {
+     "name": "Yes"
+    },
+    {
+     "name": "No"
+    }
+   ],
+   "class": null,
+   "underlying": null,
+   "expiry": null,
+   "targetPrice": null,
+   "period": null,
+   "category": null,
+   "subCategory": null,
+   "quoteToken": "0",
+   "yesAssetId": "#14830",
+   "noAssetId": "#14831",
+   "deployerAddress": "0xf1923927d7d2847191fb7ef8b1a16028aa5ae754",
+   "deployerVenue": "out",
+   "templateId": "sportsTournamentParticipant",
+   "deployerFeeScale": "1",
+   "registeredAt": {
+    "time": 1788527326404,
+    "blockNumber": 1135284024,
+    "txIndex": 0
+   }
+  },
+  {
+   "outcomeId": 1482,
+   "kind": "canonical",
+   "name": "template:sportsTournamentParticipant",
+   "description": "participant:Bayern Munich",
+   "sideSpecs": [
+    {
+     "name": "Yes"
+    },
+    {
+     "name": "No"
+    }
+   ],
+   "class": null,
+   "underlying": null,
+   "expiry": null,
+   "targetPrice": null,
+   "period": null,
+   "category": null,
+   "subCategory": null,
+   "quoteToken": "0",
+   "yesAssetId": "#14820",
+   "noAssetId": "#14821",
+   "deployerAddress": "0xf1923927d7d2847191fb7ef8b1a16028aa5ae754",
+   "deployerVenue": "out",
+   "templateId": "sportsTournamentParticipant",
+   "deployerFeeScale": "1",
+   "registeredAt": {
+    "time": 1788527326404,
+    "blockNumber": 1135284024,
+    "txIndex": 0
+   }
+  },
+  {
+   "outcomeId": 1481,
+   "kind": "canonical",
+   "name": "template:sportsTournamentParticipant",
+   "description": "participant:Arsenal",
+   "sideSpecs": [
+    {
+     "name": "Yes"
+    },
+    {
+     "name": "No"
+    }
+   ],
+   "class": null,
+   "underlying": null,
+   "expiry": null,
+   "targetPrice": null,
+   "period": null,
+   "category": null,
+   "subCategory": null,
+   "quoteToken": "0",
+   "yesAssetId": "#14810",
+   "noAssetId": "#14811",
+   "deployerAddress": "0xf1923927d7d2847191fb7ef8b1a16028aa5ae754",
+   "deployerVenue": "out",
+   "templateId": "sportsTournamentParticipant",
+   "deployerFeeScale": "1",
+   "registeredAt": {
+    "time": 1788527326404,
+    "blockNumber": 1135284024,
+    "txIndex": 0
+   }
+  },
+  {
+   "outcomeId": 1480,
+   "kind": "canonical",
+   "name": "template:sportsTournamentParticipant",
+   "description": "participant:Barcelona",
+   "sideSpecs": [
+    {
+     "name": "Yes"
+    },
+    {
+     "name": "No"
+    }
+   ],
+   "class": null,
+   "underlying": null,
+   "expiry": null,
+   "targetPrice": null,
+   "period": null,
+   "category": null,
+   "subCategory": null,
+   "quoteToken": "0",
+   "yesAssetId": "#14800",
+   "noAssetId": "#14801",
+   "deployerAddress": "0xf1923927d7d2847191fb7ef8b1a16028aa5ae754",
+   "deployerVenue": "out",
+   "templateId": "sportsTournamentParticipant",
+   "deployerFeeScale": "1",
+   "registeredAt": {
+    "time": 1788527326404,
+    "blockNumber": 1135284024,
+    "txIndex": 0
+   }
+  },
+  {
+   "outcomeId": 1479,
+   "kind": "canonical",
+   "name": "template fallback",
+   "description": "other",
+   "sideSpecs": [
+    {
+     "name": "Yes"
+    },
+    {
+     "name": "No"
+    }
+   ],
+   "class": null,
+   "underlying": null,
+   "expiry": null,
+   "targetPrice": null,
+   "period": null,
+   "category": null,
+   "subCategory": null,
+   "quoteToken": "0",
+   "yesAssetId": "#14790",
+   "noAssetId": "#14791",
+   "deployerAddress": "0xf1923927d7d2847191fb7ef8b1a16028aa5ae754",
+   "deployerVenue": "out",
+   "templateId": null,
+   "deployerFeeScale": "1",
+   "registeredAt": {
+    "time": 1788527326404,
+    "blockNumber": 1135284024,
+    "txIndex": 0
+   }
+  },
+  {
+   "outcomeId": 1478,
+   "kind": "canonical",
+   "name": "template:sportsTournamentParticipant",
+   "description": "participant:Tottenham Hotspur",
+   "sideSpecs": [
+    {
+     "name": "Yes"
+    },
+    {
+     "name": "No"
+    }
+   ],
+   "class": null,
+   "underlying": null,
+   "expiry": null,
+   "targetPrice": null,
+   "period": null,
+   "category": null,
+   "subCategory": null,
+   "quoteToken": "0",
+   "yesAssetId": "#14780",
+   "noAssetId": "#14781",
+   "deployerAddress": "0xf1923927d7d2847191fb7ef8b1a16028aa5ae754",
+   "deployerVenue": "out",
+   "templateId": "sportsTournamentParticipant",
+   "deployerFeeScale": "1",
+   "registeredAt": {
+    "time": 1788527040203,
+    "blockNumber": 1135279978,
+    "txIndex": 0
+   }
+  },
+  {
+   "outcomeId": 1477,
+   "kind": "canonical",
+   "name": "template:sportsTournamentParticipant",
+   "description": "participant:Manchester United",
+   "sideSpecs": [
+    {
+     "name": "Yes"
+    },
+    {
+     "name": "No"
+    }
+   ],
+   "class": null,
+   "underlying": null,
+   "expiry": null,
+   "targetPrice": null,
+   "period": null,
+   "category": null,
+   "subCategory": null,
+   "quoteToken": "0",
+   "yesAssetId": "#14770",
+   "noAssetId": "#14771",
+   "deployerAddress": "0xf1923927d7d2847191fb7ef8b1a16028aa5ae754",
+   "deployerVenue": "out",
+   "templateId": "sportsTournamentParticipant",
+   "deployerFeeScale": "1",
+   "registeredAt": {
+    "time": 1788527040203,
+    "blockNumber": 1135279978,
+    "txIndex": 0
+   }
+  },
+  {
+   "outcomeId": 1476,
+   "kind": "canonical",
+   "name": "template:sportsTournamentParticipant",
+   "description": "participant:Chelsea",
+   "sideSpecs": [
+    {
+     "name": "Yes"
+    },
+    {
+     "name": "No"
+    }
+   ],
+   "class": null,
+   "underlying": null,
+   "expiry": null,
+   "targetPrice": null,
+   "period": null,
+   "category": null,
+   "subCategory": null,
+   "quoteToken": "0",
+   "yesAssetId": "#14760",
+   "noAssetId": "#14761",
+   "deployerAddress": "0xf1923927d7d2847191fb7ef8b1a16028aa5ae754",
+   "deployerVenue": "out",
+   "templateId": "sportsTournamentParticipant",
+   "deployerFeeScale": "1",
+   "registeredAt": {
+    "time": 1788527040203,
+    "blockNumber": 1135279978,
+    "txIndex": 0
+   }
+  },
+  {
+   "outcomeId": 1475,
+   "kind": "canonical",
+   "name": "template:sportsTournamentParticipant",
+   "description": "participant:Liverpool",
+   "sideSpecs": [
+    {
+     "name": "Yes"
+    },
+    {
+     "name": "No"
+    }
+   ],
+   "class": null,
+   "underlying": null,
+   "expiry": null,
+   "targetPrice": null,
+   "period": null,
+   "category": null,
+   "subCategory": null,
+   "quoteToken": "0",
+   "yesAssetId": "#14750",
+   "noAssetId": "#14751",
+   "deployerAddress": "0xf1923927d7d2847191fb7ef8b1a16028aa5ae754",
+   "deployerVenue": "out",
+   "templateId": "sportsTournamentParticipant",
+   "deployerFeeScale": "1",
+   "registeredAt": {
+    "time": 1788527040203,
+    "blockNumber": 1135279978,
+    "txIndex": 0
+   }
+  },
+  {
+   "outcomeId": 1474,
+   "kind": "canonical",
+   "name": "template:sportsTournamentParticipant",
+   "description": "participant:Manchester City",
+   "sideSpecs": [
+    {
+     "name": "Yes"
+    },
+    {
+     "name": "No"
+    }
+   ],
+   "class": null,
+   "underlying": null,
+   "expiry": null,
+   "targetPrice": null,
+   "period": null,
+   "category": null,
+   "subCategory": null,
+   "quoteToken": "0",
+   "yesAssetId": "#14740",
+   "noAssetId": "#14741",
+   "deployerAddress": "0xf1923927d7d2847191fb7ef8b1a16028aa5ae754",
+   "deployerVenue": "out",
+   "templateId": "sportsTournamentParticipant",
+   "deployerFeeScale": "1",
+   "registeredAt": {
+    "time": 1788527040203,
+    "blockNumber": 1135279978,
+    "txIndex": 0
+   }
+  },
+  {
+   "outcomeId": 1473,
+   "kind": "canonical",
+   "name": "template:sportsTournamentParticipant",
+   "description": "participant:Arsenal",
+   "sideSpecs": [
+    {
+     "name": "Yes"
+    },
+    {
+     "name": "No"
+    }
+   ],
+   "class": null,
+   "underlying": null,
+   "expiry": null,
+   "targetPrice": null,
+   "period": null,
+   "category": null,
+   "subCategory": null,
+   "quoteToken": "0",
+   "yesAssetId": "#14730",
+   "noAssetId": "#14731",
+   "deployerAddress": "0xf1923927d7d2847191fb7ef8b1a16028aa5ae754",
+   "deployerVenue": "out",
+   "templateId": "sportsTournamentParticipant",
+   "deployerFeeScale": "1",
+   "registeredAt": {
+    "time": 1788527040203,
+    "blockNumber": 1135279978,
+    "txIndex": 0
+   }
+  },
+  {
+   "outcomeId": 1472,
+   "kind": "canonical",
+   "name": "template fallback",
+   "description": "other",
+   "sideSpecs": [
+    {
+     "name": "Yes"
+    },
+    {
+     "name": "No"
+    }
+   ],
+   "class": null,
+   "underlying": null,
+   "expiry": null,
+   "targetPrice": null,
+   "period": null,
+   "category": null,
+   "subCategory": null,
+   "quoteToken": "0",
+   "yesAssetId": "#14720",
+   "noAssetId": "#14721",
+   "deployerAddress": "0xf1923927d7d2847191fb7ef8b1a16028aa5ae754",
+   "deployerVenue": "out",
+   "templateId": null,
+   "deployerFeeScale": "1",
+   "registeredAt": {
+    "time": 1788527040203,
+    "blockNumber": 1135279978,
+    "txIndex": 0
+   }
+  }
+ ],
+ "questions": [
+  {
+   "questionId": 621,
+   "kind": "canonical",
+   "name": "template:sportsContestResult",
+   "description": "competition:UEFA Nations League|contestType:Match|countedPlay:regulation time, 90 minutes plus stoppage time|officialSource:Union of European Football Associations|participantA:Moldova|participantB:Kazakhstan|resolutionDeadline:20261120-1700|scheduledStart:20261113-1700|season:2026/27|sport:Soccer|stage:C, Matchday 5",
+   "class": null,
+   "underlying": null,
+   "expiry": null,
+   "period": null,
+   "priceThresholds": null,
+   "category": null,
+   "subCategory": null,
+   "quoteToken": "0",
+   "fallbackOutcome": 29464,
+   "fallbackName": "template fallback",
+   "fallbackDescription": "other",
+   "namedOutcomes": [
+    29465,
+    29466,
+    29467
+   ],
+   "settledNamedOutcomes": [],
+   "deployerAddress": "0xf1923927d7d2847191fb7ef8b1a16028aa5ae754",
+   "deployerVenue": "out",
+   "templateId": "sportsContestResult",
+   "deployerFeeScale": "1"
+  },
+  {
+   "questionId": 620,
+   "kind": "canonical",
+   "name": "template:sportsContestResult",
+   "description": "competition:UEFA Nations League|contestType:Match|countedPlay:regulation time, 90 minutes plus stoppage time|officialSource:Union of European Football Associations|participantA:Bulgaria|participantB:Iceland|resolutionDeadline:20261120-1945|scheduledStart:20261113-1945|season:2026/27|sport:Soccer|stage:C, Matchday 5",
+   "class": null,
+   "underlying": null,
+   "expiry": null,
+   "period": null,
+   "priceThresholds": null,
+   "category": null,
+   "subCategory": null,
+   "quoteToken": "0",
+   "fallbackOutcome": 29101,
+   "fallbackName": "template fallback",
+   "fallbackDescription": "other",
+   "namedOutcomes": [
+    29102,
+    29103,
+    29104
+   ],
+   "settledNamedOutcomes": [],
+   "deployerAddress": "0xf1923927d7d2847191fb7ef8b1a16028aa5ae754",
+   "deployerVenue": "out",
+   "templateId": "sportsContestResult",
+   "deployerFeeScale": "1"
+  },
+  {
+   "questionId": 619,
+   "kind": "canonical",
+   "name": "template:sportsContestResult",
+   "description": "competition:UEFA Nations League|contestType:Match|countedPlay:regulation time, 90 minutes plus stoppage time|officialSource:Union of European Football Associations|participantA:Slovenia|participantB:Switzerland|resolutionDeadline:20261120-1945|scheduledStart:20261113-1945|season:2026/27|sport:Soccer|stage:B, Matchday 5",
+   "class": null,
+   "underlying": null,
+   "expiry": null,
+   "period": null,
+   "priceThresholds": null,
+   "category": null,
+   "subCategory": null,
+   "quoteToken": "0",
+   "fallbackOutcome": 29095,
+   "fallbackName": "template fallback",
+   "fallbackDescription": "other",
+   "namedOutcomes": [
+    29096,
+    29097,
+    29098
+   ],
+   "settledNamedOutcomes": [],
+   "deployerAddress": "0xf1923927d7d2847191fb7ef8b1a16028aa5ae754",
+   "deployerVenue": "out",
+   "templateId": "sportsContestResult",
+   "deployerFeeScale": "1"
+  },
+  {
+   "questionId": 618,
+   "kind": "canonical",
+   "name": "template:sportsContestResult",
+   "description": "competition:UEFA Nations League|contestType:Match|countedPlay:regulation time, 90 minutes plus stoppage time|officialSource:Union of European Football Associations|participantA:Scotland|participantB:North Macedonia|resolutionDeadline:20261120-1945|scheduledStart:20261113-1945|season:2026/27|sport:Soccer|stage:B, Matchday 5",
+   "class": null,
+   "underlying": null,
+   "expiry": null,
+   "period": null,
+   "priceThresholds": null,
+   "category": null,
+   "subCategory": null,
+   "quoteToken": "0",
+   "fallbackOutcome": 29090,
+   "fallbackName": "template fallback",
+   "fallbackDescription": "other",
+   "namedOutcomes": [
+    29091,
+    29092,
+    29093
+   ],
+   "settledNamedOutcomes": [],
+   "deployerAddress": "0xf1923927d7d2847191fb7ef8b1a16028aa5ae754",
+   "deployerVenue": "out",
+   "templateId": "sportsContestResult",
+   "deployerFeeScale": "1"
+  },
+  {
+   "questionId": 617,
+   "kind": "canonical",
+   "name": "template:sportsContestResult",
+   "description": "competition:UEFA Nations League|contestType:Match|countedPlay:regulation time, 90 minutes plus stoppage time|officialSource:Union of European Football Associations|participantA:Netherlands|participantB:Greece|resolutionDeadline:20261120-1945|scheduledStart:20261113-1945|season:2026/27|sport:Soccer|stage:A, Matchday 5",
+   "class": null,
+   "underlying": null,
+   "expiry": null,
+   "period": null,
+   "priceThresholds": null,
+   "category": null,
+   "subCategory": null,
+   "quoteToken": "0",
+   "fallbackOutcome": 29086,
+   "fallbackName": "template fallback",
+   "fallbackDescription": "other",
+   "namedOutcomes": [
+    29087,
+    29088,
+    29089
+   ],
+   "settledNamedOutcomes": [],
+   "deployerAddress": "0xf1923927d7d2847191fb7ef8b1a16028aa5ae754",
+   "deployerVenue": "out",
+   "templateId": "sportsContestResult",
+   "deployerFeeScale": "1"
+  },
+  {
+   "questionId": 616,
+   "kind": "canonical",
+   "name": "template:sportsContestResult",
+   "description": "competition:UEFA Nations League|contestType:Match|countedPlay:regulation time, 90 minutes plus stoppage time|officialSource:Union of European Football Associations|participantA:Serbia|participantB:Germany|resolutionDeadline:20261120-1945|scheduledStart:20261113-1945|season:2026/27|sport:Soccer|stage:A, Matchday 5",
+   "class": null,
+   "underlying": null,
+   "expiry": null,
+   "period": null,
+   "priceThresholds": null,
+   "category": null,
+   "subCategory": null,
+   "quoteToken": "0",
+   "fallbackOutcome": 29081,
+   "fallbackName": "template fallback",
+   "fallbackDescription": "other",
+   "namedOutcomes": [
+    29082,
+    29083,
+    29084
+   ],
+   "settledNamedOutcomes": [],
+   "deployerAddress": "0xf1923927d7d2847191fb7ef8b1a16028aa5ae754",
+   "deployerVenue": "out",
+   "templateId": "sportsContestResult",
+   "deployerFeeScale": "1"
+  },
+  {
+   "questionId": 545,
+   "kind": "canonical",
+   "name": "template:policyRateDecision",
+   "description": "decisionDeadline:20270127-1900|decisionLabel:December 2026|institution:Federal Open Market Committee|officialSource:Federal Open Market Committee|policyMeasure:the upper bound of the target range for the federal funds rate|scheduledDecision:20261209-1900",
+   "class": null,
+   "underlying": null,
+   "expiry": null,
+   "period": null,
+   "priceThresholds": null,
+   "category": null,
+   "subCategory": null,
+   "quoteToken": "0",
+   "fallbackOutcome": 19987,
+   "fallbackName": "template fallback",
+   "fallbackDescription": "other",
+   "namedOutcomes": [
+    19988,
+    19989,
+    19990
+   ],
+   "settledNamedOutcomes": [],
+   "deployerAddress": "0xf1923927d7d2847191fb7ef8b1a16028aa5ae754",
+   "deployerVenue": "out",
+   "templateId": "policyRateDecision",
+   "deployerFeeScale": "1"
+  },
+  {
+   "questionId": 430,
+   "kind": "canonical",
+   "name": "template:sportsTournamentWinner",
+   "description": "competition:NBA |officialSource:National Basketball Association|resolutionDeadline:20270630-2359|season:2026/2027|sport:Basketball",
+   "class": null,
+   "underlying": null,
+   "expiry": null,
+   "period": null,
+   "priceThresholds": null,
+   "category": null,
+   "subCategory": null,
+   "quoteToken": "0",
+   "fallbackOutcome": 11491,
+   "fallbackName": "template fallback",
+   "fallbackDescription": "other",
+   "namedOutcomes": [
+    11492,
+    11493,
+    11494,
+    11495,
+    11496,
+    11497,
+    11498,
+    11499
+   ],
+   "settledNamedOutcomes": [],
+   "deployerAddress": "0xf1923927d7d2847191fb7ef8b1a16028aa5ae754",
+   "deployerVenue": "out",
+   "templateId": "sportsTournamentWinner",
+   "deployerFeeScale": "1"
+  },
+  {
+   "questionId": 200,
+   "kind": "canonical",
+   "name": "template:sportsTournamentWinner",
+   "description": "competition:USA National Football League (NFL)|officialSource:USA National Football League (NFL)|resolutionDeadline:20270221-1200|season:2027|sport:football",
+   "class": null,
+   "underlying": null,
+   "expiry": null,
+   "period": null,
+   "priceThresholds": null,
+   "category": null,
+   "subCategory": null,
+   "quoteToken": "0",
+   "fallbackOutcome": 1486,
+   "fallbackName": "template fallback",
+   "fallbackDescription": "other",
+   "namedOutcomes": [
+    1487,
+    1488,
+    1489,
+    1490,
+    1491,
+    1492
+   ],
+   "settledNamedOutcomes": [],
+   "deployerAddress": "0xf1923927d7d2847191fb7ef8b1a16028aa5ae754",
+   "deployerVenue": "out",
+   "templateId": "sportsTournamentWinner",
+   "deployerFeeScale": "1"
+  },
+  {
+   "questionId": 199,
+   "kind": "canonical",
+   "name": "template:sportsTournamentWinner",
+   "description": "competition:UEFA Champions League|officialSource:UEFA|resolutionDeadline:20270612-1200|season:2026/2027|sport:football/soccer",
+   "class": null,
+   "underlying": null,
+   "expiry": null,
+   "period": null,
+   "priceThresholds": null,
+   "category": null,
+   "subCategory": null,
+   "quoteToken": "0",
+   "fallbackOutcome": 1479,
+   "fallbackName": "template fallback",
+   "fallbackDescription": "other",
+   "namedOutcomes": [
+    1480,
+    1481,
+    1482,
+    1483,
+    1484,
+    1485
+   ],
+   "settledNamedOutcomes": [],
+   "deployerAddress": "0xf1923927d7d2847191fb7ef8b1a16028aa5ae754",
+   "deployerVenue": "out",
+   "templateId": "sportsTournamentWinner",
+   "deployerFeeScale": "1"
+  },
+  {
+   "questionId": 198,
+   "kind": "canonical",
+   "name": "template:sportsTournamentWinner",
+   "description": "competition:English Premier League|officialSource:English Premier League|resolutionDeadline:20270605-1200|season:2026/2027|sport:football/soccer",
+   "class": null,
+   "underlying": null,
+   "expiry": null,
+   "period": null,
+   "priceThresholds": null,
+   "category": null,
+   "subCategory": null,
+   "quoteToken": "0",
+   "fallbackOutcome": 1472,
+   "fallbackName": "template fallback",
+   "fallbackDescription": "other",
+   "namedOutcomes": [
+    1473,
+    1474,
+    1475,
+    1476,
+    1477,
+    1478
+   ],
+   "settledNamedOutcomes": [],
+   "deployerAddress": "0xf1923927d7d2847191fb7ef8b1a16028aa5ae754",
+   "deployerVenue": "out",
+   "templateId": "sportsTournamentWinner",
+   "deployerFeeScale": "1"
+  }
+ ],
+ "hasMore": false
+}

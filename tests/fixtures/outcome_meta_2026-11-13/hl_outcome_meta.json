@@ -1,0 +1,4726 @@
+{
+ "outcomes": [
+  {
+   "outcome": 33713,
+   "name": "template:sportsContestWinner",
+   "description": "competition:NBA|contestType:Game|countedPlay:the full game including overtime|officialSource:National Basketball Association (NBA)|participantA:Washington Wizards|participantB:Houston Rockets|resolutionDeadline:20261123-0000|scheduledStart:20261116-0000|season:2026/27|shortNameA:WAS|shortNameB:HOU|sport:Basketball|stage:Regular Season",
+   "sideSpecs": [
+    {
+     "name": "template:{shortNameA}"
+    },
+    {
+     "name": "template:{shortNameB}"
+    }
+   ],
+   "quoteToken": "USDC",
+   "venue": "out",
+   "deployerFeeScale": "1.0"
+  },
+  {
+   "outcome": 33340,
+   "name": "template:binaryPrice",
+   "description": "perp:BTC|priceDescription:the Hyperliquid BTC perp trade|seconds:90|threshold:72500|time:20261113-0800",
+   "sideSpecs": [
+    {
+     "name": "template:Yes"
+    },
+    {
+     "name": "template:No"
+    }
+   ],
+   "quoteToken": "USDC",
+   "venue": "skew",
+   "deployerFeeScale": "1.0"
+  },
+  {
+   "outcome": 1488,
+   "name": "template:sportsTournamentParticipant",
+   "description": "participant:Buffalo Bills",
+   "sideSpecs": [
+    {
+     "name": "Yes"
+    },
+    {
+     "name": "No"
+    }
+   ],
+   "quoteToken": "USDC",
+   "venue": "out",
+   "deployerFeeScale": "1.0"
+  },
+  {
+   "outcome": 34270,
+   "name": "Recurring",
+   "description": "class:priceBinary|underlying:ETH|expiry:20261114-0600|targetPrice:1910.6|period:1d",
+   "sideSpecs": [
+    {
+     "name": "Yes"
+    },
+    {
+     "name": "No"
+    }
+   ],
+   "quoteToken": "USDC"
+  },
+  {
+   "outcome": 33723,
+   "name": "template:sportsContestParticipant2",
+   "description": "participant:Belgium",
+   "sideSpecs": [
+    {
+     "name": "Yes"
+    },
+    {
+     "name": "No"
+    }
+   ],
+   "quoteToken": "USDC",
+   "venue": "out",
+   "deployerFeeScale": "1.0"
+  },
+  {
+   "outcome": 1489,
+   "name": "template:sportsTournamentParticipant",
+   "description": "participant:Baltimore Ravens",
+   "sideSpecs": [
+    {
+     "name": "Yes"
+    },
+    {
+     "name": "No"
+    }
+   ],
+   "quoteToken": "USDC",
+   "venue": "out",
+   "deployerFeeScale": "1.0"
+  },
+  {
+   "outcome": 23745,
+   "name": "template:binaryPrice",
+   "description": "perp:xyz:SPCX|priceDescription:1-minute candle|seconds:300|threshold:150|time:20261130-2100",
+   "sideSpecs": [
+    {
+     "name": "template:Yes"
+    },
+    {
+     "name": "template:No"
+    }
+   ],
+   "quoteToken": "USDC",
+   "venue": "txyz"
+  },
+  {
+   "outcome": 34276,
+   "name": "Recurring Named Outcome",
+   "description": "index:2",
+   "sideSpecs": [
+    {
+     "name": "Yes"
+    },
+    {
+     "name": "No"
+    }
+   ],
+   "quoteToken": "USDC"
+  },
+  {
+   "outcome": 33911,
+   "name": "template:binaryPrice",
+   "description": "perp:xyz:XYZ100|priceDescription:xyz:XYZ100-USDC perp mark|seconds:60|threshold:28277|time:20261113-2100",
+   "sideSpecs": [
+    {
+     "name": "template:Yes"
+    },
+    {
+     "name": "template:No"
+    }
+   ],
+   "quoteToken": "USDC",
+   "venue": "out",
+   "deployerFeeScale": "1.0"
+  },
+  {
+   "outcome": 29493,
+   "name": "template:sportsContestParticipant2",
+   "description": "participant:Poland",
+   "sideSpecs": [
+    {
+     "name": "Yes"
+    },
+    {
+     "name": "No"
+    }
+   ],
+   "quoteToken": "USDC",
+   "venue": "out",
+   "deployerFeeScale": "1.0"
+  },
+  {
+   "outcome": 30144,
+   "name": "template:binaryPrice",
+   "description": "perp:ETH|priceDescription:the Pyth ETH/USD price|seconds:90|threshold:1989|time:20261116-0800",
+   "sideSpecs": [
+    {
+     "name": "template:Yes"
+    },
+    {
+     "name": "template:No"
+    }
+   ],
+   "quoteToken": "USDC",
+   "venue": "skew",
+   "deployerFeeScale": "1.0"
+  },
+  {
+   "outcome": 30103,
+   "name": "template:sportsContestWinner",
+   "description": "competition:NBA|contestType:Game|countedPlay:the full game including overtime|officialSource:National Basketball Association (NBA)|participantA:Miami Heat|participantB:Cleveland Cavaliers|resolutionDeadline:20261121-0100|scheduledStart:20261114-0100|season:2026/27|shortNameA:MIA|shortNameB:CLE|sport:Basketball|stage:Regular Season",
+   "sideSpecs": [
+    {
+     "name": "template:{shortNameA}"
+    },
+    {
+     "name": "template:{shortNameB}"
+    }
+   ],
+   "quoteToken": "USDC",
+   "venue": "out",
+   "deployerFeeScale": "1.0"
+  },
+  {
+   "outcome": 22102,
+   "name": "template:priceTouch",
+   "description": "perp:xyz:CL|priceDescription:xyz:CL-USDC perp mark|seconds:3|target:105|time:20261201-0000",
+   "sideSpecs": [
+    {
+     "name": "template:Yes"
+    },
+    {
+     "name": "template:No"
+    }
+   ],
+   "quoteToken": "USDC",
+   "venue": "out",
+   "deployerFeeScale": "1.0"
+  },
+  {
+   "outcome": 19821,
+   "name": "template:companyIpoFirstDayMarketCap",
+   "description": "company:Anthropic|listingDeadline:20270501-0359|marketCapThresholdB:1500",
+   "sideSpecs": [
+    {
+     "name": "template:Yes"
+    },
+    {
+     "name": "template:No"
+    }
+   ],
+   "quoteToken": "USDC",
+   "venue": "skew",
+   "deployerFeeScale": "1.0"
+  },
+  {
+   "outcome": 30143,
+   "name": "template:binaryPrice",
+   "description": "perp:ETH|priceDescription:the Pyth ETH/USD price|seconds:90|threshold:2048|time:20261116-0800",
+   "sideSpecs": [
+    {
+     "name": "template:Yes"
+    },
+    {
+     "name": "template:No"
+    }
+   ],
+   "quoteToken": "USDC",
+   "venue": "skew",
+   "deployerFeeScale": "1.0"
+  },
+  {
+   "outcome": 23733,
+   "name": "template:binaryPrice",
+   "description": "perp:xyz:GOLD|priceDescription:1-minute candle|seconds:300|threshold:4400|time:20261130-2100",
+   "sideSpecs": [
+    {
+     "name": "template:Yes"
+    },
+    {
+     "name": "template:No"
+    }
+   ],
+   "quoteToken": "USDC",
+   "venue": "txyz"
+  },
+  {
+   "outcome": 30181,
+   "name": "template:sportsContestWinner",
+   "description": "competition:NBA|contestType:Game|countedPlay:the full game including overtime|officialSource:National Basketball Association (NBA)|participantA:Philadelphia 76ers|participantB:Indiana Pacers|resolutionDeadline:20261122-1800|scheduledStart:20261115-1800|season:2026/27|shortNameA:PHI|shortNameB:IND|sport:Basketball|stage:Regular Season",
+   "sideSpecs": [
+    {
+     "name": "template:{shortNameA}"
+    },
+    {
+     "name": "template:{shortNameB}"
+    }
+   ],
+   "quoteToken": "USDC",
+   "venue": "out",
+   "deployerFeeScale": "1.0"
+  },
+  {
+   "outcome": 30725,
+   "name": "template:binaryPrice",
+   "description": "perp:xyz:XYZ100|priceDescription:the Hyperliquid xyz:XYZ100 perp trade|seconds:90|threshold:27405|time:20261116-2100",
+   "sideSpecs": [
+    {
+     "name": "template:Yes"
+    },
+    {
+     "name": "template:No"
+    }
+   ],
+   "quoteToken": "USDC",
+   "venue": "skew",
+   "deployerFeeScale": "1.0"
+  },
+  {
+   "outcome": 30156,
+   "name": "template:sportsContestWinner",
+   "description": "competition:NFL|contestType:Match|countedPlay:the full game including overtime|officialSource:National Football League (NFL)|participantA:Arizona Cardinals|participantB:Los Angeles Rams|resolutionDeadline:20261122-2105|scheduledStart:20261115-2105|season:2026|shortNameA:ARI|shortNameB:LAR|sport:Football|stage:Regular Season",
+   "sideSpecs": [
+    {
+     "name": "template:{shortNameA}"
+    },
+    {
+     "name": "template:{shortNameB}"
+    }
+   ],
+   "quoteToken": "USDC",
+   "venue": "out",
+   "deployerFeeScale": "1.0"
+  },
+  {
+   "outcome": 29466,
+   "name": "template:sportsContestDraw2",
+   "description": "",
+   "sideSpecs": [
+    {
+     "name": "Yes"
+    },
+    {
+     "name": "No"
+    }
+   ],
+   "quoteToken": "USDC",
+   "venue": "out",
+   "deployerFeeScale": "1.0"
+  },
+  {
+   "outcome": 5112,
+   "name": "template:companyIpoConfirmed",
+   "description": "company:Anthropic|dateTime:20261130-2359",
+   "sideSpecs": [
+    {
+     "name": "template:Yes"
+    },
+    {
+     "name": "template:No"
+    }
+   ],
+   "quoteToken": "USDC",
+   "venue": "txyz"
+  },
+  {
+   "outcome": 30184,
+   "name": "template:sportsContestWinner",
+   "description": "competition:NBA|contestType:Game|countedPlay:the full game including overtime|officialSource:National Basketball Association (NBA)|participantA:Los Angeles Clippers|participantB:Charlotte Hornets|resolutionDeadline:20261122-2130|scheduledStart:20261115-2130|season:2026/27|shortNameA:LAC|shortNameB:CHA|sport:Basketball|stage:Regular Season",
+   "sideSpecs": [
+    {
+     "name": "template:{shortNameA}"
+    },
+    {
+     "name": "template:{shortNameB}"
+    }
+   ],
+   "quoteToken": "USDC",
+   "venue": "out",
+   "deployerFeeScale": "1.0"
+  },
+  {
+   "outcome": 30145,
+   "name": "template:binaryPrice",
+   "description": "perp:ETH|priceDescription:the Pyth ETH/USD price|seconds:90|threshold:1911|time:20261116-0800",
+   "sideSpecs": [
+    {
+     "name": "template:Yes"
+    },
+    {
+     "name": "template:No"
+    }
+   ],
+   "quoteToken": "USDC",
+   "venue": "skew",
+   "deployerFeeScale": "1.0"
+  },
+  {
+   "outcome": 33913,
+   "name": "template:binaryPrice",
+   "description": "perp:xyz:MU|priceDescription:xyz:MU-USDC perp mark|seconds:60|threshold:799.05|time:20261113-2100",
+   "sideSpecs": [
+    {
+     "name": "template:Yes"
+    },
+    {
+     "name": "template:No"
+    }
+   ],
+   "quoteToken": "USDC",
+   "venue": "out",
+   "deployerFeeScale": "1.0"
+  },
+  {
+   "outcome": 31265,
+   "name": "template fallback",
+   "description": "other",
+   "sideSpecs": [
+    {
+     "name": "Yes"
+    },
+    {
+     "name": "No"
+    }
+   ],
+   "quoteToken": "USDC",
+   "venue": "out",
+   "deployerFeeScale": "1.0"
+  },
+  {
+   "outcome": 26824,
+   "name": "template:binaryPrice",
+   "description": "perp:ETH|priceDescription:the Pyth ETH/USD price|seconds:90|threshold:2114|time:20261113-0800",
+   "sideSpecs": [
+    {
+     "name": "template:Yes"
+    },
+    {
+     "name": "template:No"
+    }
+   ],
+   "quoteToken": "USDC",
+   "venue": "skew",
+   "deployerFeeScale": "1.0"
+  },
+  {
+   "outcome": 1491,
+   "name": "template:sportsTournamentParticipant",
+   "description": "participant:Kansas City Chiefs",
+   "sideSpecs": [
+    {
+     "name": "Yes"
+    },
+    {
+     "name": "No"
+    }
+   ],
+   "quoteToken": "USDC",
+   "venue": "out",
+   "deployerFeeScale": "1.0"
+  },
+  {
+   "outcome": 34192,
+   "name": "template:binaryPrice",
+   "description": "perp:BTC|priceDescription:the Hyperliquid BTC perp trade|seconds:90|threshold:69177|time:20261113-0800",
+   "sideSpecs": [
+    {
+     "name": "template:Yes"
+    },
+    {
+     "name": "template:No"
+    }
+   ],
+   "quoteToken": "USDC",
+   "venue": "skew",
+   "deployerFeeScale": "1.0"
+  },
+  {
+   "outcome": 26825,
+   "name": "template:binaryPrice",
+   "description": "perp:ETH|priceDescription:the Pyth ETH/USD price|seconds:90|threshold:2036|time:20261113-0800",
+   "sideSpecs": [
+    {
+     "name": "template:Yes"
+    },
+    {
+     "name": "template:No"
+    }
+   ],
+   "quoteToken": "USDC",
+   "venue": "skew",
+   "deployerFeeScale": "1.0"
+  },
+  {
+   "outcome": 1492,
+   "name": "template:sportsTournamentParticipant",
+   "description": "participant:Dallas Cowboys",
+   "sideSpecs": [
+    {
+     "name": "Yes"
+    },
+    {
+     "name": "No"
+    }
+   ],
+   "quoteToken": "USDC",
+   "venue": "out",
+   "deployerFeeScale": "1.0"
+  },
+  {
+   "outcome": 31261,
+   "name": "template:sportsContestParticipant2",
+   "description": "participant:Hungary",
+   "sideSpecs": [
+    {
+     "name": "Yes"
+    },
+    {
+     "name": "No"
+    }
+   ],
+   "quoteToken": "USDC",
+   "venue": "out",
+   "deployerFeeScale": "1.0"
+  },
+  {
+   "outcome": 30134,
+   "name": "template:sportsContestWinner",
+   "description": "competition:NFL|contestType:Match|countedPlay:the full game including overtime|officialSource:National Football League (NFL)|participantA:Cleveland Browns|participantB:Houston Texans|resolutionDeadline:20261122-1800|scheduledStart:20261115-1800|season:2026|shortNameA:CLE|shortNameB:HOU|sport:Football|stage:Regular Season",
+   "sideSpecs": [
+    {
+     "name": "template:{shortNameA}"
+    },
+    {
+     "name": "template:{shortNameB}"
+    }
+   ],
+   "quoteToken": "USDC",
+   "venue": "out",
+   "deployerFeeScale": "1.0"
+  },
+  {
+   "outcome": 22093,
+   "name": "template:priceTouch",
+   "description": "perp:HYPE|priceDescription:HYPE-USDC perp mark|seconds:3|target:100|time:20261201-0000",
+   "sideSpecs": [
+    {
+     "name": "template:Yes"
+    },
+    {
+     "name": "template:No"
+    }
+   ],
+   "quoteToken": "USDC",
+   "venue": "out",
+   "deployerFeeScale": "1.0"
+  },
+  {
+   "outcome": 1490,
+   "name": "template:sportsTournamentParticipant",
+   "description": "participant:Seattle Seahawks",
+   "sideSpecs": [
+    {
+     "name": "Yes"
+    },
+    {
+     "name": "No"
+    }
+   ],
+   "quoteToken": "USDC",
+   "venue": "out",
+   "deployerFeeScale": "1.0"
+  },
+  {
+   "outcome": 23744,
+   "name": "template:binaryPrice",
+   "description": "perp:xyz:CL|priceDescription:1-minute candle|seconds:300|threshold:88|time:20261130-2100",
+   "sideSpecs": [
+    {
+     "name": "template:Yes"
+    },
+    {
+     "name": "template:No"
+    }
+   ],
+   "quoteToken": "USDC",
+   "venue": "txyz"
+  },
+  {
+   "outcome": 29097,
+   "name": "template:sportsContestDraw2",
+   "description": "",
+   "sideSpecs": [
+    {
+     "name": "Yes"
+    },
+    {
+     "name": "No"
+    }
+   ],
+   "quoteToken": "USDC",
+   "venue": "out",
+   "deployerFeeScale": "1.0"
+  },
+  {
+   "outcome": 26833,
+   "name": "template:binaryPrice",
+   "description": "perp:ZEC|priceDescription:the Pyth ZEC/USD price|seconds:90|threshold:1107|time:20261113-0800",
+   "sideSpecs": [
+    {
+     "name": "template:Yes"
+    },
+    {
+     "name": "template:No"
+    }
+   ],
+   "quoteToken": "USDC",
+   "venue": "skew",
+   "deployerFeeScale": "1.0"
+  },
+  {
+   "outcome": 30158,
+   "name": "template:sportsContestWinner",
+   "description": "competition:NFL|contestType:Match|countedPlay:the full game including overtime|officialSource:National Football League (NFL)|participantA:Dallas Cowboys|participantB:San Francisco 49ers|resolutionDeadline:20261122-2125|scheduledStart:20261115-2125|season:2026|shortNameA:DAL|shortNameB:SF|sport:Football|stage:Regular Season",
+   "sideSpecs": [
+    {
+     "name": "template:{shortNameA}"
+    },
+    {
+     "name": "template:{shortNameB}"
+    }
+   ],
+   "quoteToken": "USDC",
+   "venue": "out",
+   "deployerFeeScale": "1.0"
+  },
+  {
+   "outcome": 23757,
+   "name": "template:binaryPrice",
+   "description": "perp:xyz:GOLD|priceDescription:1-minute candle|seconds:300|threshold:3600|time:20261130-2100",
+   "sideSpecs": [
+    {
+     "name": "template:Yes"
+    },
+    {
+     "name": "template:No"
+    }
+   ],
+   "quoteToken": "USDC",
+   "venue": "txyz"
+  },
+  {
+   "outcome": 11493,
+   "name": "template:sportsTournamentParticipant",
+   "description": "participant:San Antonio Spurs",
+   "sideSpecs": [
+    {
+     "name": "Yes"
+    },
+    {
+     "name": "No"
+    }
+   ],
+   "quoteToken": "USDC",
+   "venue": "out",
+   "deployerFeeScale": "1.0"
+  },
+  {
+   "outcome": 33682,
+   "name": "template:sportsContestWinner",
+   "description": "competition:CS2: BLAST Rivals|contestType:Match|countedPlay:the full series|officialSource:hltv.org|participantA:Team Vitality|participantB:MOUZ|resolutionDeadline:20270213-0800|scheduledStart:20261113-0800|season:2026|shortNameA:Vitality|shortNameB:MOUZ|sport:Esports|stage:Quarterfinal 1",
+   "sideSpecs": [
+    {
+     "name": "template:{shortNameA}"
+    },
+    {
+     "name": "template:{shortNameB}"
+    }
+   ],
+   "quoteToken": "USDC",
+   "venue": "out",
+   "deployerFeeScale": "1.0"
+  },
+  {
+   "outcome": 29086,
+   "name": "template fallback",
+   "description": "other",
+   "sideSpecs": [
+    {
+     "name": "Yes"
+    },
+    {
+     "name": "No"
+    }
+   ],
+   "quoteToken": "USDC",
+   "venue": "out",
+   "deployerFeeScale": "1.0"
+  },
+  {
+   "outcome": 1487,
+   "name": "template:sportsTournamentParticipant",
+   "description": "participant:Los Angeles Rams",
+   "sideSpecs": [
+    {
+     "name": "Yes"
+    },
+    {
+     "name": "No"
+    }
+   ],
+   "quoteToken": "USDC",
+   "venue": "out",
+   "deployerFeeScale": "1.0"
+  },
+  {
+   "outcome": 23738,
+   "name": "template:binaryPrice",
+   "description": "perp:HYPE|priceDescription:1-minute candle|seconds:300|threshold:78|time:20261130-2100",
+   "sideSpecs": [
+    {
+     "name": "template:Yes"
+    },
+    {
+     "name": "template:No"
+    }
+   ],
+   "quoteToken": "USDC",
+   "venue": "txyz"
+  },
+  {
+   "outcome": 32340,
+   "name": "template:sportsContestParticipant2",
+   "description": "participant:Spain",
+   "sideSpecs": [
+    {
+     "name": "Yes"
+    },
+    {
+     "name": "No"
+    }
+   ],
+   "quoteToken": "USDC",
+   "venue": "out",
+   "deployerFeeScale": "1.0"
+  },
+  {
+   "outcome": 1472,
+   "name": "template fallback",
+   "description": "other",
+   "sideSpecs": [
+    {
+     "name": "Yes"
+    },
+    {
+     "name": "No"
+    }
+   ],
+   "quoteToken": "USDC",
+   "venue": "out",
+   "deployerFeeScale": "1.0"
+  },
+  {
+   "outcome": 1473,
+   "name": "template:sportsTournamentParticipant",
+   "description": "participant:Arsenal",
+   "sideSpecs": [
+    {
+     "name": "Yes"
+    },
+    {
+     "name": "No"
+    }
+   ],
+   "quoteToken": "USDC",
+   "venue": "out",
+   "deployerFeeScale": "1.0"
+  },
+  {
+   "outcome": 1474,
+   "name": "template:sportsTournamentParticipant",
+   "description": "participant:Manchester City",
+   "sideSpecs": [
+    {
+     "name": "Yes"
+    },
+    {
+     "name": "No"
+    }
+   ],
+   "quoteToken": "USDC",
+   "venue": "out",
+   "deployerFeeScale": "1.0"
+  },
+  {
+   "outcome": 1475,
+   "name": "template:sportsTournamentParticipant",
+   "description": "participant:Liverpool",
+   "sideSpecs": [
+    {
+     "name": "Yes"
+    },
+    {
+     "name": "No"
+    }
+   ],
+   "quoteToken": "USDC",
+   "venue": "out",
+   "deployerFeeScale": "1.0"
+  },
+  {
+   "outcome": 1476,
+   "name": "template:sportsTournamentParticipant",
+   "description": "participant:Chelsea",
+   "sideSpecs": [
+    {
+     "name": "Yes"
+    },
+    {
+     "name": "No"
+    }
+   ],
+   "quoteToken": "USDC",
+   "venue": "out",
+   "deployerFeeScale": "1.0"
+  },
+  {
+   "outcome": 1477,
+   "name": "template:sportsTournamentParticipant",
+   "description": "participant:Manchester United",
+   "sideSpecs": [
+    {
+     "name": "Yes"
+    },
+    {
+     "name": "No"
+    }
+   ],
+   "quoteToken": "USDC",
+   "venue": "out",
+   "deployerFeeScale": "1.0"
+  },
+  {
+   "outcome": 1478,
+   "name": "template:sportsTournamentParticipant",
+   "description": "participant:Tottenham Hotspur",
+   "sideSpecs": [
+    {
+     "name": "Yes"
+    },
+    {
+     "name": "No"
+    }
+   ],
+   "quoteToken": "USDC",
+   "venue": "out",
+   "deployerFeeScale": "1.0"
+  },
+  {
+   "outcome": 1479,
+   "name": "template fallback",
+   "description": "other",
+   "sideSpecs": [
+    {
+     "name": "Yes"
+    },
+    {
+     "name": "No"
+    }
+   ],
+   "quoteToken": "USDC",
+   "venue": "out",
+   "deployerFeeScale": "1.0"
+  },
+  {
+   "outcome": 1480,
+   "name": "template:sportsTournamentParticipant",
+   "description": "participant:Barcelona",
+   "sideSpecs": [
+    {
+     "name": "Yes"
+    },
+    {
+     "name": "No"
+    }
+   ],
+   "quoteToken": "USDC",
+   "venue": "out",
+   "deployerFeeScale": "1.0"
+  },
+  {
+   "outcome": 1481,
+   "name": "template:sportsTournamentParticipant",
+   "description": "participant:Arsenal",
+   "sideSpecs": [
+    {
+     "name": "Yes"
+    },
+    {
+     "name": "No"
+    }
+   ],
+   "quoteToken": "USDC",
+   "venue": "out",
+   "deployerFeeScale": "1.0"
+  },
+  {
+   "outcome": 1482,
+   "name": "template:sportsTournamentParticipant",
+   "description": "participant:Bayern Munich",
+   "sideSpecs": [
+    {
+     "name": "Yes"
+    },
+    {
+     "name": "No"
+    }
+   ],
+   "quoteToken": "USDC",
+   "venue": "out",
+   "deployerFeeScale": "1.0"
+  },
+  {
+   "outcome": 1483,
+   "name": "template:sportsTournamentParticipant",
+   "description": "participant:Real Madrid",
+   "sideSpecs": [
+    {
+     "name": "Yes"
+    },
+    {
+     "name": "No"
+    }
+   ],
+   "quoteToken": "USDC",
+   "venue": "out",
+   "deployerFeeScale": "1.0"
+  },
+  {
+   "outcome": 1484,
+   "name": "template:sportsTournamentParticipant",
+   "description": "participant:Manchester City",
+   "sideSpecs": [
+    {
+     "name": "Yes"
+    },
+    {
+     "name": "No"
+    }
+   ],
+   "quoteToken": "USDC",
+   "venue": "out",
+   "deployerFeeScale": "1.0"
+  },
+  {
+   "outcome": 1485,
+   "name": "template:sportsTournamentParticipant",
+   "description": "participant:Paris Saint-Germain",
+   "sideSpecs": [
+    {
+     "name": "Yes"
+    },
+    {
+     "name": "No"
+    }
+   ],
+   "quoteToken": "USDC",
+   "venue": "out",
+   "deployerFeeScale": "1.0"
+  },
+  {
+   "outcome": 1486,
+   "name": "template fallback",
+   "description": "other",
+   "sideSpecs": [
+    {
+     "name": "Yes"
+    },
+    {
+     "name": "No"
+    }
+   ],
+   "quoteToken": "USDC",
+   "venue": "out",
+   "deployerFeeScale": "1.0"
+  },
+  {
+   "outcome": 30153,
+   "name": "template:sportsContestWinner",
+   "description": "competition:NFL|contestType:Match|countedPlay:the full game including overtime|officialSource:National Football League (NFL)|participantA:Tennessee Titans|participantB:Jacksonville Jaguars|resolutionDeadline:20261122-1800|scheduledStart:20261115-1800|season:2026|shortNameA:TEN|shortNameB:JAX|sport:Football|stage:Regular Season",
+   "sideSpecs": [
+    {
+     "name": "template:{shortNameA}"
+    },
+    {
+     "name": "template:{shortNameB}"
+    }
+   ],
+   "quoteToken": "USDC",
+   "venue": "out",
+   "deployerFeeScale": "1.0"
+  },
+  {
+   "outcome": 26822,
+   "name": "template:binaryPrice",
+   "description": "perp:BTC|priceDescription:the Pyth BTC/USD price|seconds:90|threshold:79000|time:20261113-0800",
+   "sideSpecs": [
+    {
+     "name": "template:Yes"
+    },
+    {
+     "name": "template:No"
+    }
+   ],
+   "quoteToken": "USDC",
+   "venue": "skew",
+   "deployerFeeScale": "1.0"
+  },
+  {
+   "outcome": 33912,
+   "name": "template:binaryPrice",
+   "description": "perp:xyz:ANT|priceDescription:xyz:ANT-USDC perp mark|seconds:60|threshold:104.42|time:20261113-2100",
+   "sideSpecs": [
+    {
+     "name": "template:Yes"
+    },
+    {
+     "name": "template:No"
+    }
+   ],
+   "quoteToken": "USDC",
+   "venue": "out",
+   "deployerFeeScale": "1.0"
+  },
+  {
+   "outcome": 26834,
+   "name": "template:binaryPrice",
+   "description": "perp:ZEC|priceDescription:the Pyth ZEC/USD price|seconds:90|threshold:1275|time:20261113-0800",
+   "sideSpecs": [
+    {
+     "name": "template:Yes"
+    },
+    {
+     "name": "template:No"
+    }
+   ],
+   "quoteToken": "USDC",
+   "venue": "skew",
+   "deployerFeeScale": "1.0"
+  },
+  {
+   "outcome": 31270,
+   "name": "template:priceTouch",
+   "description": "perp:BTC|priceDescription:BTC-USDC perp mark|seconds:3|target:80000|time:20261201-0000",
+   "sideSpecs": [
+    {
+     "name": "template:Yes"
+    },
+    {
+     "name": "template:No"
+    }
+   ],
+   "quoteToken": "USDC",
+   "venue": "out",
+   "deployerFeeScale": "1.0"
+  },
+  {
+   "outcome": 26827,
+   "name": "template:binaryPrice",
+   "description": "perp:ETH|priceDescription:the Pyth ETH/USD price|seconds:90|threshold:2277|time:20261113-0800",
+   "sideSpecs": [
+    {
+     "name": "template:Yes"
+    },
+    {
+     "name": "template:No"
+    }
+   ],
+   "quoteToken": "USDC",
+   "venue": "skew",
+   "deployerFeeScale": "1.0"
+  },
+  {
+   "outcome": 30139,
+   "name": "template:binaryPrice",
+   "description": "perp:BTC|priceDescription:the Pyth BTC/USD price|seconds:90|threshold:73000|time:20261116-0800",
+   "sideSpecs": [
+    {
+     "name": "template:Yes"
+    },
+    {
+     "name": "template:No"
+    }
+   ],
+   "quoteToken": "USDC",
+   "venue": "skew",
+   "deployerFeeScale": "1.0"
+  },
+  {
+   "outcome": 30183,
+   "name": "template:sportsContestWinner",
+   "description": "competition:NBA|contestType:Game|countedPlay:the full game including overtime|officialSource:National Basketball Association (NBA)|participantA:Phoenix Suns|participantB:Los Angeles Lakers|resolutionDeadline:20261122-2100|scheduledStart:20261115-2100|season:2026/27|shortNameA:PHX|shortNameB:LAL|sport:Basketball|stage:Regular Season",
+   "sideSpecs": [
+    {
+     "name": "template:{shortNameA}"
+    },
+    {
+     "name": "template:{shortNameB}"
+    }
+   ],
+   "quoteToken": "USDC",
+   "venue": "out",
+   "deployerFeeScale": "1.0"
+  },
+  {
+   "outcome": 22079,
+   "name": "template:priceTouch",
+   "description": "perp:BTC|priceDescription:BTC-USDC perp mark|seconds:3|target:85000|time:20261201-0000",
+   "sideSpecs": [
+    {
+     "name": "template:Yes"
+    },
+    {
+     "name": "template:No"
+    }
+   ],
+   "quoteToken": "USDC",
+   "venue": "out",
+   "deployerFeeScale": "1.0"
+  },
+  {
+   "outcome": 32336,
+   "name": "template:sportsContestParticipant2",
+   "description": "participant:France",
+   "sideSpecs": [
+    {
+     "name": "Yes"
+    },
+    {
+     "name": "No"
+    }
+   ],
+   "quoteToken": "USDC",
+   "venue": "out",
+   "deployerFeeScale": "1.0"
+  },
+  {
+   "outcome": 32335,
+   "name": "template fallback",
+   "description": "other",
+   "sideSpecs": [
+    {
+     "name": "Yes"
+    },
+    {
+     "name": "No"
+    }
+   ],
+   "quoteToken": "USDC",
+   "venue": "out",
+   "deployerFeeScale": "1.0"
+  },
+  {
+   "outcome": 30107,
+   "name": "template:sportsContestWinner",
+   "description": "competition:NBA|contestType:Game|countedPlay:the full game including overtime|officialSource:National Basketball Association (NBA)|participantA:San Antonio Spurs|participantB:Golden State Warriors|resolutionDeadline:20261121-0230|scheduledStart:20261114-0230|season:2026/27|shortNameA:SAS|shortNameB:GSW|sport:Basketball|stage:Regular Season",
+   "sideSpecs": [
+    {
+     "name": "template:{shortNameA}"
+    },
+    {
+     "name": "template:{shortNameB}"
+    }
+   ],
+   "quoteToken": "USDC",
+   "venue": "out",
+   "deployerFeeScale": "1.0"
+  },
+  {
+   "outcome": 32337,
+   "name": "template:sportsContestDraw2",
+   "description": "",
+   "sideSpecs": [
+    {
+     "name": "Yes"
+    },
+    {
+     "name": "No"
+    }
+   ],
+   "quoteToken": "USDC",
+   "venue": "out",
+   "deployerFeeScale": "1.0"
+  },
+  {
+   "outcome": 30155,
+   "name": "template:sportsContestWinner",
+   "description": "competition:NFL|contestType:Match|countedPlay:the full game including overtime|officialSource:National Football League (NFL)|participantA:Las Vegas Raiders|participantB:Seattle Seahawks|resolutionDeadline:20261122-2105|scheduledStart:20261115-2105|season:2026|shortNameA:LV|shortNameB:SEA|sport:Football|stage:Regular Season",
+   "sideSpecs": [
+    {
+     "name": "template:{shortNameA}"
+    },
+    {
+     "name": "template:{shortNameB}"
+    }
+   ],
+   "quoteToken": "USDC",
+   "venue": "out",
+   "deployerFeeScale": "1.0"
+  },
+  {
+   "outcome": 29471,
+   "name": "template:sportsContestDraw2",
+   "description": "",
+   "sideSpecs": [
+    {
+     "name": "Yes"
+    },
+    {
+     "name": "No"
+    }
+   ],
+   "quoteToken": "USDC",
+   "venue": "out",
+   "deployerFeeScale": "1.0"
+  },
+  {
+   "outcome": 8573,
+   "name": "template:companyIpoFirstDayMarketCap",
+   "description": "company:Anthropic|listingDeadline:20270101-0000|marketCapThresholdB:1500",
+   "sideSpecs": [
+    {
+     "name": "template:Yes"
+    },
+    {
+     "name": "template:No"
+    }
+   ],
+   "quoteToken": "USDC",
+   "venue": "out",
+   "deployerFeeScale": "1.0"
+  },
+  {
+   "outcome": 30137,
+   "name": "template:binaryPrice",
+   "description": "perp:ETH|priceDescription:the Pyth ETH/USD price|seconds:90|threshold:2212|time:20261116-0800",
+   "sideSpecs": [
+    {
+     "name": "template:Yes"
+    },
+    {
+     "name": "template:No"
+    }
+   ],
+   "quoteToken": "USDC",
+   "venue": "skew",
+   "deployerFeeScale": "1.0"
+  },
+  {
+   "outcome": 26830,
+   "name": "template:binaryPrice",
+   "description": "perp:HYPE|priceDescription:the Pyth HYPE/USD price|seconds:90|threshold:69|time:20261113-0800",
+   "sideSpecs": [
+    {
+     "name": "template:Yes"
+    },
+    {
+     "name": "template:No"
+    }
+   ],
+   "quoteToken": "USDC",
+   "venue": "skew",
+   "deployerFeeScale": "1.0"
+  },
+  {
+   "outcome": 29088,
+   "name": "template:sportsContestDraw2",
+   "description": "",
+   "sideSpecs": [
+    {
+     "name": "Yes"
+    },
+    {
+     "name": "No"
+    }
+   ],
+   "quoteToken": "USDC",
+   "venue": "out",
+   "deployerFeeScale": "1.0"
+  },
+  {
+   "outcome": 23548,
+   "name": "template:priceTouch",
+   "description": "perp:xyz:CL|priceDescription:xyz:CL-USDC perp mark|seconds:3|target:100|time:20261201-0000",
+   "sideSpecs": [
+    {
+     "name": "template:Yes"
+    },
+    {
+     "name": "template:No"
+    }
+   ],
+   "quoteToken": "USDC",
+   "venue": "out",
+   "deployerFeeScale": "1.0"
+  },
+  {
+   "outcome": 34274,
+   "name": "Recurring Named Outcome",
+   "description": "index:0",
+   "sideSpecs": [
+    {
+     "name": "Yes"
+    },
+    {
+     "name": "No"
+    }
+   ],
+   "quoteToken": "USDC"
+  },
+  {
+   "outcome": 30148,
+   "name": "template:sportsContestWinner",
+   "description": "competition:NFL|contestType:Match|countedPlay:the full game including overtime|officialSource:National Football League (NFL)|participantA:New Orleans Saints|participantB:Carolina Panthers|resolutionDeadline:20261122-1800|scheduledStart:20261115-1800|season:2026|shortNameA:NO|shortNameB:CAR|sport:Football|stage:Regular Season",
+   "sideSpecs": [
+    {
+     "name": "template:{shortNameA}"
+    },
+    {
+     "name": "template:{shortNameB}"
+    }
+   ],
+   "quoteToken": "USDC",
+   "venue": "out",
+   "deployerFeeScale": "1.0"
+  },
+  {
+   "outcome": 29467,
+   "name": "template:sportsContestParticipant2",
+   "description": "participant:Kazakhstan",
+   "sideSpecs": [
+    {
+     "name": "Yes"
+    },
+    {
+     "name": "No"
+    }
+   ],
+   "quoteToken": "USDC",
+   "venue": "out",
+   "deployerFeeScale": "1.0"
+  },
+  {
+   "outcome": 34275,
+   "name": "Recurring Named Outcome",
+   "description": "index:1",
+   "sideSpecs": [
+    {
+     "name": "Yes"
+    },
+    {
+     "name": "No"
+    }
+   ],
+   "quoteToken": "USDC"
+  },
+  {
+   "outcome": 22088,
+   "name": "template:priceTouch",
+   "description": "perp:BTC|priceDescription:BTC-USDC perp mark|seconds:3|target:65000|time:20261201-0000",
+   "sideSpecs": [
+    {
+     "name": "template:Yes"
+    },
+    {
+     "name": "template:No"
+    }
+   ],
+   "quoteToken": "USDC",
+   "venue": "out",
+   "deployerFeeScale": "1.0"
+  },
+  {
+   "outcome": 33954,
+   "name": "template:binaryPrice",
+   "description": "perp:xyz:SILVER|priceDescription:xyz:SILVER-USDC perp mark|seconds:60|threshold:50.07|time:20261113-2200",
+   "sideSpecs": [
+    {
+     "name": "template:Yes"
+    },
+    {
+     "name": "template:No"
+    }
+   ],
+   "quoteToken": "USDC",
+   "venue": "out",
+   "deployerFeeScale": "1.0"
+  },
+  {
+   "outcome": 30136,
+   "name": "template:binaryPrice",
+   "description": "perp:ETH|priceDescription:the Pyth ETH/USD price|seconds:90|threshold:2152|time:20261116-0800",
+   "sideSpecs": [
+    {
+     "name": "template:Yes"
+    },
+    {
+     "name": "template:No"
+    }
+   ],
+   "quoteToken": "USDC",
+   "venue": "skew",
+   "deployerFeeScale": "1.0"
+  },
+  {
+   "outcome": 34272,
+   "name": "Recurring",
+   "description": "class:priceBinary|underlying:HYPE|expiry:20261114-0600|targetPrice:71.115|period:1d",
+   "sideSpecs": [
+    {
+     "name": "Yes"
+    },
+    {
+     "name": "No"
+    }
+   ],
+   "quoteToken": "USDC"
+  },
+  {
+   "outcome": 19823,
+   "name": "template:companyIpoFirstDayMarketCap",
+   "description": "company:Anthropic|listingDeadline:20270501-0359|marketCapThresholdB:2000",
+   "sideSpecs": [
+    {
+     "name": "template:Yes"
+    },
+    {
+     "name": "template:No"
+    }
+   ],
+   "quoteToken": "USDC",
+   "venue": "skew",
+   "deployerFeeScale": "1.0"
+  },
+  {
+   "outcome": 26835,
+   "name": "template:binaryPrice",
+   "description": "perp:ZEC|priceDescription:the Pyth ZEC/USD price|seconds:90|threshold:1443|time:20261113-0800",
+   "sideSpecs": [
+    {
+     "name": "template:Yes"
+    },
+    {
+     "name": "template:No"
+    }
+   ],
+   "quoteToken": "USDC",
+   "venue": "skew",
+   "deployerFeeScale": "1.0"
+  },
+  {
+   "outcome": 29469,
+   "name": "template fallback",
+   "description": "other",
+   "sideSpecs": [
+    {
+     "name": "Yes"
+    },
+    {
+     "name": "No"
+    }
+   ],
+   "quoteToken": "USDC",
+   "venue": "out",
+   "deployerFeeScale": "1.0"
+  },
+  {
+   "outcome": 29491,
+   "name": "template:sportsContestParticipant2",
+   "description": "participant:Romania",
+   "sideSpecs": [
+    {
+     "name": "Yes"
+    },
+    {
+     "name": "No"
+    }
+   ],
+   "quoteToken": "USDC",
+   "venue": "out",
+   "deployerFeeScale": "1.0"
+  },
+  {
+   "outcome": 30732,
+   "name": "template:binaryPrice",
+   "description": "perp:xyz:SP500|priceDescription:the Hyperliquid xyz:SP500 perp trade|seconds:90|threshold:7485|time:20261116-2100",
+   "sideSpecs": [
+    {
+     "name": "template:Yes"
+    },
+    {
+     "name": "template:No"
+    }
+   ],
+   "quoteToken": "USDC",
+   "venue": "skew",
+   "deployerFeeScale": "1.0"
+  },
+  {
+   "outcome": 7361,
+   "name": "template:companyIpoFirstDayMarketCap",
+   "description": "company:Anthropic|listingDeadline:20261231-2359|marketCapThresholdB:2500",
+   "sideSpecs": [
+    {
+     "name": "template:Yes"
+    },
+    {
+     "name": "template:No"
+    }
+   ],
+   "quoteToken": "USDC",
+   "venue": "txyz"
+  },
+  {
+   "outcome": 11492,
+   "name": "template:sportsTournamentParticipant",
+   "description": "participant:Oklahoma City Thunder",
+   "sideSpecs": [
+    {
+     "name": "Yes"
+    },
+    {
+     "name": "No"
+    }
+   ],
+   "quoteToken": "USDC",
+   "venue": "out",
+   "deployerFeeScale": "1.0"
+  },
+  {
+   "outcome": 8568,
+   "name": "template:companyIpoFirstDayMarketCap",
+   "description": "company:Anthropic|listingDeadline:20270101-0000|marketCapThresholdB:2000",
+   "sideSpecs": [
+    {
+     "name": "template:Yes"
+    },
+    {
+     "name": "template:No"
+    }
+   ],
+   "quoteToken": "USDC",
+   "venue": "out",
+   "deployerFeeScale": "1.0"
+  },
+  {
+   "outcome": 33725,
+   "name": "template:sportsContestParticipant2",
+   "description": "participant:Italy",
+   "sideSpecs": [
+    {
+     "name": "Yes"
+    },
+    {
+     "name": "No"
+    }
+   ],
+   "quoteToken": "USDC",
+   "venue": "out",
+   "deployerFeeScale": "1.0"
+  },
+  {
+   "outcome": 26821,
+   "name": "template:binaryPrice",
+   "description": "perp:BTC|priceDescription:the Pyth BTC/USD price|seconds:90|threshold:78000|time:20261113-0800",
+   "sideSpecs": [
+    {
+     "name": "template:Yes"
+    },
+    {
+     "name": "template:No"
+    }
+   ],
+   "quoteToken": "USDC",
+   "venue": "skew",
+   "deployerFeeScale": "1.0"
+  },
+  {
+   "outcome": 23756,
+   "name": "template:binaryPrice",
+   "description": "perp:HYPE|priceDescription:1-minute candle|seconds:300|threshold:95|time:20261130-2100",
+   "sideSpecs": [
+    {
+     "name": "template:Yes"
+    },
+    {
+     "name": "template:No"
+    }
+   ],
+   "quoteToken": "USDC",
+   "venue": "txyz"
+  },
+  {
+   "outcome": 29465,
+   "name": "template:sportsContestParticipant2",
+   "description": "participant:Moldova",
+   "sideSpecs": [
+    {
+     "name": "Yes"
+    },
+    {
+     "name": "No"
+    }
+   ],
+   "quoteToken": "USDC",
+   "venue": "out",
+   "deployerFeeScale": "1.0"
+  },
+  {
+   "outcome": 32341,
+   "name": "template:sportsContestDraw2",
+   "description": "",
+   "sideSpecs": [
+    {
+     "name": "Yes"
+    },
+    {
+     "name": "No"
+    }
+   ],
+   "quoteToken": "USDC",
+   "venue": "out",
+   "deployerFeeScale": "1.0"
+  },
+  {
+   "outcome": 30179,
+   "name": "template:sportsContestWinner",
+   "description": "competition:NBA|contestType:Game|countedPlay:the full game including overtime|officialSource:National Basketball Association (NBA)|participantA:Memphis Grizzlies|participantB:Brooklyn Nets|resolutionDeadline:20261122-0100|scheduledStart:20261115-0100|season:2026/27|shortNameA:MEM|shortNameB:BKN|sport:Basketball|stage:Regular Season",
+   "sideSpecs": [
+    {
+     "name": "template:{shortNameA}"
+    },
+    {
+     "name": "template:{shortNameB}"
+    }
+   ],
+   "quoteToken": "USDC",
+   "venue": "out",
+   "deployerFeeScale": "1.0"
+  },
+  {
+   "outcome": 11497,
+   "name": "template:sportsTournamentParticipant",
+   "description": "participant:Boston Celtics",
+   "sideSpecs": [
+    {
+     "name": "Yes"
+    },
+    {
+     "name": "No"
+    }
+   ],
+   "quoteToken": "USDC",
+   "venue": "out",
+   "deployerFeeScale": "1.0"
+  },
+  {
+   "outcome": 34277,
+   "name": "template:binaryPrice",
+   "description": "perp:BTC|priceDescription:the Hyperliquid BTC perp trade|seconds:90|threshold:68023|time:20261113-0700",
+   "sideSpecs": [
+    {
+     "name": "template:Yes"
+    },
+    {
+     "name": "template:No"
+    }
+   ],
+   "quoteToken": "USDC",
+   "venue": "skew",
+   "deployerFeeScale": "1.0"
+  },
+  {
+   "outcome": 31266,
+   "name": "template:sportsContestParticipant2",
+   "description": "participant:Sweden",
+   "sideSpecs": [
+    {
+     "name": "Yes"
+    },
+    {
+     "name": "No"
+    }
+   ],
+   "quoteToken": "USDC",
+   "venue": "out",
+   "deployerFeeScale": "1.0"
+  },
+  {
+   "outcome": 32855,
+   "name": "template:binaryPrice",
+   "description": "perp:xyz:SP500|priceDescription:the Hyperliquid xyz:SP500 perp trade|seconds:90|threshold:7555|time:20261118-2100",
+   "sideSpecs": [
+    {
+     "name": "template:Yes"
+    },
+    {
+     "name": "template:No"
+    }
+   ],
+   "quoteToken": "USDC",
+   "venue": "skew",
+   "deployerFeeScale": "1.0"
+  },
+  {
+   "outcome": 30099,
+   "name": "template:sportsContestWinner",
+   "description": "competition:NBA|contestType:Game|countedPlay:the full game including overtime|officialSource:National Basketball Association (NBA)|participantA:Orlando Magic|participantB:Milwaukee Bucks|resolutionDeadline:20261121-0000|scheduledStart:20261114-0000|season:2026/27|shortNameA:ORL|shortNameB:MIL|sport:Basketball|stage:Regular Season",
+   "sideSpecs": [
+    {
+     "name": "template:{shortNameA}"
+    },
+    {
+     "name": "template:{shortNameB}"
+    }
+   ],
+   "quoteToken": "USDC",
+   "venue": "out",
+   "deployerFeeScale": "1.0"
+  },
+  {
+   "outcome": 7362,
+   "name": "template:companyIpoFirstDayMarketCap",
+   "description": "company:Anthropic|listingDeadline:20261231-2359|marketCapThresholdB:1500",
+   "sideSpecs": [
+    {
+     "name": "template:Yes"
+    },
+    {
+     "name": "template:No"
+    }
+   ],
+   "quoteToken": "USDC",
+   "venue": "txyz"
+  },
+  {
+   "outcome": 30154,
+   "name": "template:sportsContestWinner",
+   "description": "competition:NFL|contestType:Match|countedPlay:the full game including overtime|officialSource:National Football League (NFL)|participantA:Indianapolis Colts|participantB:Miami Dolphins|resolutionDeadline:20261122-1800|scheduledStart:20261115-1800|season:2026|shortNameA:IND|shortNameB:MIA|sport:Football|stage:Regular Season",
+   "sideSpecs": [
+    {
+     "name": "template:{shortNameA}"
+    },
+    {
+     "name": "template:{shortNameB}"
+    }
+   ],
+   "quoteToken": "USDC",
+   "venue": "out",
+   "deployerFeeScale": "1.0"
+  },
+  {
+   "outcome": 29472,
+   "name": "template:sportsContestParticipant2",
+   "description": "participant:Faroe Islands",
+   "sideSpecs": [
+    {
+     "name": "Yes"
+    },
+    {
+     "name": "No"
+    }
+   ],
+   "quoteToken": "USDC",
+   "venue": "out",
+   "deployerFeeScale": "1.0"
+  },
+  {
+   "outcome": 30178,
+   "name": "template:sportsContestWinner",
+   "description": "competition:NBA|contestType:Game|countedPlay:the full game including overtime|officialSource:National Basketball Association (NBA)|participantA:Minnesota Timberwolves|participantB:Chicago Bulls|resolutionDeadline:20261122-0100|scheduledStart:20261115-0100|season:2026/27|shortNameA:MIN|shortNameB:CHI|sport:Basketball|stage:Regular Season",
+   "sideSpecs": [
+    {
+     "name": "template:{shortNameA}"
+    },
+    {
+     "name": "template:{shortNameB}"
+    }
+   ],
+   "quoteToken": "USDC",
+   "venue": "out",
+   "deployerFeeScale": "1.0"
+  },
+  {
+   "outcome": 29098,
+   "name": "template:sportsContestParticipant2",
+   "description": "participant:Switzerland",
+   "sideSpecs": [
+    {
+     "name": "Yes"
+    },
+    {
+     "name": "No"
+    }
+   ],
+   "quoteToken": "USDC",
+   "venue": "out",
+   "deployerFeeScale": "1.0"
+  },
+  {
+   "outcome": 29490,
+   "name": "template fallback",
+   "description": "other",
+   "sideSpecs": [
+    {
+     "name": "Yes"
+    },
+    {
+     "name": "No"
+    }
+   ],
+   "quoteToken": "USDC",
+   "venue": "out",
+   "deployerFeeScale": "1.0"
+  },
+  {
+   "outcome": 33710,
+   "name": "template:sportsContestWinner",
+   "description": "competition:NBA|contestType:Game|countedPlay:the full game including overtime|officialSource:National Basketball Association (NBA)|participantA:Toronto Raptors|participantB:New York Knicks|resolutionDeadline:20261122-2300|scheduledStart:20261115-2300|season:2026/27|shortNameA:TOR|shortNameB:NYK|sport:Basketball|stage:Regular Season",
+   "sideSpecs": [
+    {
+     "name": "template:{shortNameA}"
+    },
+    {
+     "name": "template:{shortNameB}"
+    }
+   ],
+   "quoteToken": "USDC",
+   "venue": "out",
+   "deployerFeeScale": "1.0"
+  },
+  {
+   "outcome": 29476,
+   "name": "template:sportsContestParticipant2",
+   "description": "participant:Portugal",
+   "sideSpecs": [
+    {
+     "name": "Yes"
+    },
+    {
+     "name": "No"
+    }
+   ],
+   "quoteToken": "USDC",
+   "venue": "out",
+   "deployerFeeScale": "1.0"
+  },
+  {
+   "outcome": 7364,
+   "name": "template:companyIpoFirstDayMarketCap",
+   "description": "company:Anthropic|listingDeadline:20261231-2359|marketCapThresholdB:1750",
+   "sideSpecs": [
+    {
+     "name": "template:Yes"
+    },
+    {
+     "name": "template:No"
+    }
+   ],
+   "quoteToken": "USDC",
+   "venue": "txyz"
+  },
+  {
+   "outcome": 33342,
+   "name": "template:binaryPrice",
+   "description": "perp:BTC|priceDescription:the Hyperliquid BTC perp trade|seconds:90|threshold:74000|time:20261113-0800",
+   "sideSpecs": [
+    {
+     "name": "template:Yes"
+    },
+    {
+     "name": "template:No"
+    }
+   ],
+   "quoteToken": "USDC",
+   "venue": "skew",
+   "deployerFeeScale": "1.0"
+  },
+  {
+   "outcome": 26817,
+   "name": "template:binaryPrice",
+   "description": "perp:BTC|priceDescription:the Pyth BTC/USD price|seconds:90|threshold:74000|time:20261113-0800",
+   "sideSpecs": [
+    {
+     "name": "template:Yes"
+    },
+    {
+     "name": "template:No"
+    }
+   ],
+   "quoteToken": "USDC",
+   "venue": "skew",
+   "deployerFeeScale": "1.0"
+  },
+  {
+   "outcome": 8567,
+   "name": "template:companyIpoFirstDayMarketCap",
+   "description": "company:Anthropic|listingDeadline:20270101-0000|marketCapThresholdB:2250",
+   "sideSpecs": [
+    {
+     "name": "template:Yes"
+    },
+    {
+     "name": "template:No"
+    }
+   ],
+   "quoteToken": "USDC",
+   "venue": "out",
+   "deployerFeeScale": "1.0"
+  },
+  {
+   "outcome": 29488,
+   "name": "template:sportsContestParticipant2",
+   "description": "participant:Ireland",
+   "sideSpecs": [
+    {
+     "name": "Yes"
+    },
+    {
+     "name": "No"
+    }
+   ],
+   "quoteToken": "USDC",
+   "venue": "out",
+   "deployerFeeScale": "1.0"
+  },
+  {
+   "outcome": 29477,
+   "name": "template:sportsContestDraw2",
+   "description": "",
+   "sideSpecs": [
+    {
+     "name": "Yes"
+    },
+    {
+     "name": "No"
+    }
+   ],
+   "quoteToken": "USDC",
+   "venue": "out",
+   "deployerFeeScale": "1.0"
+  },
+  {
+   "outcome": 29482,
+   "name": "template:sportsContestParticipant2",
+   "description": "participant:Norway",
+   "sideSpecs": [
+    {
+     "name": "Yes"
+    },
+    {
+     "name": "No"
+    }
+   ],
+   "quoteToken": "USDC",
+   "venue": "out",
+   "deployerFeeScale": "1.0"
+  },
+  {
+   "outcome": 22104,
+   "name": "template:priceTouch",
+   "description": "perp:xyz:CL|priceDescription:xyz:CL-USDC perp mark|seconds:3|target:110|time:20261201-0000",
+   "sideSpecs": [
+    {
+     "name": "template:Yes"
+    },
+    {
+     "name": "template:No"
+    }
+   ],
+   "quoteToken": "USDC",
+   "venue": "out",
+   "deployerFeeScale": "1.0"
+  },
+  {
+   "outcome": 26819,
+   "name": "template:binaryPrice",
+   "description": "perp:BTC|priceDescription:the Pyth BTC/USD price|seconds:90|threshold:76000|time:20261113-0800",
+   "sideSpecs": [
+    {
+     "name": "template:Yes"
+    },
+    {
+     "name": "template:No"
+    }
+   ],
+   "quoteToken": "USDC",
+   "venue": "skew",
+   "deployerFeeScale": "1.0"
+  },
+  {
+   "outcome": 26828,
+   "name": "template:binaryPrice",
+   "description": "perp:ETH|priceDescription:the Pyth ETH/USD price|seconds:90|threshold:2337|time:20261113-0800",
+   "sideSpecs": [
+    {
+     "name": "template:Yes"
+    },
+    {
+     "name": "template:No"
+    }
+   ],
+   "quoteToken": "USDC",
+   "venue": "skew",
+   "deployerFeeScale": "1.0"
+  },
+  {
+   "outcome": 30734,
+   "name": "template:binaryPrice",
+   "description": "perp:xyz:SP500|priceDescription:the Hyperliquid xyz:SP500 perp trade|seconds:90|threshold:7635|time:20261116-2100",
+   "sideSpecs": [
+    {
+     "name": "template:Yes"
+    },
+    {
+     "name": "template:No"
+    }
+   ],
+   "quoteToken": "USDC",
+   "venue": "skew",
+   "deployerFeeScale": "1.0"
+  },
+  {
+   "outcome": 29485,
+   "name": "template fallback",
+   "description": "other",
+   "sideSpecs": [
+    {
+     "name": "Yes"
+    },
+    {
+     "name": "No"
+    }
+   ],
+   "quoteToken": "USDC",
+   "venue": "out",
+   "deployerFeeScale": "1.0"
+  },
+  {
+   "outcome": 7360,
+   "name": "template:companyIpoFirstDayMarketCap",
+   "description": "company:Anthropic|listingDeadline:20261231-2359|marketCapThresholdB:2000",
+   "sideSpecs": [
+    {
+     "name": "template:Yes"
+    },
+    {
+     "name": "template:No"
+    }
+   ],
+   "quoteToken": "USDC",
+   "venue": "txyz"
+  },
+  {
+   "outcome": 19989,
+   "name": "template:policyRateDecrease",
+   "description": "",
+   "sideSpecs": [
+    {
+     "name": "Yes"
+    },
+    {
+     "name": "No"
+    }
+   ],
+   "quoteToken": "USDC",
+   "venue": "out",
+   "deployerFeeScale": "1.0"
+  },
+  {
+   "outcome": 23343,
+   "name": "template:priceTouch",
+   "description": "perp:xyz:CL|priceDescription:xyz:CL-USDC perp mark|seconds:3|target:102.5|time:20261201-0000",
+   "sideSpecs": [
+    {
+     "name": "template:Yes"
+    },
+    {
+     "name": "template:No"
+    }
+   ],
+   "quoteToken": "USDC",
+   "venue": "out",
+   "deployerFeeScale": "1.0"
+  },
+  {
+   "outcome": 26826,
+   "name": "template:binaryPrice",
+   "description": "perp:ETH|priceDescription:the Pyth ETH/USD price|seconds:90|threshold:2225|time:20261113-0800",
+   "sideSpecs": [
+    {
+     "name": "template:Yes"
+    },
+    {
+     "name": "template:No"
+    }
+   ],
+   "quoteToken": "USDC",
+   "venue": "skew",
+   "deployerFeeScale": "1.0"
+  },
+  {
+   "outcome": 30167,
+   "name": "template:sportsContestWinner",
+   "description": "competition:NBA|contestType:Game|countedPlay:the full game including overtime|officialSource:National Basketball Association (NBA)|participantA:New Orleans Pelicans|participantB:Denver Nuggets|resolutionDeadline:20261122-0000|scheduledStart:20261115-0000|season:2026/27|shortNameA:NOP|shortNameB:DEN|sport:Basketball|stage:Regular Season",
+   "sideSpecs": [
+    {
+     "name": "template:{shortNameA}"
+    },
+    {
+     "name": "template:{shortNameB}"
+    }
+   ],
+   "quoteToken": "USDC",
+   "venue": "out",
+   "deployerFeeScale": "1.0"
+  },
+  {
+   "outcome": 11496,
+   "name": "template:sportsTournamentParticipant",
+   "description": "participant:Minnesota Timberwolves",
+   "sideSpecs": [
+    {
+     "name": "Yes"
+    },
+    {
+     "name": "No"
+    }
+   ],
+   "quoteToken": "USDC",
+   "venue": "out",
+   "deployerFeeScale": "1.0"
+  },
+  {
+   "outcome": 32849,
+   "name": "template:binaryPrice",
+   "description": "perp:xyz:XYZ100|priceDescription:the Hyperliquid xyz:XYZ100 perp trade|seconds:90|threshold:27895|time:20261118-2100",
+   "sideSpecs": [
+    {
+     "name": "template:Yes"
+    },
+    {
+     "name": "template:No"
+    }
+   ],
+   "quoteToken": "USDC",
+   "venue": "skew",
+   "deployerFeeScale": "1.0"
+  },
+  {
+   "outcome": 32854,
+   "name": "template:binaryPrice",
+   "description": "perp:xyz:XYZ100|priceDescription:the Hyperliquid xyz:XYZ100 perp trade|seconds:90|threshold:28945|time:20261118-2100",
+   "sideSpecs": [
+    {
+     "name": "template:Yes"
+    },
+    {
+     "name": "template:No"
+    }
+   ],
+   "quoteToken": "USDC",
+   "venue": "skew",
+   "deployerFeeScale": "1.0"
+  },
+  {
+   "outcome": 30730,
+   "name": "template:binaryPrice",
+   "description": "perp:xyz:XYZ100|priceDescription:the Hyperliquid xyz:XYZ100 perp trade|seconds:90|threshold:28455|time:20261116-2100",
+   "sideSpecs": [
+    {
+     "name": "template:Yes"
+    },
+    {
+     "name": "template:No"
+    }
+   ],
+   "quoteToken": "USDC",
+   "venue": "skew",
+   "deployerFeeScale": "1.0"
+  },
+  {
+   "outcome": 30124,
+   "name": "template:sportsContestWinner",
+   "description": "competition:NFL|contestType:Match|countedPlay:the full game including overtime|officialSource:National Football League (NFL)|participantA:Detroit Lions|participantB:New England Patriots|resolutionDeadline:20261122-1430|scheduledStart:20261115-1430|season:2026|shortNameA:DET|shortNameB:NE|sport:Football|stage:Regular Season",
+   "sideSpecs": [
+    {
+     "name": "template:{shortNameA}"
+    },
+    {
+     "name": "template:{shortNameB}"
+    }
+   ],
+   "quoteToken": "USDC",
+   "venue": "out",
+   "deployerFeeScale": "1.0"
+  },
+  {
+   "outcome": 30164,
+   "name": "template:sportsContestWinner",
+   "description": "competition:NFL|contestType:Match|countedPlay:the full game including overtime|officialSource:National Football League (NFL)|participantA:Baltimore Ravens|participantB:Los Angeles Chargers|resolutionDeadline:20261124-0115|scheduledStart:20261117-0115|season:2026|shortNameA:BAL|shortNameB:LAC|sport:Football|stage:Regular Season",
+   "sideSpecs": [
+    {
+     "name": "template:{shortNameA}"
+    },
+    {
+     "name": "template:{shortNameB}"
+    }
+   ],
+   "quoteToken": "USDC",
+   "venue": "out",
+   "deployerFeeScale": "1.0"
+  },
+  {
+   "outcome": 26832,
+   "name": "template:binaryPrice",
+   "description": "perp:HYPE|priceDescription:the Pyth HYPE/USD price|seconds:90|threshold:81|time:20261113-0800",
+   "sideSpecs": [
+    {
+     "name": "template:Yes"
+    },
+    {
+     "name": "template:No"
+    }
+   ],
+   "quoteToken": "USDC",
+   "venue": "skew",
+   "deployerFeeScale": "1.0"
+  },
+  {
+   "outcome": 27434,
+   "name": "template:binaryPrice",
+   "description": "perp:xyz:SP500|priceDescription:the Hyperliquid xyz:SP500 perp trade|seconds:90|threshold:7385|time:20261113-2100",
+   "sideSpecs": [
+    {
+     "name": "template:Yes"
+    },
+    {
+     "name": "template:No"
+    }
+   ],
+   "quoteToken": "USDC",
+   "venue": "skew",
+   "deployerFeeScale": "1.0"
+  },
+  {
+   "outcome": 11498,
+   "name": "template:sportsTournamentParticipant",
+   "description": "participant:Miami Heat",
+   "sideSpecs": [
+    {
+     "name": "Yes"
+    },
+    {
+     "name": "No"
+    }
+   ],
+   "quoteToken": "USDC",
+   "venue": "out",
+   "deployerFeeScale": "1.0"
+  },
+  {
+   "outcome": 8572,
+   "name": "template:companyIpoFirstDayMarketCap",
+   "description": "company:Anthropic|listingDeadline:20270101-0000|marketCapThresholdB:1750",
+   "sideSpecs": [
+    {
+     "name": "template:Yes"
+    },
+    {
+     "name": "template:No"
+    }
+   ],
+   "quoteToken": "USDC",
+   "venue": "out",
+   "deployerFeeScale": "1.0"
+  },
+  {
+   "outcome": 32339,
+   "name": "template fallback",
+   "description": "other",
+   "sideSpecs": [
+    {
+     "name": "Yes"
+    },
+    {
+     "name": "No"
+    }
+   ],
+   "quoteToken": "USDC",
+   "venue": "out",
+   "deployerFeeScale": "1.0"
+  },
+  {
+   "outcome": 30100,
+   "name": "template:sportsContestWinner",
+   "description": "competition:NBA|contestType:Game|countedPlay:the full game including overtime|officialSource:National Basketball Association (NBA)|participantA:Chicago Bulls|participantB:Atlanta Hawks|resolutionDeadline:20261121-0100|scheduledStart:20261114-0100|season:2026/27|shortNameA:CHI|shortNameB:ATL|sport:Basketball|stage:Regular Season",
+   "sideSpecs": [
+    {
+     "name": "template:{shortNameA}"
+    },
+    {
+     "name": "template:{shortNameB}"
+    }
+   ],
+   "quoteToken": "USDC",
+   "venue": "out",
+   "deployerFeeScale": "1.0"
+  },
+  {
+   "outcome": 27428,
+   "name": "template:binaryPrice",
+   "description": "perp:xyz:XYZ100|priceDescription:the Hyperliquid xyz:XYZ100 perp trade|seconds:90|threshold:26950|time:20261113-2100",
+   "sideSpecs": [
+    {
+     "name": "template:Yes"
+    },
+    {
+     "name": "template:No"
+    }
+   ],
+   "quoteToken": "USDC",
+   "venue": "skew",
+   "deployerFeeScale": "1.0"
+  },
+  {
+   "outcome": 26823,
+   "name": "template:binaryPrice",
+   "description": "perp:ETH|priceDescription:the Pyth ETH/USD price|seconds:90|threshold:2173|time:20261113-0800",
+   "sideSpecs": [
+    {
+     "name": "template:Yes"
+    },
+    {
+     "name": "template:No"
+    }
+   ],
+   "quoteToken": "USDC",
+   "venue": "skew",
+   "deployerFeeScale": "1.0"
+  },
+  {
+   "outcome": 22080,
+   "name": "template:priceTouch",
+   "description": "perp:BTC|priceDescription:BTC-USDC perp mark|seconds:3|target:90000|time:20261201-0000",
+   "sideSpecs": [
+    {
+     "name": "template:Yes"
+    },
+    {
+     "name": "template:No"
+    }
+   ],
+   "quoteToken": "USDC",
+   "venue": "out",
+   "deployerFeeScale": "1.0"
+  },
+  {
+   "outcome": 29103,
+   "name": "template:sportsContestDraw2",
+   "description": "",
+   "sideSpecs": [
+    {
+     "name": "Yes"
+    },
+    {
+     "name": "No"
+    }
+   ],
+   "quoteToken": "USDC",
+   "venue": "out",
+   "deployerFeeScale": "1.0"
+  },
+  {
+   "outcome": 29081,
+   "name": "template fallback",
+   "description": "other",
+   "sideSpecs": [
+    {
+     "name": "Yes"
+    },
+    {
+     "name": "No"
+    }
+   ],
+   "quoteToken": "USDC",
+   "venue": "out",
+   "deployerFeeScale": "1.0"
+  },
+  {
+   "outcome": 11495,
+   "name": "template:sportsTournamentParticipant",
+   "description": "participant:Philadelphia 76ers",
+   "sideSpecs": [
+    {
+     "name": "Yes"
+    },
+    {
+     "name": "No"
+    }
+   ],
+   "quoteToken": "USDC",
+   "venue": "out",
+   "deployerFeeScale": "1.0"
+  },
+  {
+   "outcome": 34273,
+   "name": "Recurring Fallback",
+   "description": "other",
+   "sideSpecs": [
+    {
+     "name": "Yes"
+    },
+    {
+     "name": "No"
+    }
+   ],
+   "quoteToken": "USDC"
+  },
+  {
+   "outcome": 32338,
+   "name": "template:sportsContestParticipant2",
+   "description": "participant:Turkiye",
+   "sideSpecs": [
+    {
+     "name": "Yes"
+    },
+    {
+     "name": "No"
+    }
+   ],
+   "quoteToken": "USDC",
+   "venue": "out",
+   "deployerFeeScale": "1.0"
+  },
+  {
+   "outcome": 34280,
+   "name": "template:binaryPrice",
+   "description": "perp:BTC|priceDescription:the Hyperliquid BTC perp trade, 1-minute candle|seconds:60|threshold:68170|time:20261113-0615",
+   "sideSpecs": [
+    {
+     "name": "template:Yes"
+    },
+    {
+     "name": "template:No"
+    }
+   ],
+   "quoteToken": "USDC",
+   "venue": "fox"
+  },
+  {
+   "outcome": 34268,
+   "name": "Recurring",
+   "description": "class:priceBinary|underlying:BTC|expiry:20261114-0600|targetPrice:68089|period:1d",
+   "sideSpecs": [
+    {
+     "name": "Yes"
+    },
+    {
+     "name": "No"
+    }
+   ],
+   "quoteToken": "USDC"
+  },
+  {
+   "outcome": 30135,
+   "name": "template:binaryPrice",
+   "description": "perp:ETH|priceDescription:the Pyth ETH/USD price|seconds:90|threshold:2100|time:20261116-0800",
+   "sideSpecs": [
+    {
+     "name": "template:Yes"
+    },
+    {
+     "name": "template:No"
+    }
+   ],
+   "quoteToken": "USDC",
+   "venue": "skew",
+   "deployerFeeScale": "1.0"
+  },
+  {
+   "outcome": 26820,
+   "name": "template:binaryPrice",
+   "description": "perp:BTC|priceDescription:the Pyth BTC/USD price|seconds:90|threshold:77000|time:20261113-0800",
+   "sideSpecs": [
+    {
+     "name": "template:Yes"
+    },
+    {
+     "name": "template:No"
+    }
+   ],
+   "quoteToken": "USDC",
+   "venue": "skew",
+   "deployerFeeScale": "1.0"
+  },
+  {
+   "outcome": 26831,
+   "name": "template:binaryPrice",
+   "description": "perp:HYPE|priceDescription:the Pyth HYPE/USD price|seconds:90|threshold:75|time:20261113-0800",
+   "sideSpecs": [
+    {
+     "name": "template:Yes"
+    },
+    {
+     "name": "template:No"
+    }
+   ],
+   "quoteToken": "USDC",
+   "venue": "skew",
+   "deployerFeeScale": "1.0"
+  },
+  {
+   "outcome": 29487,
+   "name": "template:sportsContestDraw2",
+   "description": "",
+   "sideSpecs": [
+    {
+     "name": "Yes"
+    },
+    {
+     "name": "No"
+    }
+   ],
+   "quoteToken": "USDC",
+   "venue": "out",
+   "deployerFeeScale": "1.0"
+  },
+  {
+   "outcome": 33917,
+   "name": "template:binaryPrice",
+   "description": "perp:xyz:NVDA|priceDescription:xyz:NVDA-USDC perp mark|seconds:60|threshold:166.02|time:20261113-2100",
+   "sideSpecs": [
+    {
+     "name": "template:Yes"
+    },
+    {
+     "name": "template:No"
+    }
+   ],
+   "quoteToken": "USDC",
+   "venue": "out",
+   "deployerFeeScale": "1.0"
+  },
+  {
+   "outcome": 30138,
+   "name": "template:binaryPrice",
+   "description": "perp:ETH|priceDescription:the Pyth ETH/USD price|seconds:90|threshold:2288|time:20261116-0800",
+   "sideSpecs": [
+    {
+     "name": "template:Yes"
+    },
+    {
+     "name": "template:No"
+    }
+   ],
+   "quoteToken": "USDC",
+   "venue": "skew",
+   "deployerFeeScale": "1.0"
+  },
+  {
+   "outcome": 19825,
+   "name": "template:companyIpoFirstDayMarketCap",
+   "description": "company:Anthropic|listingDeadline:20270501-0359|marketCapThresholdB:2500",
+   "sideSpecs": [
+    {
+     "name": "template:Yes"
+    },
+    {
+     "name": "template:No"
+    }
+   ],
+   "quoteToken": "USDC",
+   "venue": "skew",
+   "deployerFeeScale": "1.0"
+  },
+  {
+   "outcome": 32857,
+   "name": "template:binaryPrice",
+   "description": "perp:xyz:SP500|priceDescription:the Hyperliquid xyz:SP500 perp trade|seconds:90|threshold:7705|time:20261118-2100",
+   "sideSpecs": [
+    {
+     "name": "template:Yes"
+    },
+    {
+     "name": "template:No"
+    }
+   ],
+   "quoteToken": "USDC",
+   "venue": "skew",
+   "deployerFeeScale": "1.0"
+  },
+  {
+   "outcome": 32851,
+   "name": "template:binaryPrice",
+   "description": "perp:xyz:XYZ100|priceDescription:the Hyperliquid xyz:XYZ100 perp trade|seconds:90|threshold:28420|time:20261118-2100",
+   "sideSpecs": [
+    {
+     "name": "template:Yes"
+    },
+    {
+     "name": "template:No"
+    }
+   ],
+   "quoteToken": "USDC",
+   "venue": "skew",
+   "deployerFeeScale": "1.0"
+  },
+  {
+   "outcome": 30113,
+   "name": "template:sportsContestWinner",
+   "description": "competition:NBA|contestType:Game|countedPlay:the full game including overtime|officialSource:National Basketball Association (NBA)|participantA:Los Angeles Clippers|participantB:Oklahoma City Thunder|resolutionDeadline:20261121-0330|scheduledStart:20261114-0330|season:2026/27|shortNameA:LAC|shortNameB:OKC|sport:Basketball|stage:Regular Season",
+   "sideSpecs": [
+    {
+     "name": "template:{shortNameA}"
+    },
+    {
+     "name": "template:{shortNameB}"
+    }
+   ],
+   "quoteToken": "USDC",
+   "venue": "out",
+   "deployerFeeScale": "1.0"
+  },
+  {
+   "outcome": 34267,
+   "name": "template:binaryPrice",
+   "description": "perp:ETH|priceDescription:ETH-USDC perp mark|seconds:60|threshold:1911.5|time:20261113-0615",
+   "sideSpecs": [
+    {
+     "name": "template:Yes"
+    },
+    {
+     "name": "template:No"
+    }
+   ],
+   "quoteToken": "USDC",
+   "venue": "out",
+   "deployerFeeScale": "1.0"
+  },
+  {
+   "outcome": 29090,
+   "name": "template fallback",
+   "description": "other",
+   "sideSpecs": [
+    {
+     "name": "Yes"
+    },
+    {
+     "name": "No"
+    }
+   ],
+   "quoteToken": "USDC",
+   "venue": "out",
+   "deployerFeeScale": "1.0"
+  },
+  {
+   "outcome": 30106,
+   "name": "template:sportsContestWinner",
+   "description": "competition:NBA|contestType:Game|countedPlay:the full game including overtime|officialSource:National Basketball Association (NBA)|participantA:Houston Rockets|participantB:Utah Jazz|resolutionDeadline:20261121-0130|scheduledStart:20261114-0130|season:2026/27|shortNameA:HOU|shortNameB:UTA|sport:Basketball|stage:Regular Season",
+   "sideSpecs": [
+    {
+     "name": "template:{shortNameA}"
+    },
+    {
+     "name": "template:{shortNameB}"
+    }
+   ],
+   "quoteToken": "USDC",
+   "venue": "out",
+   "deployerFeeScale": "1.0"
+  },
+  {
+   "outcome": 30142,
+   "name": "template:binaryPrice",
+   "description": "perp:BTC|priceDescription:the Pyth BTC/USD price|seconds:90|threshold:76000|time:20261116-0800",
+   "sideSpecs": [
+    {
+     "name": "template:Yes"
+    },
+    {
+     "name": "template:No"
+    }
+   ],
+   "quoteToken": "USDC",
+   "venue": "skew",
+   "deployerFeeScale": "1.0"
+  },
+  {
+   "outcome": 29101,
+   "name": "template fallback",
+   "description": "other",
+   "sideSpecs": [
+    {
+     "name": "Yes"
+    },
+    {
+     "name": "No"
+    }
+   ],
+   "quoteToken": "USDC",
+   "venue": "out",
+   "deployerFeeScale": "1.0"
+  },
+  {
+   "outcome": 22090,
+   "name": "template:priceTouch",
+   "description": "perp:HYPE|priceDescription:HYPE-USDC perp mark|seconds:3|target:90|time:20261201-0000",
+   "sideSpecs": [
+    {
+     "name": "template:Yes"
+    },
+    {
+     "name": "template:No"
+    }
+   ],
+   "quoteToken": "USDC",
+   "venue": "out",
+   "deployerFeeScale": "1.0"
+  },
+  {
+   "outcome": 30199,
+   "name": "template:priceTouch",
+   "description": "perp:xyz:CL|priceDescription:xyz:CL-USDC perp mark|seconds:3|target:95|time:20261201-0000",
+   "sideSpecs": [
+    {
+     "name": "template:Yes"
+    },
+    {
+     "name": "template:No"
+    }
+   ],
+   "quoteToken": "USDC",
+   "venue": "out",
+   "deployerFeeScale": "1.0"
+  },
+  {
+   "outcome": 29464,
+   "name": "template fallback",
+   "description": "other",
+   "sideSpecs": [
+    {
+     "name": "Yes"
+    },
+    {
+     "name": "No"
+    }
+   ],
+   "quoteToken": "USDC",
+   "venue": "out",
+   "deployerFeeScale": "1.0"
+  },
+  {
+   "outcome": 23752,
+   "name": "template:binaryPrice",
+   "description": "perp:xyz:SPCX|priceDescription:1-minute candle|seconds:300|threshold:125|time:20261130-2100",
+   "sideSpecs": [
+    {
+     "name": "template:Yes"
+    },
+    {
+     "name": "template:No"
+    }
+   ],
+   "quoteToken": "USDC",
+   "venue": "txyz"
+  },
+  {
+   "outcome": 30163,
+   "name": "template:sportsContestWinner",
+   "description": "competition:NFL|contestType:Match|countedPlay:the full game including overtime|officialSource:National Football League (NFL)|participantA:Cincinnati Bengals|participantB:Pittsburgh Steelers|resolutionDeadline:20261123-0120|scheduledStart:20261116-0120|season:2026|shortNameA:CIN|shortNameB:PIT|sport:Football|stage:Regular Season",
+   "sideSpecs": [
+    {
+     "name": "template:{shortNameA}"
+    },
+    {
+     "name": "template:{shortNameB}"
+    }
+   ],
+   "quoteToken": "USDC",
+   "venue": "out",
+   "deployerFeeScale": "1.0"
+  },
+  {
+   "outcome": 30110,
+   "name": "template:sportsContestWinner",
+   "description": "competition:NBA|contestType:Game|countedPlay:the full game including overtime|officialSource:National Basketball Association (NBA)|participantA:Sacramento Kings|participantB:Portland Trail Blazers|resolutionDeadline:20261121-0300|scheduledStart:20261114-0300|season:2026/27|shortNameA:SAC|shortNameB:POR|sport:Basketball|stage:Regular Season",
+   "sideSpecs": [
+    {
+     "name": "template:{shortNameA}"
+    },
+    {
+     "name": "template:{shortNameB}"
+    }
+   ],
+   "quoteToken": "USDC",
+   "venue": "out",
+   "deployerFeeScale": "1.0"
+  },
+  {
+   "outcome": 29484,
+   "name": "template:sportsContestParticipant2",
+   "description": "participant:Wales",
+   "sideSpecs": [
+    {
+     "name": "Yes"
+    },
+    {
+     "name": "No"
+    }
+   ],
+   "quoteToken": "USDC",
+   "venue": "out",
+   "deployerFeeScale": "1.0"
+  },
+  {
+   "outcome": 34263,
+   "name": "template:binaryPrice",
+   "description": "perp:ETH|priceDescription:the Hyperliquid ETH perp trade, 1-minute candle|seconds:180|threshold:1910|time:20261113-0615",
+   "sideSpecs": [
+    {
+     "name": "template:Yes"
+    },
+    {
+     "name": "template:No"
+    }
+   ],
+   "quoteToken": "USDC",
+   "venue": "fox"
+  },
+  {
+   "outcome": 31259,
+   "name": "template:sportsContestParticipant2",
+   "description": "participant:Georgia",
+   "sideSpecs": [
+    {
+     "name": "Yes"
+    },
+    {
+     "name": "No"
+    }
+   ],
+   "quoteToken": "USDC",
+   "venue": "out",
+   "deployerFeeScale": "1.0"
+  },
+  {
+   "outcome": 34190,
+   "name": "template:binaryPrice",
+   "description": "perp:BTC|priceDescription:the Hyperliquid BTC perp trade|seconds:90|threshold:68677|time:20261113-0800",
+   "sideSpecs": [
+    {
+     "name": "template:Yes"
+    },
+    {
+     "name": "template:No"
+    }
+   ],
+   "quoteToken": "USDC",
+   "venue": "skew",
+   "deployerFeeScale": "1.0"
+  },
+  {
+   "outcome": 33273,
+   "name": "template:binaryPrice",
+   "description": "perp:xyz:SKHX|priceDescription:xyz:SKHX-USDC perp mark|seconds:60|threshold:944.77|time:20261113-0630",
+   "sideSpecs": [
+    {
+     "name": "template:Yes"
+    },
+    {
+     "name": "template:No"
+    }
+   ],
+   "quoteToken": "USDC",
+   "venue": "out",
+   "deployerFeeScale": "1.0"
+  },
+  {
+   "outcome": 33341,
+   "name": "template:binaryPrice",
+   "description": "perp:BTC|priceDescription:the Hyperliquid BTC perp trade|seconds:90|threshold:73500|time:20261113-0800",
+   "sideSpecs": [
+    {
+     "name": "template:Yes"
+    },
+    {
+     "name": "template:No"
+    }
+   ],
+   "quoteToken": "USDC",
+   "venue": "skew",
+   "deployerFeeScale": "1.0"
+  },
+  {
+   "outcome": 29082,
+   "name": "template:sportsContestParticipant2",
+   "description": "participant:Serbia",
+   "sideSpecs": [
+    {
+     "name": "Yes"
+    },
+    {
+     "name": "No"
+    }
+   ],
+   "quoteToken": "USDC",
+   "venue": "out",
+   "deployerFeeScale": "1.0"
+  },
+  {
+   "outcome": 19988,
+   "name": "template:policyRateNoChange",
+   "description": "",
+   "sideSpecs": [
+    {
+     "name": "Yes"
+    },
+    {
+     "name": "No"
+    }
+   ],
+   "quoteToken": "USDC",
+   "venue": "out",
+   "deployerFeeScale": "1.0"
+  },
+  {
+   "outcome": 19987,
+   "name": "template fallback",
+   "description": "other",
+   "sideSpecs": [
+    {
+     "name": "Yes"
+    },
+    {
+     "name": "No"
+    }
+   ],
+   "quoteToken": "USDC",
+   "venue": "out",
+   "deployerFeeScale": "1.0"
+  },
+  {
+   "outcome": 30733,
+   "name": "template:binaryPrice",
+   "description": "perp:xyz:SP500|priceDescription:the Hyperliquid xyz:SP500 perp trade|seconds:90|threshold:7560|time:20261116-2100",
+   "sideSpecs": [
+    {
+     "name": "template:Yes"
+    },
+    {
+     "name": "template:No"
+    }
+   ],
+   "quoteToken": "USDC",
+   "venue": "skew",
+   "deployerFeeScale": "1.0"
+  },
+  {
+   "outcome": 30140,
+   "name": "template:binaryPrice",
+   "description": "perp:BTC|priceDescription:the Pyth BTC/USD price|seconds:90|threshold:74000|time:20261116-0800",
+   "sideSpecs": [
+    {
+     "name": "template:Yes"
+    },
+    {
+     "name": "template:No"
+    }
+   ],
+   "quoteToken": "USDC",
+   "venue": "skew",
+   "deployerFeeScale": "1.0"
+  },
+  {
+   "outcome": 32342,
+   "name": "template:sportsContestParticipant2",
+   "description": "participant:England",
+   "sideSpecs": [
+    {
+     "name": "Yes"
+    },
+    {
+     "name": "No"
+    }
+   ],
+   "quoteToken": "USDC",
+   "venue": "out",
+   "deployerFeeScale": "1.0"
+  },
+  {
+   "outcome": 34269,
+   "name": "template:binaryPrice",
+   "description": "perp:BTC|priceDescription:BTC-USDC perp mark|seconds:60|threshold:68104|time:20261113-0615",
+   "sideSpecs": [
+    {
+     "name": "template:Yes"
+    },
+    {
+     "name": "template:No"
+    }
+   ],
+   "quoteToken": "USDC",
+   "venue": "out",
+   "deployerFeeScale": "1.0"
+  },
+  {
+   "outcome": 29087,
+   "name": "template:sportsContestParticipant2",
+   "description": "participant:Netherlands",
+   "sideSpecs": [
+    {
+     "name": "Yes"
+    },
+    {
+     "name": "No"
+    }
+   ],
+   "quoteToken": "USDC",
+   "venue": "out",
+   "deployerFeeScale": "1.0"
+  },
+  {
+   "outcome": 31260,
+   "name": "template:sportsContestDraw2",
+   "description": "",
+   "sideSpecs": [
+    {
+     "name": "Yes"
+    },
+    {
+     "name": "No"
+    }
+   ],
+   "quoteToken": "USDC",
+   "venue": "out",
+   "deployerFeeScale": "1.0"
+  },
+  {
+   "outcome": 29483,
+   "name": "template:sportsContestDraw2",
+   "description": "",
+   "sideSpecs": [
+    {
+     "name": "Yes"
+    },
+    {
+     "name": "No"
+    }
+   ],
+   "quoteToken": "USDC",
+   "venue": "out",
+   "deployerFeeScale": "1.0"
+  },
+  {
+   "outcome": 29470,
+   "name": "template:sportsContestParticipant2",
+   "description": "participant:Slovakia",
+   "sideSpecs": [
+    {
+     "name": "Yes"
+    },
+    {
+     "name": "No"
+    }
+   ],
+   "quoteToken": "USDC",
+   "venue": "out",
+   "deployerFeeScale": "1.0"
+  },
+  {
+   "outcome": 33867,
+   "name": "template:binaryPrice",
+   "description": "perp:BTC|priceDescription:the Hyperliquid BTC perp trade, 1-minute candle|seconds:600|threshold:71700|time:20261113-2100",
+   "sideSpecs": [
+    {
+     "name": "template:Yes"
+    },
+    {
+     "name": "template:No"
+    }
+   ],
+   "quoteToken": "USDC",
+   "venue": "fox"
+  },
+  {
+   "outcome": 19824,
+   "name": "template:companyIpoFirstDayMarketCap",
+   "description": "company:Anthropic|listingDeadline:20270501-0359|marketCapThresholdB:2250",
+   "sideSpecs": [
+    {
+     "name": "template:Yes"
+    },
+    {
+     "name": "template:No"
+    }
+   ],
+   "quoteToken": "USDC",
+   "venue": "skew",
+   "deployerFeeScale": "1.0"
+  },
+  {
+   "outcome": 11499,
+   "name": "template:sportsTournamentParticipant",
+   "description": "participant:Cleveland Cavaliers",
+   "sideSpecs": [
+    {
+     "name": "Yes"
+    },
+    {
+     "name": "No"
+    }
+   ],
+   "quoteToken": "USDC",
+   "venue": "out",
+   "deployerFeeScale": "1.0"
+  },
+  {
+   "outcome": 22091,
+   "name": "template:priceTouch",
+   "description": "perp:HYPE|priceDescription:HYPE-USDC perp mark|seconds:3|target:95|time:20261201-0000",
+   "sideSpecs": [
+    {
+     "name": "template:Yes"
+    },
+    {
+     "name": "template:No"
+    }
+   ],
+   "quoteToken": "USDC",
+   "venue": "out",
+   "deployerFeeScale": "1.0"
+  },
+  {
+   "outcome": 29089,
+   "name": "template:sportsContestParticipant2",
+   "description": "participant:Greece",
+   "sideSpecs": [
+    {
+     "name": "Yes"
+    },
+    {
+     "name": "No"
+    }
+   ],
+   "quoteToken": "USDC",
+   "venue": "out",
+   "deployerFeeScale": "1.0"
+  },
+  {
+   "outcome": 30151,
+   "name": "template:sportsContestWinner",
+   "description": "competition:NFL|contestType:Match|countedPlay:the full game including overtime|officialSource:National Football League (NFL)|participantA:Atlanta Falcons|participantB:Kansas City Chiefs|resolutionDeadline:20261122-1800|scheduledStart:20261115-1800|season:2026|shortNameA:ATL|shortNameB:KC|sport:Football|stage:Regular Season",
+   "sideSpecs": [
+    {
+     "name": "template:{shortNameA}"
+    },
+    {
+     "name": "template:{shortNameB}"
+    }
+   ],
+   "quoteToken": "USDC",
+   "venue": "out",
+   "deployerFeeScale": "1.0"
+  },
+  {
+   "outcome": 31267,
+   "name": "template:sportsContestDraw2",
+   "description": "",
+   "sideSpecs": [
+    {
+     "name": "Yes"
+    },
+    {
+     "name": "No"
+    }
+   ],
+   "quoteToken": "USDC",
+   "venue": "out",
+   "deployerFeeScale": "1.0"
+  },
+  {
+   "outcome": 32856,
+   "name": "template:binaryPrice",
+   "description": "perp:xyz:SP500|priceDescription:the Hyperliquid xyz:SP500 perp trade|seconds:90|threshold:7630|time:20261118-2100",
+   "sideSpecs": [
+    {
+     "name": "template:Yes"
+    },
+    {
+     "name": "template:No"
+    }
+   ],
+   "quoteToken": "USDC",
+   "venue": "skew",
+   "deployerFeeScale": "1.0"
+  },
+  {
+   "outcome": 34262,
+   "name": "template:binaryPrice",
+   "description": "perp:BTC|priceDescription:the Hyperliquid BTC perp trade, 1-minute candle|seconds:300|threshold:68500|time:20261113-0700",
+   "sideSpecs": [
+    {
+     "name": "template:Yes"
+    },
+    {
+     "name": "template:No"
+    }
+   ],
+   "quoteToken": "USDC",
+   "venue": "fox"
+  },
+  {
+   "outcome": 29096,
+   "name": "template:sportsContestParticipant2",
+   "description": "participant:Slovenia",
+   "sideSpecs": [
+    {
+     "name": "Yes"
+    },
+    {
+     "name": "No"
+    }
+   ],
+   "quoteToken": "USDC",
+   "venue": "out",
+   "deployerFeeScale": "1.0"
+  },
+  {
+   "outcome": 29091,
+   "name": "template:sportsContestParticipant2",
+   "description": "participant:Scotland",
+   "sideSpecs": [
+    {
+     "name": "Yes"
+    },
+    {
+     "name": "No"
+    }
+   ],
+   "quoteToken": "USDC",
+   "venue": "out",
+   "deployerFeeScale": "1.0"
+  },
+  {
+   "outcome": 29102,
+   "name": "template:sportsContestParticipant2",
+   "description": "participant:Bulgaria",
+   "sideSpecs": [
+    {
+     "name": "Yes"
+    },
+    {
+     "name": "No"
+    }
+   ],
+   "quoteToken": "USDC",
+   "venue": "out",
+   "deployerFeeScale": "1.0"
+  },
+  {
+   "outcome": 30141,
+   "name": "template:binaryPrice",
+   "description": "perp:BTC|priceDescription:the Pyth BTC/USD price|seconds:90|threshold:75000|time:20261116-0800",
+   "sideSpecs": [
+    {
+     "name": "template:Yes"
+    },
+    {
+     "name": "template:No"
+    }
+   ],
+   "quoteToken": "USDC",
+   "venue": "skew",
+   "deployerFeeScale": "1.0"
+  },
+  {
+   "outcome": 30149,
+   "name": "template:sportsContestWinner",
+   "description": "competition:NFL|contestType:Match|countedPlay:the full game including overtime|officialSource:National Football League (NFL)|participantA:New York Jets|participantB:Buffalo Bills|resolutionDeadline:20261122-1800|scheduledStart:20261115-1800|season:2026|shortNameA:NYJ|shortNameB:BUF|sport:Football|stage:Regular Season",
+   "sideSpecs": [
+    {
+     "name": "template:{shortNameA}"
+    },
+    {
+     "name": "template:{shortNameB}"
+    }
+   ],
+   "quoteToken": "USDC",
+   "venue": "out",
+   "deployerFeeScale": "1.0"
+  },
+  {
+   "outcome": 33909,
+   "name": "template:binaryPrice",
+   "description": "perp:xyz:SP500|priceDescription:xyz:SP500-USDC perp mark|seconds:60|threshold:7590.6|time:20261113-2100",
+   "sideSpecs": [
+    {
+     "name": "template:Yes"
+    },
+    {
+     "name": "template:No"
+    }
+   ],
+   "quoteToken": "USDC",
+   "venue": "out",
+   "deployerFeeScale": "1.0"
+  },
+  {
+   "outcome": 33343,
+   "name": "template:binaryPrice",
+   "description": "perp:BTC|priceDescription:the Hyperliquid BTC perp trade|seconds:90|threshold:74500|time:20261113-0800",
+   "sideSpecs": [
+    {
+     "name": "template:Yes"
+    },
+    {
+     "name": "template:No"
+    }
+   ],
+   "quoteToken": "USDC",
+   "venue": "skew",
+   "deployerFeeScale": "1.0"
+  },
+  {
+   "outcome": 30186,
+   "name": "template:sportsContestWinner",
+   "description": "competition:NBA|contestType:Game|countedPlay:the full game including overtime|officialSource:National Basketball Association (NBA)|participantA:Utah Jazz|participantB:San Antonio Spurs|resolutionDeadline:20261122-2200|scheduledStart:20261115-2200|season:2026/27|shortNameA:UTA|shortNameB:SAS|sport:Basketball|stage:Regular Season",
+   "sideSpecs": [
+    {
+     "name": "template:{shortNameA}"
+    },
+    {
+     "name": "template:{shortNameB}"
+    }
+   ],
+   "quoteToken": "USDC",
+   "venue": "out",
+   "deployerFeeScale": "1.0"
+  },
+  {
+   "outcome": 27432,
+   "name": "template:binaryPrice",
+   "description": "perp:xyz:SP500|priceDescription:the Hyperliquid xyz:SP500 perp trade|seconds:90|threshold:7310|time:20261113-2100",
+   "sideSpecs": [
+    {
+     "name": "template:Yes"
+    },
+    {
+     "name": "template:No"
+    }
+   ],
+   "quoteToken": "USDC",
+   "venue": "skew",
+   "deployerFeeScale": "1.0"
+  },
+  {
+   "outcome": 27430,
+   "name": "template:binaryPrice",
+   "description": "perp:xyz:XYZ100|priceDescription:the Hyperliquid xyz:XYZ100 perp trade|seconds:90|threshold:27475|time:20261113-2100",
+   "sideSpecs": [
+    {
+     "name": "template:Yes"
+    },
+    {
+     "name": "template:No"
+    }
+   ],
+   "quoteToken": "USDC",
+   "venue": "skew",
+   "deployerFeeScale": "1.0"
+  },
+  {
+   "outcome": 26829,
+   "name": "template:binaryPrice",
+   "description": "perp:ETH|priceDescription:the Pyth ETH/USD price|seconds:90|threshold:2413|time:20261113-0800",
+   "sideSpecs": [
+    {
+     "name": "template:Yes"
+    },
+    {
+     "name": "template:No"
+    }
+   ],
+   "quoteToken": "USDC",
+   "venue": "skew",
+   "deployerFeeScale": "1.0"
+  },
+  {
+   "outcome": 11491,
+   "name": "template fallback",
+   "description": "other",
+   "sideSpecs": [
+    {
+     "name": "Yes"
+    },
+    {
+     "name": "No"
+    }
+   ],
+   "quoteToken": "USDC",
+   "venue": "out",
+   "deployerFeeScale": "1.0"
+  },
+  {
+   "outcome": 30728,
+   "name": "template:binaryPrice",
+   "description": "perp:xyz:XYZ100|priceDescription:the Hyperliquid xyz:XYZ100 perp trade|seconds:90|threshold:27930|time:20261116-2100",
+   "sideSpecs": [
+    {
+     "name": "template:Yes"
+    },
+    {
+     "name": "template:No"
+    }
+   ],
+   "quoteToken": "USDC",
+   "venue": "skew",
+   "deployerFeeScale": "1.0"
+  },
+  {
+   "outcome": 30104,
+   "name": "template:sportsContestWinner",
+   "description": "competition:NBA|contestType:Game|countedPlay:the full game including overtime|officialSource:National Basketball Association (NBA)|participantA:New Orleans Pelicans|participantB:Memphis Grizzlies|resolutionDeadline:20261121-0100|scheduledStart:20261114-0100|season:2026/27|shortNameA:NOP|shortNameB:MEM|sport:Basketball|stage:Regular Season",
+   "sideSpecs": [
+    {
+     "name": "template:{shortNameA}"
+    },
+    {
+     "name": "template:{shortNameB}"
+    }
+   ],
+   "quoteToken": "USDC",
+   "venue": "out",
+   "deployerFeeScale": "1.0"
+  },
+  {
+   "outcome": 29486,
+   "name": "template:sportsContestParticipant2",
+   "description": "participant:Austria",
+   "sideSpecs": [
+    {
+     "name": "Yes"
+    },
+    {
+     "name": "No"
+    }
+   ],
+   "quoteToken": "USDC",
+   "venue": "out",
+   "deployerFeeScale": "1.0"
+  },
+  {
+   "outcome": 26816,
+   "name": "template:binaryPrice",
+   "description": "perp:BTC|priceDescription:the Pyth BTC/USD price|seconds:90|threshold:75000|time:20261113-0800",
+   "sideSpecs": [
+    {
+     "name": "template:Yes"
+    },
+    {
+     "name": "template:No"
+    }
+   ],
+   "quoteToken": "USDC",
+   "venue": "skew",
+   "deployerFeeScale": "1.0"
+  },
+  {
+   "outcome": 33915,
+   "name": "template:binaryPrice",
+   "description": "perp:xyz:SPCX|priceDescription:xyz:SPCX-USDC perp mark|seconds:60|threshold:140.2|time:20261113-2100",
+   "sideSpecs": [
+    {
+     "name": "template:Yes"
+    },
+    {
+     "name": "template:No"
+    }
+   ],
+   "quoteToken": "USDC",
+   "venue": "out",
+   "deployerFeeScale": "1.0"
+  },
+  {
+   "outcome": 34264,
+   "name": "template:binaryPrice",
+   "description": "perp:BTC|priceDescription:the Hyperliquid BTC perp trade, 1-minute candle|seconds:180|threshold:68200|time:20261113-0615",
+   "sideSpecs": [
+    {
+     "name": "template:Yes"
+    },
+    {
+     "name": "template:No"
+    }
+   ],
+   "quoteToken": "USDC",
+   "venue": "fox"
+  },
+  {
+   "outcome": 30146,
+   "name": "template:sportsContestWinner",
+   "description": "competition:NFL|contestType:Match|countedPlay:the full game including overtime|officialSource:National Football League (NFL)|participantA:Green Bay Packers|participantB:Minnesota Vikings|resolutionDeadline:20261122-1800|scheduledStart:20261115-1800|season:2026|shortNameA:GB|shortNameB:MIN|sport:Football|stage:Regular Season",
+   "sideSpecs": [
+    {
+     "name": "template:{shortNameA}"
+    },
+    {
+     "name": "template:{shortNameB}"
+    }
+   ],
+   "quoteToken": "USDC",
+   "venue": "out",
+   "deployerFeeScale": "1.0"
+  },
+  {
+   "outcome": 33958,
+   "name": "template:binaryPrice",
+   "description": "perp:xyz:CL|priceDescription:xyz:CL-USDC perp mark|seconds:60|threshold:87.709|time:20261113-2200",
+   "sideSpecs": [
+    {
+     "name": "template:Yes"
+    },
+    {
+     "name": "template:No"
+    }
+   ],
+   "quoteToken": "USDC",
+   "venue": "out",
+   "deployerFeeScale": "1.0"
+  },
+  {
+   "outcome": 29492,
+   "name": "template:sportsContestDraw2",
+   "description": "",
+   "sideSpecs": [
+    {
+     "name": "Yes"
+    },
+    {
+     "name": "No"
+    }
+   ],
+   "quoteToken": "USDC",
+   "venue": "out",
+   "deployerFeeScale": "1.0"
+  },
+  {
+   "outcome": 7363,
+   "name": "template:companyIpoFirstDayMarketCap",
+   "description": "company:Anthropic|listingDeadline:20261231-2359|marketCapThresholdB:2250",
+   "sideSpecs": [
+    {
+     "name": "template:Yes"
+    },
+    {
+     "name": "template:No"
+    }
+   ],
+   "quoteToken": "USDC",
+   "venue": "txyz"
+  },
+  {
+   "outcome": 23749,
+   "name": "template:binaryPrice",
+   "description": "perp:xyz:CL|priceDescription:1-minute candle|seconds:300|threshold:108|time:20261130-2100",
+   "sideSpecs": [
+    {
+     "name": "template:Yes"
+    },
+    {
+     "name": "template:No"
+    }
+   ],
+   "quoteToken": "USDC",
+   "venue": "txyz"
+  },
+  {
+   "outcome": 27426,
+   "name": "template:binaryPrice",
+   "description": "perp:xyz:XYZ100|priceDescription:the Hyperliquid xyz:XYZ100 perp trade|seconds:90|threshold:26425|time:20261113-2100",
+   "sideSpecs": [
+    {
+     "name": "template:Yes"
+    },
+    {
+     "name": "template:No"
+    }
+   ],
+   "quoteToken": "USDC",
+   "venue": "skew",
+   "deployerFeeScale": "1.0"
+  },
+  {
+   "outcome": 26818,
+   "name": "template:binaryPrice",
+   "description": "perp:BTC|priceDescription:the Pyth BTC/USD price|seconds:90|threshold:73000|time:20261113-0800",
+   "sideSpecs": [
+    {
+     "name": "template:Yes"
+    },
+    {
+     "name": "template:No"
+    }
+   ],
+   "quoteToken": "USDC",
+   "venue": "skew",
+   "deployerFeeScale": "1.0"
+  },
+  {
+   "outcome": 30079,
+   "name": "template:sportsContestWinner",
+   "description": "competition:LoL: Worlds Knockout Stage|contestType:Match|countedPlay:the full series|officialSource:gol.gg|participantA:Bilibili Gaming|participantB:Gen.G|resolutionDeadline:20270214-1900|scheduledStart:20261114-1900|season:2026|shortNameA:BLG|shortNameB:GEN|sport:Esports|stage:Final",
+   "sideSpecs": [
+    {
+     "name": "template:{shortNameA}"
+    },
+    {
+     "name": "template:{shortNameB}"
+    }
+   ],
+   "quoteToken": "USDC",
+   "venue": "out",
+   "deployerFeeScale": "1.0"
+  },
+  {
+   "outcome": 33717,
+   "name": "template:sportsContestWinner",
+   "description": "competition:NBA|contestType:Game|countedPlay:the full game including overtime|officialSource:National Basketball Association (NBA)|participantA:Sacramento Kings|participantB:Oklahoma City Thunder|resolutionDeadline:20261123-0200|scheduledStart:20261116-0200|season:2026/27|shortNameA:SAC|shortNameB:OKC|sport:Basketball|stage:Regular Season",
+   "sideSpecs": [
+    {
+     "name": "template:{shortNameA}"
+    },
+    {
+     "name": "template:{shortNameB}"
+    }
+   ],
+   "quoteToken": "USDC",
+   "venue": "out",
+   "deployerFeeScale": "1.0"
+  },
+  {
+   "outcome": 11494,
+   "name": "template:sportsTournamentParticipant",
+   "description": "participant:New York Knicks",
+   "sideSpecs": [
+    {
+     "name": "Yes"
+    },
+    {
+     "name": "No"
+    }
+   ],
+   "quoteToken": "USDC",
+   "venue": "out",
+   "deployerFeeScale": "1.0"
+  },
+  {
+   "outcome": 33957,
+   "name": "template:binaryPrice",
+   "description": "perp:xyz:GOLD|priceDescription:xyz:GOLD-USDC perp mark|seconds:60|threshold:3880.6|time:20261113-2200",
+   "sideSpecs": [
+    {
+     "name": "template:Yes"
+    },
+    {
+     "name": "template:No"
+    }
+   ],
+   "quoteToken": "USDC",
+   "venue": "out",
+   "deployerFeeScale": "1.0"
+  },
+  {
+   "outcome": 29475,
+   "name": "template fallback",
+   "description": "other",
+   "sideSpecs": [
+    {
+     "name": "Yes"
+    },
+    {
+     "name": "No"
+    }
+   ],
+   "quoteToken": "USDC",
+   "venue": "out",
+   "deployerFeeScale": "1.0"
+  },
+  {
+   "outcome": 23736,
+   "name": "template:binaryPrice",
+   "description": "perp:xyz:ANT|priceDescription:1-minute candle|seconds:300|threshold:125|time:20261130-2100",
+   "sideSpecs": [
+    {
+     "name": "template:Yes"
+    },
+    {
+     "name": "template:No"
+    }
+   ],
+   "quoteToken": "USDC",
+   "venue": "txyz"
+  },
+  {
+   "outcome": 30093,
+   "name": "template:sportsContestWinner",
+   "description": "competition:NBA|contestType:Game|countedPlay:the full game including overtime|officialSource:National Basketball Association (NBA)|participantA:Indiana Pacers|participantB:New York Knicks|resolutionDeadline:20261121-0000|scheduledStart:20261114-0000|season:2026/27|shortNameA:IND|shortNameB:NYK|sport:Basketball|stage:Regular Season",
+   "sideSpecs": [
+    {
+     "name": "template:{shortNameA}"
+    },
+    {
+     "name": "template:{shortNameB}"
+    }
+   ],
+   "quoteToken": "USDC",
+   "venue": "out",
+   "deployerFeeScale": "1.0"
+  },
+  {
+   "outcome": 29083,
+   "name": "template:sportsContestDraw2",
+   "description": "",
+   "sideSpecs": [
+    {
+     "name": "Yes"
+    },
+    {
+     "name": "No"
+    }
+   ],
+   "quoteToken": "USDC",
+   "venue": "out",
+   "deployerFeeScale": "1.0"
+  },
+  {
+   "outcome": 34191,
+   "name": "template:binaryPrice",
+   "description": "perp:BTC|priceDescription:the Hyperliquid BTC perp trade|seconds:90|threshold:68927|time:20261113-0800",
+   "sideSpecs": [
+    {
+     "name": "template:Yes"
+    },
+    {
+     "name": "template:No"
+    }
+   ],
+   "quoteToken": "USDC",
+   "venue": "skew",
+   "deployerFeeScale": "1.0"
+  },
+  {
+   "outcome": 33687,
+   "name": "template:sportsContestWinner",
+   "description": "competition:CS2: BLAST Rivals|contestType:Match|countedPlay:the full series|officialSource:hltv.org|participantA:G2 Esports|participantB:Team Falcons|resolutionDeadline:20270213-1030|scheduledStart:20261113-1030|season:2026|shortNameA:G2|shortNameB:FAL|sport:Esports|stage:Quarterfinal 2",
+   "sideSpecs": [
+    {
+     "name": "template:{shortNameA}"
+    },
+    {
+     "name": "template:{shortNameB}"
+    }
+   ],
+   "quoteToken": "USDC",
+   "venue": "out",
+   "deployerFeeScale": "1.0"
+  },
+  {
+   "outcome": 23750,
+   "name": "template:binaryPrice",
+   "description": "perp:xyz:ANT|priceDescription:1-minute candle|seconds:300|threshold:100|time:20261130-2100",
+   "sideSpecs": [
+    {
+     "name": "template:Yes"
+    },
+    {
+     "name": "template:No"
+    }
+   ],
+   "quoteToken": "USDC",
+   "venue": "txyz"
+  },
+  {
+   "outcome": 29084,
+   "name": "template:sportsContestParticipant2",
+   "description": "participant:Germany",
+   "sideSpecs": [
+    {
+     "name": "Yes"
+    },
+    {
+     "name": "No"
+    }
+   ],
+   "quoteToken": "USDC",
+   "venue": "out",
+   "deployerFeeScale": "1.0"
+  },
+  {
+   "outcome": 31268,
+   "name": "template:sportsContestParticipant2",
+   "description": "participant:Bosnia",
+   "sideSpecs": [
+    {
+     "name": "Yes"
+    },
+    {
+     "name": "No"
+    }
+   ],
+   "quoteToken": "USDC",
+   "venue": "out",
+   "deployerFeeScale": "1.0"
+  },
+  {
+   "outcome": 29481,
+   "name": "template fallback",
+   "description": "other",
+   "sideSpecs": [
+    {
+     "name": "Yes"
+    },
+    {
+     "name": "No"
+    }
+   ],
+   "quoteToken": "USDC",
+   "venue": "out",
+   "deployerFeeScale": "1.0"
+  },
+  {
+   "outcome": 29092,
+   "name": "template:sportsContestDraw2",
+   "description": "",
+   "sideSpecs": [
+    {
+     "name": "Yes"
+    },
+    {
+     "name": "No"
+    }
+   ],
+   "quoteToken": "USDC",
+   "venue": "out",
+   "deployerFeeScale": "1.0"
+  },
+  {
+   "outcome": 33339,
+   "name": "template:binaryPrice",
+   "description": "perp:BTC|priceDescription:the Hyperliquid BTC perp trade|seconds:90|threshold:73000|time:20261113-0800",
+   "sideSpecs": [
+    {
+     "name": "template:Yes"
+    },
+    {
+     "name": "template:No"
+    }
+   ],
+   "quoteToken": "USDC",
+   "venue": "skew",
+   "deployerFeeScale": "1.0"
+  },
+  {
+   "outcome": 30188,
+   "name": "template:sportsContestWinner",
+   "description": "competition:NBA|contestType:Game|countedPlay:the full game including overtime|officialSource:National Basketball Association (NBA)|participantA:Boston Celtics|participantB:Dallas Mavericks|resolutionDeadline:20261122-2300|scheduledStart:20261115-2300|season:2026/27|shortNameA:BOS|shortNameB:DAL|sport:Basketball|stage:Regular Season",
+   "sideSpecs": [
+    {
+     "name": "template:{shortNameA}"
+    },
+    {
+     "name": "template:{shortNameB}"
+    }
+   ],
+   "quoteToken": "USDC",
+   "venue": "out",
+   "deployerFeeScale": "1.0"
+  },
+  {
+   "outcome": 34271,
+   "name": "Recurring",
+   "description": "class:priceBinary|underlying:SOL|expiry:20261114-0600|targetPrice:78.478|period:1d",
+   "sideSpecs": [
+    {
+     "name": "Yes"
+    },
+    {
+     "name": "No"
+    }
+   ],
+   "quoteToken": "USDC"
+  },
+  {
+   "outcome": 19822,
+   "name": "template:companyIpoFirstDayMarketCap",
+   "description": "company:Anthropic|listingDeadline:20270501-0359|marketCapThresholdB:1750",
+   "sideSpecs": [
+    {
+     "name": "template:Yes"
+    },
+    {
+     "name": "template:No"
+    }
+   ],
+   "quoteToken": "USDC",
+   "venue": "skew",
+   "deployerFeeScale": "1.0"
+  },
+  {
+   "outcome": 22105,
+   "name": "template:priceTouch",
+   "description": "perp:xyz:CL|priceDescription:xyz:CL-USDC perp mark|seconds:3|target:107.5|time:20261201-0000",
+   "sideSpecs": [
+    {
+     "name": "template:Yes"
+    },
+    {
+     "name": "template:No"
+    }
+   ],
+   "quoteToken": "USDC",
+   "venue": "out",
+   "deployerFeeScale": "1.0"
+  },
+  {
+   "outcome": 19990,
+   "name": "template:policyRateIncrease",
+   "description": "",
+   "sideSpecs": [
+    {
+     "name": "Yes"
+    },
+    {
+     "name": "No"
+    }
+   ],
+   "quoteToken": "USDC",
+   "venue": "out",
+   "deployerFeeScale": "1.0"
+  },
+  {
+   "outcome": 8566,
+   "name": "template:companyIpoFirstDayMarketCap",
+   "description": "company:Anthropic|listingDeadline:20270101-0000|marketCapThresholdB:2500",
+   "sideSpecs": [
+    {
+     "name": "template:Yes"
+    },
+    {
+     "name": "template:No"
+    }
+   ],
+   "quoteToken": "USDC",
+   "venue": "out",
+   "deployerFeeScale": "1.0"
+  },
+  {
+   "outcome": 33724,
+   "name": "template:sportsContestDraw2",
+   "description": "",
+   "sideSpecs": [
+    {
+     "name": "Yes"
+    },
+    {
+     "name": "No"
+    }
+   ],
+   "quoteToken": "USDC",
+   "venue": "out",
+   "deployerFeeScale": "1.0"
+  },
+  {
+   "outcome": 34278,
+   "name": "template:binaryPriceExternal",
+   "description": "feed:https://data.chain.link/streams/btc-usd-twap-60s-streams|instrument:BTC/USD|priceDescription:BTC/USD|seconds:60|shortName:BTC|threshold:68070.45|time:20261113-0615",
+   "sideSpecs": [
+    {
+     "name": "template:Yes"
+    },
+    {
+     "name": "template:No"
+    }
+   ],
+   "quoteToken": "USDC",
+   "venue": "fox",
+   "deployerFeeScale": "0.01"
+  },
+  {
+   "outcome": 29104,
+   "name": "template:sportsContestParticipant2",
+   "description": "participant:Iceland",
+   "sideSpecs": [
+    {
+     "name": "Yes"
+    },
+    {
+     "name": "No"
+    }
+   ],
+   "quoteToken": "USDC",
+   "venue": "out",
+   "deployerFeeScale": "1.0"
+  },
+  {
+   "outcome": 33715,
+   "name": "template:sportsContestWinner",
+   "description": "competition:NBA|contestType:Game|countedPlay:the full game including overtime|officialSource:National Basketball Association (NBA)|participantA:Milwaukee Bucks|participantB:Atlanta Hawks|resolutionDeadline:20261123-0100|scheduledStart:20261116-0100|season:2026/27|shortNameA:MIL|shortNameB:ATL|sport:Basketball|stage:Regular Season",
+   "sideSpecs": [
+    {
+     "name": "template:{shortNameA}"
+    },
+    {
+     "name": "template:{shortNameB}"
+    }
+   ],
+   "quoteToken": "USDC",
+   "venue": "out",
+   "deployerFeeScale": "1.0"
+  },
+  {
+   "outcome": 29095,
+   "name": "template fallback",
+   "description": "other",
+   "sideSpecs": [
+    {
+     "name": "Yes"
+    },
+    {
+     "name": "No"
+    }
+   ],
+   "quoteToken": "USDC",
+   "venue": "out",
+   "deployerFeeScale": "1.0"
+  },
+  {
+   "outcome": 27435,
+   "name": "template:binaryPrice",
+   "description": "perp:xyz:SP500|priceDescription:the Hyperliquid xyz:SP500 perp trade|seconds:90|threshold:7460|time:20261113-2100",
+   "sideSpecs": [
+    {
+     "name": "template:Yes"
+    },
+    {
+     "name": "template:No"
+    }
+   ],
+   "quoteToken": "USDC",
+   "venue": "skew",
+   "deployerFeeScale": "1.0"
+  },
+  {
+   "outcome": 34266,
+   "name": "template:binaryPrice",
+   "description": "perp:HYPE|priceDescription:HYPE-USDC perp mark|seconds:60|threshold:71.257|time:20261113-0615",
+   "sideSpecs": [
+    {
+     "name": "template:Yes"
+    },
+    {
+     "name": "template:No"
+    }
+   ],
+   "quoteToken": "USDC",
+   "venue": "out",
+   "deployerFeeScale": "1.0"
+  },
+  {
+   "outcome": 29478,
+   "name": "template:sportsContestParticipant2",
+   "description": "participant:Denmark",
+   "sideSpecs": [
+    {
+     "name": "Yes"
+    },
+    {
+     "name": "No"
+    }
+   ],
+   "quoteToken": "USDC",
+   "venue": "out",
+   "deployerFeeScale": "1.0"
+  },
+  {
+   "outcome": 29093,
+   "name": "template:sportsContestParticipant2",
+   "description": "participant:North Macedonia",
+   "sideSpecs": [
+    {
+     "name": "Yes"
+    },
+    {
+     "name": "No"
+    }
+   ],
+   "quoteToken": "USDC",
+   "venue": "out",
+   "deployerFeeScale": "1.0"
+  },
+  {
+   "outcome": 33918,
+   "name": "template:binaryPrice",
+   "description": "perp:xyz:SNDK|priceDescription:xyz:SNDK-USDC perp mark|seconds:60|threshold:936.79|time:20261113-2100",
+   "sideSpecs": [
+    {
+     "name": "template:Yes"
+    },
+    {
+     "name": "template:No"
+    }
+   ],
+   "quoteToken": "USDC",
+   "venue": "out",
+   "deployerFeeScale": "1.0"
+  },
+  {
+   "outcome": 31272,
+   "name": "template:priceTouch",
+   "description": "perp:xyz:CL|priceDescription:xyz:CL-USDC perp mark|seconds:3|target:80|time:20261201-0000",
+   "sideSpecs": [
+    {
+     "name": "template:Yes"
+    },
+    {
+     "name": "template:No"
+    }
+   ],
+   "quoteToken": "USDC",
+   "venue": "out",
+   "deployerFeeScale": "1.0"
+  },
+  {
+   "outcome": 30190,
+   "name": "template:priceTouch",
+   "description": "perp:HYPE|priceDescription:HYPE-USDC perp mark|seconds:3|target:80|time:20261201-0000",
+   "sideSpecs": [
+    {
+     "name": "template:Yes"
+    },
+    {
+     "name": "template:No"
+    }
+   ],
+   "quoteToken": "USDC",
+   "venue": "out",
+   "deployerFeeScale": "1.0"
+  },
+  {
+   "outcome": 30170,
+   "name": "template:sportsContestWinner",
+   "description": "competition:NBA|contestType:Game|countedPlay:the full game including overtime|officialSource:National Basketball Association (NBA)|participantA:Miami Heat|participantB:Detroit Pistons|resolutionDeadline:20261122-0100|scheduledStart:20261115-0100|season:2026/27|shortNameA:MIA|shortNameB:DET|sport:Basketball|stage:Regular Season",
+   "sideSpecs": [
+    {
+     "name": "template:{shortNameA}"
+    },
+    {
+     "name": "template:{shortNameB}"
+    }
+   ],
+   "quoteToken": "USDC",
+   "venue": "out",
+   "deployerFeeScale": "1.0"
+  },
+  {
+   "outcome": 30168,
+   "name": "template:sportsContestWinner",
+   "description": "competition:NBA|contestType:Game|countedPlay:the full game including overtime|officialSource:National Basketball Association (NBA)|participantA:Cleveland Cavaliers|participantB:Dallas Mavericks|resolutionDeadline:20261122-0030|scheduledStart:20261115-0030|season:2026/27|shortNameA:CLE|shortNameB:DAL|sport:Basketball|stage:Regular Season",
+   "sideSpecs": [
+    {
+     "name": "template:{shortNameA}"
+    },
+    {
+     "name": "template:{shortNameB}"
+    }
+   ],
+   "quoteToken": "USDC",
+   "venue": "out",
+   "deployerFeeScale": "1.0"
+  },
+  {
+   "outcome": 30126,
+   "name": "template:binaryPrice",
+   "description": "perp:BTC|priceDescription:the Pyth BTC/USD price|seconds:90|threshold:72000|time:20261116-0800",
+   "sideSpecs": [
+    {
+     "name": "template:Yes"
+    },
+    {
+     "name": "template:No"
+    }
+   ],
+   "quoteToken": "USDC",
+   "venue": "skew",
+   "deployerFeeScale": "1.0"
+  },
+  {
+   "outcome": 30127,
+   "name": "template:binaryPrice",
+   "description": "perp:BTC|priceDescription:the Pyth BTC/USD price|seconds:90|threshold:71000|time:20261116-0800",
+   "sideSpecs": [
+    {
+     "name": "template:Yes"
+    },
+    {
+     "name": "template:No"
+    }
+   ],
+   "quoteToken": "USDC",
+   "venue": "skew",
+   "deployerFeeScale": "1.0"
+  },
+  {
+   "outcome": 30128,
+   "name": "template:binaryPrice",
+   "description": "perp:BTC|priceDescription:the Pyth BTC/USD price|seconds:90|threshold:77000|time:20261116-0800",
+   "sideSpecs": [
+    {
+     "name": "template:Yes"
+    },
+    {
+     "name": "template:No"
+    }
+   ],
+   "quoteToken": "USDC",
+   "venue": "skew",
+   "deployerFeeScale": "1.0"
+  },
+  {
+   "outcome": 33722,
+   "name": "template fallback",
+   "description": "other",
+   "sideSpecs": [
+    {
+     "name": "Yes"
+    },
+    {
+     "name": "No"
+    }
+   ],
+   "quoteToken": "USDC",
+   "venue": "out",
+   "deployerFeeScale": "1.0"
+  },
+  {
+   "outcome": 31258,
+   "name": "template fallback",
+   "description": "other",
+   "sideSpecs": [
+    {
+     "name": "Yes"
+    },
+    {
+     "name": "No"
+    }
+   ],
+   "quoteToken": "USDC",
+   "venue": "out",
+   "deployerFeeScale": "1.0"
+  },
+  {
+   "outcome": 34281,
+   "name": "template:binaryPrice",
+   "description": "perp:ETH|priceDescription:the Hyperliquid ETH perp trade, 1-minute candle|seconds:180|threshold:1916|time:20261113-0630",
+   "sideSpecs": [
+    {
+     "name": "template:Yes"
+    },
+    {
+     "name": "template:No"
+    }
+   ],
+   "quoteToken": "USDC",
+   "venue": "fox"
+  },
+  {
+   "outcome": 34282,
+   "name": "template:binaryPrice",
+   "description": "perp:BTC|priceDescription:the Hyperliquid BTC perp trade, 1-minute candle|seconds:180|threshold:68250|time:20261113-0630",
+   "sideSpecs": [
+    {
+     "name": "template:Yes"
+    },
+    {
+     "name": "template:No"
+    }
+   ],
+   "quoteToken": "USDC",
+   "venue": "fox"
+  },
+  {
+   "outcome": 34283,
+   "name": "template:binaryPrice",
+   "description": "perp:BTC|priceDescription:the Hyperliquid BTC perp trade, 1-minute candle|seconds:60|threshold:68250|time:20261113-0620",
+   "sideSpecs": [
+    {
+     "name": "template:Yes"
+    },
+    {
+     "name": "template:No"
+    }
+   ],
+   "quoteToken": "USDC",
+   "venue": "fox"
+  }
+ ],
+ "questions": [
+  {
+   "question": 620,
+   "name": "template:sportsContestResult",
+   "description": "competition:UEFA Nations League|contestType:Match|countedPlay:regulation time, 90 minutes plus stoppage time|officialSource:Union of European Football Associations|participantA:Bulgaria|participantB:Iceland|resolutionDeadline:20261120-1945|scheduledStart:20261113-1945|season:2026/27|sport:Soccer|stage:C, Matchday 5",
+   "fallbackOutcome": 29101,
+   "namedOutcomes": [
+    29102,
+    29103,
+    29104
+   ],
+   "settledNamedOutcomes": []
+  },
+  {
+   "question": 619,
+   "name": "template:sportsContestResult",
+   "description": "competition:UEFA Nations League|contestType:Match|countedPlay:regulation time, 90 minutes plus stoppage time|officialSource:Union of European Football Associations|participantA:Slovenia|participantB:Switzerland|resolutionDeadline:20261120-1945|scheduledStart:20261113-1945|season:2026/27|sport:Soccer|stage:B, Matchday 5",
+   "fallbackOutcome": 29095,
+   "namedOutcomes": [
+    29096,
+    29097,
+    29098
+   ],
+   "settledNamedOutcomes": []
+  },
+  {
+   "question": 198,
+   "name": "template:sportsTournamentWinner",
+   "description": "competition:English Premier League|officialSource:English Premier League|resolutionDeadline:20270605-1200|season:2026/2027|sport:football/soccer",
+   "fallbackOutcome": 1472,
+   "namedOutcomes": [
+    1473,
+    1474,
+    1475,
+    1476,
+    1477,
+    1478
+   ],
+   "settledNamedOutcomes": []
+  },
+  {
+   "question": 199,
+   "name": "template:sportsTournamentWinner",
+   "description": "competition:UEFA Champions League|officialSource:UEFA|resolutionDeadline:20270612-1200|season:2026/2027|sport:football/soccer",
+   "fallbackOutcome": 1479,
+   "namedOutcomes": [
+    1480,
+    1481,
+    1482,
+    1483,
+    1484,
+    1485
+   ],
+   "settledNamedOutcomes": []
+  },
+  {
+   "question": 200,
+   "name": "template:sportsTournamentWinner",
+   "description": "competition:USA National Football League (NFL)|officialSource:USA National Football League (NFL)|resolutionDeadline:20270221-1200|season:2027|sport:football",
+   "fallbackOutcome": 1486,
+   "namedOutcomes": [
+    1487,
+    1488,
+    1489,
+    1490,
+    1491,
+    1492
+   ],
+   "settledNamedOutcomes": []
+  },
+  {
+   "question": 625,
+   "name": "template:sportsContestResult",
+   "description": "competition:UEFA Nations League|contestType:Match|countedPlay:regulation time, 90 minutes plus stoppage time|officialSource:Union of European Football Associations|participantA:Austria|participantB:Ireland|resolutionDeadline:20261121-1945|scheduledStart:20261114-1945|season:2026/27|sport:Soccer|stage:B, Matchday 5",
+   "fallbackOutcome": 29485,
+   "namedOutcomes": [
+    29486,
+    29487,
+    29488
+   ],
+   "settledNamedOutcomes": []
+  },
+  {
+   "question": 617,
+   "name": "template:sportsContestResult",
+   "description": "competition:UEFA Nations League|contestType:Match|countedPlay:regulation time, 90 minutes plus stoppage time|officialSource:Union of European Football Associations|participantA:Netherlands|participantB:Greece|resolutionDeadline:20261120-1945|scheduledStart:20261113-1945|season:2026/27|sport:Soccer|stage:A, Matchday 5",
+   "fallbackOutcome": 29086,
+   "namedOutcomes": [
+    29087,
+    29088,
+    29089
+   ],
+   "settledNamedOutcomes": []
+  },
+  {
+   "question": 626,
+   "name": "template:sportsContestResult",
+   "description": "competition:UEFA Nations League|contestType:Match|countedPlay:regulation time, 90 minutes plus stoppage time|officialSource:Union of European Football Associations|participantA:Romania|participantB:Poland|resolutionDeadline:20261121-1945|scheduledStart:20261114-1945|season:2026/27|sport:Soccer|stage:B, Matchday 5",
+   "fallbackOutcome": 29490,
+   "namedOutcomes": [
+    29491,
+    29492,
+    29493
+   ],
+   "settledNamedOutcomes": []
+  },
+  {
+   "question": 623,
+   "name": "template:sportsContestResult",
+   "description": "competition:UEFA Nations League|contestType:Match|countedPlay:regulation time, 90 minutes plus stoppage time|officialSource:Union of European Football Associations|participantA:Portugal|participantB:Denmark|resolutionDeadline:20261121-1945|scheduledStart:20261114-1945|season:2026/27|sport:Soccer|stage:A, Matchday 5",
+   "fallbackOutcome": 29475,
+   "namedOutcomes": [
+    29476,
+    29477,
+    29478
+   ],
+   "settledNamedOutcomes": []
+  },
+  {
+   "question": 545,
+   "name": "template:policyRateDecision",
+   "description": "decisionDeadline:20270127-1900|decisionLabel:December 2026|institution:Federal Open Market Committee|officialSource:Federal Open Market Committee|policyMeasure:the upper bound of the target range for the federal funds rate|scheduledDecision:20261209-1900",
+   "fallbackOutcome": 19987,
+   "namedOutcomes": [
+    19988,
+    19989,
+    19990
+   ],
+   "settledNamedOutcomes": []
+  },
+  {
+   "question": 636,
+   "name": "Recurring",
+   "description": "class:priceBucket|underlying:BTC|expiry:20261114-0600|priceThresholds:66727,69450|period:1d",
+   "fallbackOutcome": 34273,
+   "namedOutcomes": [
+    34274,
+    34275,
+    34276
+   ],
+   "settledNamedOutcomes": []
+  },
+  {
+   "question": 622,
+   "name": "template:sportsContestResult",
+   "description": "competition:UEFA Nations League|contestType:Match|countedPlay:regulation time, 90 minutes plus stoppage time|officialSource:Union of European Football Associations|participantA:Slovakia|participantB:Faroe Islands|resolutionDeadline:20261120-1945|scheduledStart:20261113-1945|season:2026/27|sport:Soccer|stage:C, Matchday 5",
+   "fallbackOutcome": 29469,
+   "namedOutcomes": [
+    29470,
+    29471,
+    29472
+   ],
+   "settledNamedOutcomes": []
+  },
+  {
+   "question": 633,
+   "name": "template:sportsContestResult",
+   "description": "competition:UEFA Nations League|contestType:Match|countedPlay:regulation time, 90 minutes plus stoppage time|officialSource:Union of European Football Associations|participantA:Spain|participantB:England|resolutionDeadline:20261122-1945|scheduledStart:20261115-1945|season:2026/27|sport:Soccer|stage:A, Matchday 6",
+   "fallbackOutcome": 32339,
+   "namedOutcomes": [
+    32340,
+    32341,
+    32342
+   ],
+   "settledNamedOutcomes": []
+  },
+  {
+   "question": 621,
+   "name": "template:sportsContestResult",
+   "description": "competition:UEFA Nations League|contestType:Match|countedPlay:regulation time, 90 minutes plus stoppage time|officialSource:Union of European Football Associations|participantA:Moldova|participantB:Kazakhstan|resolutionDeadline:20261120-1700|scheduledStart:20261113-1700|season:2026/27|sport:Soccer|stage:C, Matchday 5",
+   "fallbackOutcome": 29464,
+   "namedOutcomes": [
+    29465,
+    29466,
+    29467
+   ],
+   "settledNamedOutcomes": []
+  },
+  {
+   "question": 616,
+   "name": "template:sportsContestResult",
+   "description": "competition:UEFA Nations League|contestType:Match|countedPlay:regulation time, 90 minutes plus stoppage time|officialSource:Union of European Football Associations|participantA:Serbia|participantB:Germany|resolutionDeadline:20261120-1945|scheduledStart:20261113-1945|season:2026/27|sport:Soccer|stage:A, Matchday 5",
+   "fallbackOutcome": 29081,
+   "namedOutcomes": [
+    29082,
+    29083,
+    29084
+   ],
+   "settledNamedOutcomes": []
+  },
+  {
+   "question": 624,
+   "name": "template:sportsContestResult",
+   "description": "competition:UEFA Nations League|contestType:Match|countedPlay:regulation time, 90 minutes plus stoppage time|officialSource:Union of European Football Associations|participantA:Norway|participantB:Wales|resolutionDeadline:20261121-1700|scheduledStart:20261114-1700|season:2026/27|sport:Soccer|stage:A, Matchday 5",
+   "fallbackOutcome": 29481,
+   "namedOutcomes": [
+    29482,
+    29483,
+    29484
+   ],
+   "settledNamedOutcomes": []
+  },
+  {
+   "question": 430,
+   "name": "template:sportsTournamentWinner",
+   "description": "competition:NBA |officialSource:National Basketball Association|resolutionDeadline:20270630-2359|season:2026/2027|sport:Basketball",
+   "fallbackOutcome": 11491,
+   "namedOutcomes": [
+    11492,
+    11493,
+    11494,
+    11495,
+    11496,
+    11497,
+    11498,
+    11499
+   ],
+   "settledNamedOutcomes": []
+  },
+  {
+   "question": 618,
+   "name": "template:sportsContestResult",
+   "description": "competition:UEFA Nations League|contestType:Match|countedPlay:regulation time, 90 minutes plus stoppage time|officialSource:Union of European Football Associations|participantA:Scotland|participantB:North Macedonia|resolutionDeadline:20261120-1945|scheduledStart:20261113-1945|season:2026/27|sport:Soccer|stage:B, Matchday 5",
+   "fallbackOutcome": 29090,
+   "namedOutcomes": [
+    29091,
+    29092,
+    29093
+   ],
+   "settledNamedOutcomes": []
+  },
+  {
+   "question": 635,
+   "name": "template:sportsContestResult",
+   "description": "competition:UEFA Nations League|contestType:Match|countedPlay:regulation time, 90 minutes plus stoppage time|officialSource:Union of European Football Associations|participantA:Belgium|participantB:Italy|resolutionDeadline:20261122-1945|scheduledStart:20261115-1945|season:2026/27|sport:Soccer|stage:A, Matchday 6",
+   "fallbackOutcome": 33722,
+   "namedOutcomes": [
+    33723,
+    33724,
+    33725
+   ],
+   "settledNamedOutcomes": []
+  },
+  {
+   "question": 630,
+   "name": "template:sportsContestResult",
+   "description": "competition:UEFA Nations League|contestType:Match|countedPlay:regulation time, 90 minutes plus stoppage time|officialSource:Union of European Football Associations|participantA:Sweden|participantB:Bosnia|resolutionDeadline:20261121-1945|scheduledStart:20261114-1945|season:2026/27|sport:Soccer|stage:B, Matchday 5",
+   "fallbackOutcome": 31265,
+   "namedOutcomes": [
+    31266,
+    31267,
+    31268
+   ],
+   "settledNamedOutcomes": []
+  },
+  {
+   "question": 632,
+   "name": "template:sportsContestResult",
+   "description": "competition:UEFA Nations League|contestType:Match|countedPlay:regulation time, 90 minutes plus stoppage time|officialSource:Union of European Football Associations|participantA:France|participantB:Turkiye|resolutionDeadline:20261122-1945|scheduledStart:20261115-1945|season:2026/27|sport:Soccer|stage:A, Matchday 6",
+   "fallbackOutcome": 32335,
+   "namedOutcomes": [
+    32336,
+    32337,
+    32338
+   ],
+   "settledNamedOutcomes": []
+  },
+  {
+   "question": 629,
+   "name": "template:sportsContestResult",
+   "description": "competition:UEFA Nations League|contestType:Match|countedPlay:regulation time, 90 minutes plus stoppage time|officialSource:Union of European Football Associations|participantA:Georgia|participantB:Hungary|resolutionDeadline:20261121-1700|scheduledStart:20261114-1700|season:2026/27|sport:Soccer|stage:B, Matchday 5",
+   "fallbackOutcome": 31258,
+   "namedOutcomes": [
+    31259,
+    31260,
+    31261
+   ],
+   "settledNamedOutcomes": []
+  }
+ ],
+ "deployers": [
+  {
+   "deployer": "0x08e9c89f46dccee91bdb85c6532eb93a4c335efe",
+   "venue": "skew",
+   "subDeployers": [
+    [
+     "registerAndAssociateNamedOutcomeFromTemplate",
+     [
+      "0x1c867861e0cffb0eba07d9d94f716189c130dac6"
+     ]
+    ],
+    [
+     "registerQuestionFromTemplate",
+     [
+      "0x1c867861e0cffb0eba07d9d94f716189c130dac6"
+     ]
+    ],
+    [
+     "registerStandaloneOutcomeFromTemplate",
+     [
+      "0x1c867861e0cffb0eba07d9d94f716189c130dac6"
+     ]
+    ],
+    [
+     "settleOutcome",
+     [
+      "0x1c867861e0cffb0eba07d9d94f716189c130dac6"
+     ]
+    ],
+    [
+     "settleQuestion",
+     [
+      "0x1c867861e0cffb0eba07d9d94f716189c130dac6"
+     ]
+    ]
+   ]
+  },
+  {
+   "deployer": "0x0c46eb73fae2816f219fcf11f50d6d3c59b5819e",
+   "venue": "out",
+   "subDeployers": [
+    [
+     "registerAndAssociateNamedOutcomeFromTemplate",
+     [
+      "0x6947a610ef50f8b5d4b59abcd94dd75aaaa645b9",
+      "0xe5051ac5db90efacb1daffd43135dd477e5dbdab",
+      "0xf1923927d7d2847191fb7ef8b1a16028aa5ae754"
+     ]
+    ],
+    [
+     "registerQuestionFromTemplate",
+     [
+      "0x6947a610ef50f8b5d4b59abcd94dd75aaaa645b9",
+      "0xe5051ac5db90efacb1daffd43135dd477e5dbdab",
+      "0xf1923927d7d2847191fb7ef8b1a16028aa5ae754"
+     ]
+    ],
+    [
+     "registerStandaloneOutcomeFromTemplate",
+     [
+      "0x6947a610ef50f8b5d4b59abcd94dd75aaaa645b9",
+      "0xe5051ac5db90efacb1daffd43135dd477e5dbdab",
+      "0xf1923927d7d2847191fb7ef8b1a16028aa5ae754"
+     ]
+    ],
+    [
+     "settleOutcome",
+     [
+      "0x6947a610ef50f8b5d4b59abcd94dd75aaaa645b9",
+      "0xe5051ac5db90efacb1daffd43135dd477e5dbdab",
+      "0xf1923927d7d2847191fb7ef8b1a16028aa5ae754"
+     ]
+    ],
+    [
+     "settleQuestion",
+     [
+      "0x6947a610ef50f8b5d4b59abcd94dd75aaaa645b9",
+      "0xe5051ac5db90efacb1daffd43135dd477e5dbdab",
+      "0xf1923927d7d2847191fb7ef8b1a16028aa5ae754"
+     ]
+    ]
+   ]
+  },
+  {
+   "deployer": "0x10f32d13169dace9fa37ad7dcdc9071c290f3c11",
+   "venue": "fox",
+   "subDeployers": [
+    [
+     "registerAndAssociateNamedOutcomeFromTemplate",
+     [
+      "0x1dad88b30acbdd6f7515e0f5f26e785c5b66b16e"
+     ]
+    ],
+    [
+     "registerQuestionFromTemplate",
+     [
+      "0x1dad88b30acbdd6f7515e0f5f26e785c5b66b16e"
+     ]
+    ],
+    [
+     "registerStandaloneOutcomeFromTemplate",
+     [
+      "0x1dad88b30acbdd6f7515e0f5f26e785c5b66b16e"
+     ]
+    ],
+    [
+     "settleOutcome",
+     [
+      "0x1dad88b30acbdd6f7515e0f5f26e785c5b66b16e"
+     ]
+    ],
+    [
+     "settleQuestion",
+     [
+      "0x1dad88b30acbdd6f7515e0f5f26e785c5b66b16e"
+     ]
+    ]
+   ]
+  },
+  {
+   "deployer": "0x7aca09667816a4817b8bc697fb239ad42ff9f553",
+   "venue": "txyz",
+   "subDeployers": [
+    [
+     "registerAndAssociateNamedOutcomeFromTemplate",
+     [
+      "0x786864b48a102a047b9796c2541256e5f08bbe70",
+      "0x8ef95fa212d22448c9c7eafa277b4c8bbf3f9d57"
+     ]
+    ],
+    [
+     "registerQuestionFromTemplate",
+     [
+      "0x786864b48a102a047b9796c2541256e5f08bbe70",
+      "0x8ef95fa212d22448c9c7eafa277b4c8bbf3f9d57"
+     ]
+    ],
+    [
+     "registerStandaloneOutcomeFromTemplate",
+     [
+      "0x786864b48a102a047b9796c2541256e5f08bbe70",
+      "0x8ef95fa212d22448c9c7eafa277b4c8bbf3f9d57"
+     ]
+    ],
+    [
+     "settleOutcome",
+     [
+      "0x786864b48a102a047b9796c2541256e5f08bbe70",
+      "0x8ef95fa212d22448c9c7eafa277b4c8bbf3f9d57"
+     ]
+    ],
+    [
+     "settleQuestion",
+     [
+      "0x786864b48a102a047b9796c2541256e5f08bbe70",
+      "0x8ef95fa212d22448c9c7eafa277b4c8bbf3f9d57"
+     ]
+    ]
+   ]
+  }
+ ],
+ "feeScale": "1.0"
+}
