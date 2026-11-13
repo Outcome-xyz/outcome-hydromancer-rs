@@ -10,6 +10,8 @@ use serde_json::{json, Value};
 use crate::error::{Error, Result};
 use crate::net::Network;
 use crate::outcome_meta::{identity_meta, render_outcome_meta, render_settled_outcome};
+use crate::retry::HttpFailure;
+pub use crate::retry::RateLimitRetry;
 use crate::types::{
     candle_snapshot_payload, first_named_member, outcome_venues_overview_payload,
     outcomes_by_id_payload, outcomes_list_payload, parse_candles, parse_hydromancer_outcomes,
@@ -30,6 +32,7 @@ pub struct Client {
     http: reqwest::Client,
     info_url: String,
     key: String,
+    retry: RateLimitRetry,
 }
 
 impl Client {
@@ -45,7 +48,13 @@ impl Client {
                 .build()?,
             info_url: format!("{api_base}/info"),
             key,
+            retry: RateLimitRetry::default(),
         })
+    }
+
+    pub fn with_retry(mut self, retry: RateLimitRetry) -> Self {
+        self.retry = retry;
+        self
     }
 
     pub async fn info(&self, payload: Value) -> Result<Value> {
@@ -54,18 +63,39 @@ impl Client {
             .and_then(Value::as_str)
             .unwrap_or("unknown")
             .to_string();
-        self.send_info(payload).await.inspect_err(|error| {
-            outcome_observability::upstream_error(Upstream::Hydromancer, &operation, error)
-        })
+        self.send_info(&operation, payload)
+            .await
+            .inspect_err(|error| {
+                outcome_observability::upstream_error(Upstream::Hydromancer, &operation, error)
+            })
     }
 
-    async fn send_info(&self, payload: Value) -> Result<Value> {
+    async fn send_info(&self, operation: &str, payload: Value) -> Result<Value> {
+        let started = std::time::Instant::now();
+        let mut retries = 0;
+        loop {
+            let failure = match self.post_info(&payload).await? {
+                Ok(value) => return Ok(value),
+                Err(failure) => failure,
+            };
+            let delay = self.retry.delay(&failure, retries, started.elapsed());
+            failure.log(operation, retries + 1, delay);
+            let Some(delay) = delay else {
+                return Err(failure.into_error());
+            };
+            tokio::time::sleep(delay).await;
+            retries += 1;
+        }
+    }
+
+    /// One attempt: the decoded body, or the non-2xx response to judge.
+    async fn post_info(&self, payload: &Value) -> Result<std::result::Result<Value, HttpFailure>> {
         let started = std::time::Instant::now();
         let response = match self
             .http
             .post(&self.info_url)
             .bearer_auth(&self.key)
-            .json(&payload)
+            .json(payload)
             .send()
             .await
         {
@@ -86,18 +116,21 @@ impl Client {
             }
         };
         let status = response.status();
+        let headers = response.headers().clone();
         let body = response.text().await?;
         if !status.is_success() {
+            let result = if status == reqwest::StatusCode::TOO_MANY_REQUESTS {
+                "rate_limited"
+            } else {
+                "error"
+            };
             outcome_observability::external(
                 "hydromancer",
                 "info",
-                "error",
+                result,
                 started.elapsed().as_secs_f64(),
             );
-            return Err(Error::fail(format!(
-                "Hydromancer info HTTP {status}: {}",
-                body.chars().take(300).collect::<String>()
-            )));
+            return Ok(Err(HttpFailure::new(status, &headers, body)));
         }
         outcome_observability::external(
             "hydromancer",
@@ -105,7 +138,7 @@ impl Client {
             "success",
             started.elapsed().as_secs_f64(),
         );
-        Ok(serde_json::from_str(&body)?)
+        Ok(Ok(serde_json::from_str(&body)?))
     }
 
     /// Trading totals for the most recent registered outcomes, all venues.
@@ -1027,7 +1060,7 @@ mod tests {
 
     #[tokio::test]
     async fn failed_price_history_logs_the_upstream_cause() {
-        let base = serve_once("429 Too Many Requests", "rate limit exceeded").await;
+        let base = serve_once("503 Service Unavailable", "upstream unavailable").await;
         let client = Client::with_base(base, "key".into()).unwrap();
         let captured = Captured::default();
         let writer = captured.clone();
@@ -1053,8 +1086,134 @@ mod tests {
         assert_eq!(line["fields"]["upstream"], "hydromancer");
         assert_eq!(line["fields"]["operation"], "perpPriceHistoryByTime");
         let error = line["fields"]["error"].as_str().unwrap();
+        assert!(error.contains("503"), "{error}");
+        assert!(error.contains("upstream unavailable"), "{error}");
+    }
+
+    const NO_JITTER: RateLimitRetry = RateLimitRetry {
+        max_retries: 3,
+        budget: Duration::from_secs(90),
+        max_jitter: Duration::ZERO,
+    };
+
+    const LIMITED: &str = "429 Too Many Requests\r\nretry-after: 0\r\nx-ratelimit-remaining: 0\r\n\r\n{\"code\":\"rate_limited\",\"correlationId\":\"AB12\"}";
+    const OK: &str = "200 OK\r\ncontent-type: application/json\r\n\r\n{\"ok\":true}";
+
+    /// Answers the n-th request with `script[n]` ("status\r\nheaders\r\n\r\nbody");
+    /// counts requests.
+    async fn serve_script(
+        script: &'static [&'static str],
+    ) -> (String, std::sync::Arc<std::sync::atomic::AtomicUsize>) {
+        use std::sync::atomic::Ordering;
+        use tokio::io::{AsyncReadExt, AsyncWriteExt};
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let base = format!("http://{}", listener.local_addr().unwrap());
+        let count = std::sync::Arc::new(std::sync::atomic::AtomicUsize::new(0));
+        let served = count.clone();
+        tokio::spawn(async move {
+            loop {
+                let (mut socket, _) = listener.accept().await.unwrap();
+                let n = served.fetch_add(1, Ordering::SeqCst);
+                let mut buf = [0u8; 8192];
+                let _ = socket.read(&mut buf).await;
+                let (head, body) = script[n.min(script.len() - 1)]
+                    .split_once("\r\n\r\n")
+                    .unwrap();
+                let response = format!(
+                    "HTTP/1.1 {head}\r\ncontent-length: {}\r\nconnection: close\r\n\r\n{body}",
+                    body.len()
+                );
+                socket.write_all(response.as_bytes()).await.unwrap();
+            }
+        });
+        (base, count)
+    }
+
+    fn requests(count: &std::sync::atomic::AtomicUsize) -> usize {
+        count.load(std::sync::atomic::Ordering::SeqCst)
+    }
+
+    #[tokio::test]
+    async fn a_rate_limited_call_is_retried_and_succeeds() {
+        let (base, count) = serve_script(&[LIMITED, OK]).await;
+        let client = Client::with_base(base, "key".into())
+            .unwrap()
+            .with_retry(NO_JITTER);
+        let value = client.info(json!({"type": "apiUsage"})).await.unwrap();
+        assert_eq!(value, json!({"ok": true}));
+        assert_eq!(requests(&count), 2);
+    }
+
+    #[tokio::test]
+    async fn rate_limit_retries_stop_at_the_maximum() {
+        let (base, count) = serve_script(&[LIMITED]).await;
+        let client = Client::with_base(base, "key".into())
+            .unwrap()
+            .with_retry(NO_JITTER);
+        let error = client
+            .info(json!({"type": "apiUsage"}))
+            .await
+            .unwrap_err()
+            .to_string();
+        assert_eq!(requests(&count), 4);
         assert!(error.contains("429"), "{error}");
-        assert!(error.contains("rate limit exceeded"), "{error}");
+        assert!(error.contains("correlation AB12"), "{error}");
+    }
+
+    #[tokio::test]
+    async fn a_wait_beyond_the_budget_fails_at_once() {
+        const LONG: &str = "429 Too Many Requests\r\nretry-after: 120\r\n\r\n{}";
+        let (base, count) = serve_script(&[LONG, OK]).await;
+        let client = Client::with_base(base, "key".into())
+            .unwrap()
+            .with_retry(NO_JITTER);
+        let result = tokio::time::timeout(
+            Duration::from_secs(5),
+            client.info(json!({"type": "apiUsage"})),
+        )
+        .await
+        .expect("no 120s wait");
+        assert!(result.is_err());
+        assert_eq!(requests(&count), 1);
+    }
+
+    #[tokio::test]
+    async fn a_server_error_is_not_retried_and_logs_an_error() {
+        const DOWN: &str = "503 Service Unavailable\r\nx-ratelimit-limit: 20000\r\nx-ratelimit-remaining: 19990\r\nx-ratelimit-cost: 10\r\n\r\n{\"error\":\"down\",\"correlationId\":\"CD34\"}";
+        let (base, count) = serve_script(&[DOWN, OK]).await;
+        let client = Client::with_base(base, "key".into())
+            .unwrap()
+            .with_retry(NO_JITTER);
+        let captured = Captured::default();
+        let writer = captured.clone();
+        let subscriber = tracing_subscriber::fmt()
+            .json()
+            .with_writer(move || writer.clone())
+            .finish();
+        let _guard = tracing::subscriber::set_default(subscriber);
+
+        assert!(client
+            .info(json!({"type": "perpPriceHistoryByTime"}))
+            .await
+            .is_err());
+        assert_eq!(requests(&count), 1);
+
+        let out = String::from_utf8(captured.0.lock().unwrap().clone()).unwrap();
+        let line: Value = out
+            .lines()
+            .map(|line| serde_json::from_str::<Value>(line).unwrap())
+            .find(|line| line["fields"]["message"] == "hydromancer.http_error")
+            .expect("hydromancer.http_error logged");
+        assert_eq!(line["level"], "ERROR");
+        let fields = &line["fields"];
+        assert_eq!(fields["operation"], "perpPriceHistoryByTime");
+        assert_eq!(fields["status"], 503);
+        assert_eq!(fields["attempt"], 1);
+        assert_eq!(fields["correlation_id"], "CD34");
+        assert_eq!(fields["ratelimit_limit"], "20000");
+        assert_eq!(fields["ratelimit_remaining"], "19990");
+        assert_eq!(fields["ratelimit_cost"], "10");
+        assert!(fields.get("retry_in_ms").is_none(), "{fields}");
     }
 
     type Seen = std::sync::Arc<std::sync::Mutex<Vec<Value>>>;

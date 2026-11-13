@@ -8,7 +8,7 @@ publish = false
 
 [features]
 default = []
-client = ["dep:reqwest", "dep:thiserror"]
+client = ["dep:reqwest", "dep:thiserror", "dep:tokio", "dep:tracing"]
 blocking = ["dep:reqwest", "reqwest/blocking", "dep:anyhow"]
 ws = ["dep:tokio-tungstenite", "dep:tokio", "dep:futures-util", "dep:thiserror", "dep:rustls", "dep:webpki-roots"]
 
@@ -19,6 +19,7 @@ outcome-observability = { path = "../outcome-observability" }
 anyhow = { version = "1", optional = true }
 reqwest = { version = "0.12", default-features = false, features = ["json", "rustls-tls"], optional = true }
 thiserror = { version = "2", optional = true }
+tracing = { version = "0.1", optional = true }
 tokio = { version = "1", features = ["net", "time", "sync", "macros", "rt"], optional = true }
 tokio-tungstenite = { version = "0.30", default-features = false, features = ["connect", "rustls-tls-webpki-roots"], optional = true }
 # The process also links aws-lc-rs (AWS SDK) and ring (reqwest); rustls refuses

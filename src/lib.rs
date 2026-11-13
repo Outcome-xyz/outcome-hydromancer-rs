@@ -14,6 +14,8 @@ pub mod blocking;
 pub mod client;
 #[cfg(feature = "client")]
 pub mod error;
+#[cfg(feature = "client")]
+mod retry;
 #[cfg(feature = "ws")]
 pub mod ws;
 
