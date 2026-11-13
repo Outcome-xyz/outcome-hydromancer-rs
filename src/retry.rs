@@ -36,6 +36,15 @@ impl Default for RateLimitRetry {
 }
 
 impl RateLimitRetry {
+    /// No retries: for callers with their own fallback.
+    pub const fn none() -> Self {
+        Self {
+            max_retries: 0,
+            budget: Duration::ZERO,
+            max_jitter: Duration::ZERO,
+        }
+    }
+
     /// How long to wait before retry number `retries + 1`, or `None` when
     /// the failure is not retryable or the wait does not fit the budget.
     pub(crate) fn delay(
@@ -218,6 +227,15 @@ mod tests {
                 "{status}"
             );
         }
+    }
+
+    #[test]
+    fn none_never_retries() {
+        let limited = failure(429, &[("retry-after", "0")], "");
+        assert_eq!(
+            RateLimitRetry::none().delay(&limited, 0, Duration::ZERO),
+            None
+        );
     }
 
     #[test]
