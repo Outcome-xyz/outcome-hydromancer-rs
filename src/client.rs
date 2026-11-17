@@ -273,6 +273,24 @@ impl Client {
             .await
     }
 
+    /// First named member of each settled question in `questions` (at most
+    /// 100 ids), keyed by question; a question Hydromancer has no settled
+    /// row for is absent.
+    pub async fn settled_question_members(
+        &self,
+        questions: &[u64],
+    ) -> Result<Vec<(u64, HydromancerOutcome)>> {
+        require_outcome_ids(questions)?;
+        let value = self
+            .info(questions_by_id_payload("settledOutcomesById", questions))
+            .await?;
+        require_outcomes_list(&value, "settledOutcomesById")?;
+        Ok(questions
+            .iter()
+            .filter_map(|&question| first_named_member(&value, question).map(|row| (question, row)))
+            .collect())
+    }
+
     /// First named member of a settled question (carries `settledAt`).
     pub async fn settled_question_member(
         &self,
