@@ -120,7 +120,10 @@ impl Tracker {
             ServerMessage::Error(e) => Ok(vec![Event::ServerError(e)]),
             ServerMessage::Replay(r) => self.observe_replay(r),
             ServerMessage::PerpPrices(f) => Ok(self.observe_frame(f)),
-            ServerMessage::Ping | ServerMessage::Pong | ServerMessage::Unknown => Ok(Vec::new()),
+            ServerMessage::Ping
+            | ServerMessage::Pong
+            | ServerMessage::Hip4MarketEvents(_)
+            | ServerMessage::Unknown => Ok(Vec::new()),
         }
     }
 

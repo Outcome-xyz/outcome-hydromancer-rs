@@ -25,6 +25,10 @@ pub const REGISTERED_OUTCOMES_LIMIT: usize = 100;
 /// Bounds a cursor walk of `registeredOutcomes` (100 rows a page).
 const MAX_REGISTERED_OUTCOME_PAGES: usize = 50;
 
+/// Combined ids per `settledOutcomesById` call. The docs give both 100 and 50
+/// (mainnet accepts 100); 50 is the lower one.
+pub const SETTLED_BY_ID_BATCH: usize = 50;
+
 const HISTORY_MAX_DEPTH: usize = 24;
 const HISTORY_REQUEST_BUDGET: usize = 64;
 
@@ -183,8 +187,30 @@ impl Client {
         self.outcomes_list("settledOutcomes", venue, limit).await
     }
 
+    /// Every `registeredOutcomes` page for one venue, raw rows unioned.
+    pub async fn registered_outcomes_walk(&self, venue: &str) -> Result<RegisteredWalk> {
+        let mut walk = RegisteredWalkState::new(venue);
+        while let Some(payload) = walk.next_payload()? {
+            walk.accept(self.info(payload).await?)?;
+        }
+        Ok(walk.finish())
+    }
+
     pub async fn settled_outcomes_by_id(&self, ids: &[u64]) -> Result<Vec<HydromancerOutcome>> {
         self.outcomes_by_id("settledOutcomesById", ids).await
+    }
+
+    /// `settledOutcomesById` for both id kinds, batched under the id cap.
+    pub async fn settled_by_id(
+        &self,
+        outcome_ids: &[i64],
+        question_ids: &[i64],
+    ) -> Result<SettledById> {
+        let mut merged = SettledById::default();
+        for payload in settled_by_id_payloads(outcome_ids, question_ids) {
+            merged.accept(self.info(payload).await?)?;
+        }
+        Ok(merged)
     }
 
     /// Every registered (unsettled) outcome, all venues, walking the cursor.
@@ -428,6 +454,154 @@ impl Client {
             }
         }
         Ok(history.finish())
+    }
+}
+
+#[derive(Debug, Clone, Default, PartialEq)]
+pub struct RegisteredWalk {
+    pub outcomes: Vec<Value>,
+    pub questions: Vec<Value>,
+}
+
+#[derive(Debug, Clone, Default, PartialEq)]
+pub struct SettledById {
+    pub outcomes: Vec<Value>,
+    pub questions: Vec<Value>,
+}
+
+impl SettledById {
+    /// Outcome rows parsed as typed records.
+    pub fn parsed_outcomes(&self) -> Vec<HydromancerOutcome> {
+        parse_hydromancer_outcomes(&json!({ "outcomes": self.outcomes }))
+    }
+
+    fn accept(&mut self, value: Value) -> Result<()> {
+        if value.get("hasMore").and_then(Value::as_bool) == Some(true) {
+            return Err(Error::fail("settledOutcomesById reported hasMore"));
+        }
+        let (outcomes, questions) = outcome_and_question_rows(value, "settledOutcomesById")?;
+        push_unique(&mut self.outcomes, outcomes, "outcomeId");
+        push_unique(&mut self.questions, questions, "questionId");
+        Ok(())
+    }
+}
+
+struct RegisteredWalkState {
+    base: Value,
+    cursor: Option<String>,
+    seen: std::collections::HashSet<String>,
+    done: bool,
+    pages: usize,
+    walk: RegisteredWalk,
+}
+
+impl RegisteredWalkState {
+    fn new(venue: &str) -> Self {
+        Self {
+            base: json!({"type": "registeredOutcomes", "venue": venue, "limit": REGISTERED_OUTCOMES_LIMIT}),
+            cursor: None,
+            seen: Default::default(),
+            done: false,
+            pages: 0,
+            walk: RegisteredWalk::default(),
+        }
+    }
+
+    fn next_payload(&mut self) -> Result<Option<Value>> {
+        if self.done {
+            return Ok(None);
+        }
+        if self.pages >= MAX_REGISTERED_OUTCOME_PAGES {
+            return Err(Error::fail(format!(
+                "registeredOutcomes did not end within {MAX_REGISTERED_OUTCOME_PAGES} pages"
+            )));
+        }
+        let mut payload = self.base.clone();
+        if let Some(cursor) = &self.cursor {
+            payload["cursor"] = Value::from(cursor.as_str());
+        }
+        Ok(Some(payload))
+    }
+
+    fn accept(&mut self, value: Value) -> Result<()> {
+        self.pages += 1;
+        let next = value
+            .get("cursor")
+            .and_then(Value::as_str)
+            .map(str::to_string);
+        let (outcomes, questions) = outcome_and_question_rows(value, "registeredOutcomes")?;
+        self.walk.outcomes.extend(outcomes);
+        push_unique(&mut self.walk.questions, questions, "questionId");
+        match next {
+            Some(cursor) => {
+                if !self.seen.insert(cursor.clone()) {
+                    return Err(Error::fail(format!(
+                        "registeredOutcomes repeated cursor {cursor}"
+                    )));
+                }
+                self.cursor = Some(cursor);
+            }
+            None => self.done = true,
+        }
+        Ok(())
+    }
+
+    fn finish(self) -> RegisteredWalk {
+        self.walk
+    }
+}
+
+/// Unique ids, outcomes first, chunked so no request exceeds the cap.
+fn settled_by_id_payloads(outcome_ids: &[i64], question_ids: &[i64]) -> Vec<Value> {
+    let mut seen = std::collections::HashSet::new();
+    let outcomes = outcome_ids
+        .iter()
+        .filter(|id| seen.insert(**id))
+        .map(|id| (true, *id));
+    let mut seen = std::collections::HashSet::new();
+    let questions = question_ids
+        .iter()
+        .filter(|id| seen.insert(**id))
+        .map(|id| (false, *id));
+    let ids: Vec<(bool, i64)> = outcomes.chain(questions).collect();
+    ids.chunks(SETTLED_BY_ID_BATCH)
+        .map(|chunk| {
+            let mut payload = json!({"type": "settledOutcomesById"});
+            let (o, q): (Vec<_>, Vec<_>) = chunk.iter().partition(|(is_outcome, _)| *is_outcome);
+            if !o.is_empty() {
+                payload["outcome_ids"] = o.iter().map(|(_, id)| *id).collect::<Vec<_>>().into();
+            }
+            if !q.is_empty() {
+                payload["question_ids"] = q.iter().map(|(_, id)| *id).collect::<Vec<_>>().into();
+            }
+            payload
+        })
+        .collect()
+}
+
+fn outcome_and_question_rows(value: Value, endpoint: &str) -> Result<(Vec<Value>, Vec<Value>)> {
+    let Value::Object(mut map) = value else {
+        return Err(Error::fail(format!("{endpoint} did not return an object")));
+    };
+    let mut take = |key: &str| match map.remove(key) {
+        Some(Value::Array(rows)) => Ok(rows),
+        _ => Err(Error::fail(format!(
+            "{endpoint} did not return a {key} list"
+        ))),
+    };
+    Ok((take("outcomes")?, take("questions")?))
+}
+
+fn push_unique(into: &mut Vec<Value>, rows: Vec<Value>, key: &str) {
+    for row in rows {
+        let id = row.get(key).and_then(Value::as_i64);
+        if id.is_none()
+            || !into
+                .iter()
+                .any(|r| r.get(key).and_then(Value::as_i64) == id)
+        {
+            into.push(row);
+        }
     }
 }
 
@@ -1038,6 +1212,120 @@ mod tests {
         let max: Vec<u64> = (0..100).collect();
         assert!(require_outcome_ids(&max).is_ok());
         assert!(require_outcome_ids(&[1]).is_ok());
+    }
+
+    fn question(id: i64) -> Value {
+        json!({"questionId": id, "namedOutcomes": [], "settledNamedOutcomes": []})
+    }
+
+    fn outcomes(ids: &[i64]) -> Vec<Value> {
+        ids.iter().map(|id| json!({"outcomeId": id})).collect()
+    }
+
+    #[test]
+    fn walk_unions_pages_and_dedups_questions() {
+        let mut walk = RegisteredWalkState::new("out");
+        let first = walk.next_payload().unwrap().unwrap();
+        assert_eq!(
+            first,
+            json!({"type": "registeredOutcomes", "venue": "out", "limit": 100})
+        );
+        walk.accept(json!({
+            "outcomes": outcomes(&[14813, 13930]),
+            "questions": [question(483), question(463)],
+            "hasMore": true, "cursor": "13932"
+        }))
+        .unwrap();
+        let second = walk.next_payload().unwrap().unwrap();
+        assert_eq!(
+            second,
+            json!({"type": "registeredOutcomes", "venue": "out", "limit": 100, "cursor": "13932"})
+        );
+        walk.accept(json!({
+            "outcomes": outcomes(&[13929]),
+            "questions": [question(463), question(200)],
+            "hasMore": false
+        }))
+        .unwrap();
+        assert!(walk.next_payload().unwrap().is_none());
+        let walk = walk.finish();
+        let ids = |rows: &[Value], key: &str| -> Vec<i64> {
+            rows.iter().map(|r| r[key].as_i64().unwrap()).collect()
+        };
+        assert_eq!(ids(&walk.outcomes, "outcomeId"), vec![14813, 13930, 13929]);
+        assert_eq!(ids(&walk.questions, "questionId"), vec![483, 463, 200]);
+    }
+
+    #[test]
+    fn walk_repeated_cursor_fails_closed() {
+        let mut walk = RegisteredWalkState::new("out");
+        let page = || json!({"outcomes": [], "questions": [], "hasMore": true, "cursor": "7"});
+        walk.next_payload().unwrap();
+        walk.accept(page()).unwrap();
+        walk.next_payload().unwrap();
+        let error = walk.accept(page()).unwrap_err();
+        assert!(error.to_string().contains("repeated cursor"));
+    }
+
+    #[test]
+    fn walk_requires_questions_list() {
+        let mut walk = RegisteredWalkState::new("out");
+        walk.next_payload().unwrap();
+        assert!(walk.accept(json!({"outcomes": []})).is_err());
+    }
+
+    #[test]
+    fn by_id_batches_120_ids_into_three_requests() {
+        let outcome_ids: Vec<i64> = (1..=100).collect();
+        let question_ids: Vec<i64> = (401..=420).collect();
+        let payloads = settled_by_id_payloads(&outcome_ids, &question_ids);
+        assert_eq!(payloads.len(), 3);
+        let count = |p: &Value, key: &str| p.get(key).and_then(Value::as_array).map_or(0, Vec::len);
+        assert_eq!(count(&payloads[0], "outcome_ids"), 50);
+        assert!(payloads[0].get("question_ids").is_none());
+        assert_eq!(count(&payloads[1], "outcome_ids"), 50);
+        assert!(payloads[2].get("outcome_ids").is_none());
+        assert_eq!(count(&payloads[2], "question_ids"), 20);
+        assert!(payloads.iter().all(|p| p["type"] == "settledOutcomesById"
+            && count(p, "outcome_ids") + count(p, "question_ids") <= SETTLED_BY_ID_BATCH));
+    }
+
+    #[test]
+    fn by_id_mixes_kinds_in_one_batch_dedups_and_skips_empty() {
+        assert!(settled_by_id_payloads(&[], &[]).is_empty());
+        assert_eq!(
+            settled_by_id_payloads(&[7, 7, 8], &[450, 450]),
+            vec![
+                json!({"type": "settledOutcomesById", "outcome_ids": [7, 8], "question_ids": [450]})
+            ]
+        );
+        assert_eq!(
+            settled_by_id_payloads(&[], &[450, 400, 483]),
+            vec![json!({"type": "settledOutcomesById", "question_ids": [450, 400, 483]})]
+        );
+    }
+
+    #[test]
+    fn by_id_merges_responses() {
+        let mut merged = SettledById::default();
+        merged
+            .accept(json!({
+                "outcomes": outcomes(&[12702, 12703]),
+                "questions": [question(450)],
+                "hasMore": false
+            }))
+            .unwrap();
+        merged
+            .accept(json!({"outcomes": outcomes(&[12703, 1]), "questions": [question(450)], "hasMore": false}))
+            .unwrap();
+        merged
+            .accept(json!({"outcomes": [], "questions": [], "hasMore": false}))
+            .unwrap();
+        assert_eq!(merged.outcomes.len(), 3);
+        assert_eq!(merged.questions.len(), 1);
+        assert!(merged
+            .accept(json!({"outcomes": [], "questions": [], "hasMore": true}))
+            .is_err());
     }
 
     #[test]

@@ -658,7 +658,12 @@ fn now_ms() -> i64 {
 /// Exponential backoff for reconnect `attempt` (1-based): `initial * 2^(attempt-1)`
 /// scaled by `factor`, never above `max`. Pure so the schedule is testable
 /// without a clock; `Supervisor::backoff` supplies the time-derived jitter.
-fn backoff_with_jitter(initial: Duration, max: Duration, attempt: u32, factor: f64) -> Duration {
+pub(crate) fn backoff_with_jitter(
+    initial: Duration,
+    max: Duration,
+    attempt: u32,
+    factor: f64,
+) -> Duration {
     let base = initial
         .checked_mul(1u32 << attempt.saturating_sub(1).min(20))
         .unwrap_or(max)

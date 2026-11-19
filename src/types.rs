@@ -322,6 +322,143 @@ pub fn pong_payload() -> Value {
     serde_json::json!({ "type": "pong", "method": "pong" })
 }
 
+/// The `hip4MarketEvents` subscribe request: every HIP-4 outcome and question
+/// register/settle across all venues, no filter (callers keep their venue).
+pub fn hip4_market_events_subscribe(request_id: &str) -> Value {
+    serde_json::json!({
+        "method": "subscribe",
+        "subscription": { "type": HIP4_MARKET_EVENTS },
+        "requestId": request_id,
+    })
+}
+
+pub const HIP4_MARKET_EVENTS: &str = "hip4MarketEvents";
+
+/// One `hip4MarketEvents` item. Only the fields DRS reads are typed; `raw`
+/// keeps the whole event. Live shape (mainnet 2026-10-15): `sideSpecs` is a
+/// JSON string, `quoteToken` a token index (outcomeMeta says `"USDC"`), and
+/// `deployerAddress` the signing subdeployer, not the venue master.
+#[derive(Debug, Clone, Deserialize, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct Hip4MarketEvent {
+    /// Kept verbatim: unknown actions pass through.
+    pub action: String,
+    pub entity: Hip4Entity,
+    #[serde(default)]
+    pub venue: Option<String>,
+    #[serde(default)]
+    pub deployer_address: Option<String>,
+    pub time: i64,
+    pub block_number: u64,
+    pub tx_index: u32,
+    #[serde(default)]
+    pub outcome_id: Option<u64>,
+    #[serde(default)]
+    pub question_id: Option<u64>,
+    #[serde(default)]
+    pub name: Option<String>,
+    #[serde(default)]
+    pub description: Option<String>,
+    #[serde(default)]
+    pub side_specs: Option<String>,
+    #[serde(default)]
+    pub quote_token: Option<Value>,
+    #[serde(default)]
+    pub deployer_fee_scale: Option<String>,
+    #[serde(default)]
+    pub settle_fraction: Option<String>,
+    #[serde(default)]
+    pub settle_details: Option<Value>,
+    #[serde(default)]
+    pub fallback_outcome_id: Option<u64>,
+    #[serde(default)]
+    pub named_outcomes: Vec<Hip4NamedOutcome>,
+    #[serde(default)]
+    pub settle_winning_outcome_id: Option<u64>,
+    /// Per-child resolution on a question settle; empty on register.
+    #[serde(default)]
+    pub child_settles: Vec<Hip4ChildSettle>,
+    #[serde(skip)]
+    pub raw: Value,
+}
+
+/// One live `hip4MarketEvents` message. Items stay raw so one odd event
+/// cannot drop the rest of its frame.
+#[derive(Debug, Clone, Deserialize, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct Hip4MarketEventsFrame {
+    #[serde(default)]
+    pub seq: Option<u64>,
+    #[serde(default)]
+    pub cursor: Option<String>,
+    #[serde(default)]
+    pub events: Vec<Value>,
+}
+
+/// A `hip4MarketEvents` item's `entity`. Anything else (a template event)
+/// is [`Hip4Entity::Other`]; `raw` keeps the original.
+#[derive(Debug, Clone, Copy, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "camelCase")]
+pub enum Hip4Entity {
+    Outcome,
+    Question,
+    #[serde(other)]
+    Other,
+}
+
+impl Hip4Entity {
+    pub const fn as_str(self) -> &'static str {
+        match self {
+            Self::Outcome => "outcome",
+            Self::Question => "question",
+            Self::Other => "other",
+        }
+    }
+}
+
+#[derive(Debug, Clone, Deserialize, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct Hip4NamedOutcome {
+    pub outcome_id: u64,
+}
+
+#[derive(Debug, Clone, Deserialize, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct Hip4ChildSettle {
+    pub outcome_id: u64,
+    #[serde(default)]
+    pub settle_fraction: Option<String>,
+    #[serde(default)]
+    pub details: Option<Value>,
+}
+
+impl Hip4MarketEvent {
+    pub fn from_value(raw: Value) -> Result<Self, serde_json::Error> {
+        let mut event: Self = serde_json::from_value(raw.clone())?;
+        event.raw = raw;
+        Ok(event)
+    }
+
+    /// The outcome or question id, by `entity`.
+    pub fn entity_id(&self) -> Option<u64> {
+        match self.entity {
+            Hip4Entity::Outcome => self.outcome_id,
+            Hip4Entity::Question => self.question_id,
+            Hip4Entity::Other => None,
+        }
+    }
+
+    /// Whether the event belongs to `venue`. An event without a venue does not.
+    pub fn is_venue(&self, venue: &str) -> bool {
+        self.venue.as_deref() == Some(venue)
+    }
+
+    /// Outcome ids a question settle resolves.
+    pub fn child_settle_ids(&self) -> Vec<u64> {
+        self.child_settles.iter().map(|c| c.outcome_id).collect()
+    }
+}
+
 /// The block-level body of a perpPrices frame.
 #[derive(Debug, Clone, Deserialize, Serialize, PartialEq)]
 #[serde(rename_all = "camelCase")]
@@ -461,6 +598,8 @@ pub struct Replay {
     #[serde(default)]
     pub has_gap: bool,
     #[serde(default)]
+    pub has_more: bool,
+    #[serde(default)]
     pub data: Vec<Value>,
 }
 
@@ -490,6 +629,8 @@ pub enum ServerMessage {
     Replay(Replay),
     #[serde(rename = "perpPrices")]
     PerpPrices(PerpPricesFrame),
+    #[serde(rename = "hip4MarketEvents")]
+    Hip4MarketEvents(Hip4MarketEventsFrame),
     #[serde(other)]
     Unknown,
 }
@@ -1590,5 +1731,97 @@ mod analytics_info_tests {
                 }
             })
         );
+    }
+}
+
+#[cfg(test)]
+mod hip4_event_tests {
+    use super::*;
+    use serde_json::json;
+
+    #[test]
+    fn question_settle_carries_child_settles_and_winner() {
+        let raw = json!({
+            "entity": "question", "action": "settle", "venue": "out",
+            "time": 1787992549143_i64, "blockNumber": 654090213, "txIndex": 4,
+            "questionId": 450, "settleWinningOutcomeId": 12704, "namedOutcomes": [],
+            "childSettles": [
+                {"outcomeId": 12703, "settleFraction": "0.0", "details": "Forest"},
+                {"outcomeId": 12704, "settleFraction": "1.0", "details": "Arsenal"},
+                {"outcomeId": 12705, "settleFraction": "0.0"},
+                {"outcomeId": 12702, "settleFraction": "0.0", "details": null}
+            ]
+        });
+        let event = Hip4MarketEvent::from_value(raw.clone()).unwrap();
+        assert_eq!(event.entity_id(), Some(450));
+        assert_eq!(event.settle_winning_outcome_id, Some(12704));
+        assert_eq!(event.child_settle_ids(), vec![12703, 12704, 12705, 12702]);
+        assert_eq!(
+            event.child_settles[1].settle_fraction.as_deref(),
+            Some("1.0")
+        );
+        assert_eq!(event.child_settles[0].details, Some(json!("Forest")));
+        assert_eq!(event.raw, raw);
+    }
+
+    /// Frames recorded live on mainnet (all venues) through a top-of-hour rollover.
+    #[test]
+    fn recorded_mainnet_frames_parse() {
+        let frames: Vec<Value> = serde_json::from_str(include_str!(
+            "../tests/fixtures/hip4_market_events_2026-11-19.json"
+        ))
+        .unwrap();
+        assert!(!frames.is_empty());
+        for frame in frames {
+            let ServerMessage::Hip4MarketEvents(frame) = serde_json::from_value(frame).unwrap()
+            else {
+                panic!("not a hip4MarketEvents frame");
+            };
+            assert!(frame.seq.is_some() && frame.cursor.is_some());
+            for raw in frame.events {
+                let event = Hip4MarketEvent::from_value(raw).unwrap();
+                assert!(event.entity_id().is_some(), "{:?}", event.raw);
+                assert!(event.venue.is_some(), "{:?}", event.raw);
+            }
+        }
+    }
+
+    #[test]
+    fn an_unknown_entity_parses_as_other_and_has_no_id() {
+        let event = Hip4MarketEvent::from_value(json!({
+            "entity": "template", "action": "registerTemplate",
+            "time": 1, "blockNumber": 2, "txIndex": 0
+        }))
+        .unwrap();
+        assert_eq!(event.entity, Hip4Entity::Other);
+        assert_eq!(event.entity_id(), None);
+        assert!(!event.is_venue("out"));
+    }
+
+    #[test]
+    fn entity_wire_form_is_pinned() {
+        for (wire, entity) in [
+            ("outcome", Hip4Entity::Outcome),
+            ("question", Hip4Entity::Question),
+        ] {
+            assert_eq!(
+                serde_json::from_value::<Hip4Entity>(json!(wire)).unwrap(),
+                entity
+            );
+            assert_eq!(entity.as_str(), wire);
+        }
+    }
+
+    #[test]
+    fn register_without_settle_fields_still_parses() {
+        let event = Hip4MarketEvent::from_value(json!({
+            "entity": "question", "action": "register",
+            "time": 1, "blockNumber": 2, "txIndex": 0, "questionId": 483,
+            "namedOutcomes": [{"namedIndex": 0, "outcomeId": 14198, "name": "A"}]
+        }))
+        .unwrap();
+        assert!(event.child_settles.is_empty());
+        assert_eq!(event.settle_winning_outcome_id, None);
+        assert_eq!(event.named_outcomes[0].outcome_id, 14198);
     }
 }

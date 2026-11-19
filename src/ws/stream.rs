@@ -24,6 +24,8 @@ use crate::ws::protocol::{Event, Tracker};
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Incoming {
     Text(String),
+    /// Reply to [`Transport::ping`].
+    Pong,
     Closed(Option<String>),
 }
 
@@ -33,6 +35,10 @@ pub trait Transport: Send {
     fn send(&mut self, text: String) -> impl Future<Output = Result<()>> + Send;
     fn recv(&mut self) -> impl Future<Output = Result<Incoming>> + Send;
     fn close(&mut self) -> impl Future<Output = Result<()>> + Send;
+    /// WebSocket ping frame; the reply surfaces as [`Incoming::Pong`].
+    fn ping(&mut self) -> impl Future<Output = Result<()>> + Send {
+        async { Ok(()) }
+    }
 }
 
 /// Opens transports. The [`Supervisor`](crate::ws::Supervisor) calls this on
@@ -67,14 +73,19 @@ impl Transport for TungsteniteTransport {
                         frame.map(|f| format!("{} {}", f.code, f.reason)),
                     ))
                 }
-                // WebSocket-level ping/pong is answered by tungstenite itself.
-                Some(Ok(Message::Ping(_) | Message::Pong(_) | Message::Frame(_))) => continue,
+                Some(Ok(Message::Pong(_))) => return Ok(Incoming::Pong),
+                // Server pings are answered by tungstenite itself.
+                Some(Ok(Message::Ping(_) | Message::Frame(_))) => continue,
             }
         }
     }
 
     async fn close(&mut self) -> Result<()> {
         Ok(self.socket.close(None).await?)
+    }
+
+    async fn ping(&mut self) -> Result<()> {
+        Ok(self.socket.send(Message::Ping(Vec::new().into())).await?)
     }
 }
 
@@ -181,6 +192,7 @@ impl<T: Transport> PerpPricesStream<T> {
             }
             let text = match self.transport.recv().await? {
                 Incoming::Text(text) => text,
+                Incoming::Pong => continue,
                 Incoming::Closed(reason) => return Err(Error::Closed(reason)),
             };
             let message: ServerMessage = serde_json::from_str(&text)?;
