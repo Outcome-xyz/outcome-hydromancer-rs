@@ -418,7 +418,7 @@ async fn testnet_perp_prices_availability() {
     }
     supervisor.close().await.unwrap();
     if unsupported {
-        println!("testnet does not serve perpPrices; mainnet only");
+        println!("testnet: perpPrices subscription unsupported");
         return;
     }
     println!("testnet: applied={applied} frames={frames} rows={rows}");
