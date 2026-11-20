@@ -1209,8 +1209,11 @@ pub fn parse_candles(value: &Value) -> Vec<Candle> {
         .unwrap_or_default()
 }
 
+/// The endpoint's maximum; the default of 20 dropped `sdn` on testnet.
+pub(crate) const VENUES_OVERVIEW_LIMIT: usize = 100;
+
 pub(crate) fn outcome_venues_overview_payload() -> Value {
-    serde_json::json!({ "type": "outcomeVenuesOverview" })
+    serde_json::json!({ "type": "outcomeVenuesOverview", "limit": VENUES_OVERVIEW_LIMIT })
 }
 
 pub(crate) fn outcomes_list_payload(type_name: &str, venue: Option<&str>, limit: usize) -> Value {
@@ -1534,7 +1537,7 @@ mod analytics_info_tests {
     fn venue_overview_payload() {
         assert_eq!(
             outcome_venues_overview_payload(),
-            json!({"type": "outcomeVenuesOverview"})
+            json!({"type": "outcomeVenuesOverview", "limit": 100})
         );
     }
 
