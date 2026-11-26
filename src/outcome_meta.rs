@@ -25,6 +25,17 @@ pub fn render_outcome_meta(venue: &str, pages: &[Value], venues_overview: &Value
     })
 }
 
+/// `render_outcome_meta`, or `None` when a row Hyperliquid's shape cannot
+/// hold was left out: a count read from it would be short.
+pub fn complete_outcome_meta(
+    venue: &str,
+    pages: &[Value],
+    venues_overview: &Value,
+) -> Option<Value> {
+    let (_, _, dropped) = render_rows(venue, pages);
+    (dropped == 0).then(|| render_outcome_meta(venue, pages, venues_overview))
+}
+
 /// Deploy identity's view of `venue`: every row that can be the deploy, or
 /// `None` when that cannot be proven, because a row Hyperliquid's shape
 /// cannot hold was left out or a row has no registration time. With
@@ -449,7 +460,7 @@ mod tests {
                 {"questionId": 8, "deployerVenue": "out", "fallbackOutcome": null, "namedOutcomes": [1]}
             ]
         });
-        let rendered = render_outcome_meta("out", &[page], &json!({}));
+        let rendered = render_outcome_meta("out", std::slice::from_ref(&page), &json!({}));
         let ids: Vec<u64> = rendered["outcomes"]
             .as_array()
             .unwrap()
@@ -458,6 +469,20 @@ mod tests {
             .collect();
         assert_eq!(ids, vec![1]);
         assert_eq!(rendered["questions"].as_array().unwrap().len(), 1);
+        assert_eq!(complete_outcome_meta("out", &[page], &json!({})), None);
+    }
+
+    /// A count must hold every row: complete only when none was left out.
+    #[test]
+    fn complete_meta_is_the_rendered_body_when_nothing_is_left_out() {
+        let page = json!({"outcomes": [{"outcomeId": 1, "deployerVenue": "out", "name": "n",
+            "description": "d", "sideSpecs": [{"name": "Yes"}, {"name": "No"}],
+            "quoteToken": "0"}], "questions": []});
+        let overview = json!({});
+        assert_eq!(
+            complete_outcome_meta("out", std::slice::from_ref(&page), &overview),
+            Some(render_outcome_meta("out", &[page], &overview))
+        );
     }
 
     fn registered(id: u64, time: i64) -> Value {

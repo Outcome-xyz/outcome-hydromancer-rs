@@ -9,7 +9,9 @@ use serde_json::{json, Value};
 
 use crate::error::{Error, Result};
 use crate::net::Network;
-use crate::outcome_meta::{identity_meta, render_outcome_meta, render_settled_outcome};
+use crate::outcome_meta::{
+    complete_outcome_meta, identity_meta, render_outcome_meta, render_settled_outcome,
+};
 use crate::retry::HttpFailure;
 pub use crate::retry::RateLimitRetry;
 use crate::types::{
@@ -234,6 +236,15 @@ impl Client {
             ));
         }
         Ok(render_outcome_meta(venue, &pages, &overview))
+    }
+
+    /// `outcome_meta`, failing when a row was left out: for counts, which
+    /// must hold every live outcome.
+    pub async fn complete_outcome_meta(&self, venue: &str) -> Result<Value> {
+        let pages = self.registered_outcome_pages(Some(venue)).await?;
+        let overview = self.info(outcome_venues_overview_payload()).await?;
+        complete_outcome_meta(venue, &pages, &overview)
+            .ok_or_else(|| Error::fail("registeredOutcomes held a row outcomeMeta cannot hold"))
     }
 
     /// Deploy identity's narrowed view of `venue`
