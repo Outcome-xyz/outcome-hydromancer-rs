@@ -4,6 +4,7 @@ version = "0.1.0"
 edition = "2021"
 description = "Hydromancer protocol: info API clients, response shapes, URL table"
 license = "UNLICENSED"
+repository = "https://github.com/Outcome-xyz/hydromancer-rs"
 publish = false
 
 [features]

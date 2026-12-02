@@ -1,5 +1,5 @@
 //! Live checks against Hydromancer mainnet. Ignored by default; run with
-//! `HYDROMANCER_API_KEY_MAINNET=… cargo test -p hydromancer --features client -- --ignored`.
+//! `HYDROMANCER_API_KEY_MAINNET=… cargo test --features client -- --ignored`.
 #![cfg(feature = "client")]
 
 use std::time::{SystemTime, UNIX_EPOCH};
