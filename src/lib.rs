@@ -5,6 +5,7 @@
 //! SQLite cache, or `ws` for the `perpPrices` stream with reconnect.
 
 pub mod net;
+pub mod observe;
 pub mod outcome_meta;
 pub mod types;
 
@@ -20,6 +21,7 @@ mod retry;
 pub mod ws;
 
 pub use net::Network;
+pub use observe::{CallResult, NoopObserver, Observer};
 
 #[cfg(feature = "client")]
 pub use error::{Error, Result};

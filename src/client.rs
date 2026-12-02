@@ -2,13 +2,14 @@
 //! as falling back to another data source when no key is configured — are
 //! application policy and belong to the caller.
 
+use std::sync::Arc;
 use std::time::Duration;
 
-use outcome_observability::Upstream;
 use serde_json::{json, Value};
 
 use crate::error::{Error, Result};
 use crate::net::Network;
+use crate::observe::{CallResult, NoopObserver, Observer};
 use crate::outcome_meta::{
     complete_outcome_meta, identity_meta, render_outcome_meta, render_settled_outcome,
 };
@@ -39,6 +40,7 @@ pub struct Client {
     info_url: String,
     key: String,
     retry: RateLimitRetry,
+    observer: Arc<dyn Observer>,
 }
 
 impl Client {
@@ -55,7 +57,13 @@ impl Client {
             info_url: format!("{api_base}/info"),
             key,
             retry: RateLimitRetry::default(),
+            observer: Arc::new(NoopObserver),
         })
+    }
+
+    pub fn with_observer(mut self, observer: Arc<dyn Observer>) -> Self {
+        self.observer = observer;
+        self
     }
 
     pub fn with_retry(mut self, retry: RateLimitRetry) -> Self {
@@ -71,9 +79,7 @@ impl Client {
             .to_string();
         self.send_info(&operation, payload)
             .await
-            .inspect_err(|error| {
-                outcome_observability::upstream_error(Upstream::Hydromancer, &operation, error)
-            })
+            .inspect_err(|error| self.observer.failure(&operation, error))
     }
 
     async fn send_info(&self, operation: &str, payload: Value) -> Result<Value> {
@@ -108,16 +114,11 @@ impl Client {
             Ok(response) => response,
             Err(error) => {
                 let result = if error.is_timeout() {
-                    "timeout"
+                    CallResult::Timeout
                 } else {
-                    "error"
+                    CallResult::Error
                 };
-                outcome_observability::external(
-                    "hydromancer",
-                    "info",
-                    result,
-                    started.elapsed().as_secs_f64(),
-                );
+                self.observer.call("info", result, started.elapsed());
                 return Err(error.into());
             }
         };
@@ -126,24 +127,15 @@ impl Client {
         let body = response.text().await?;
         if !status.is_success() {
             let result = if status == reqwest::StatusCode::TOO_MANY_REQUESTS {
-                "rate_limited"
+                CallResult::RateLimited
             } else {
-                "error"
+                CallResult::Error
             };
-            outcome_observability::external(
-                "hydromancer",
-                "info",
-                result,
-                started.elapsed().as_secs_f64(),
-            );
+            self.observer.call("info", result, started.elapsed());
             return Ok(Err(HttpFailure::new(status, &headers, body)));
         }
-        outcome_observability::external(
-            "hydromancer",
-            "info",
-            "success",
-            started.elapsed().as_secs_f64(),
-        );
+        self.observer
+            .call("info", CallResult::Success, started.elapsed());
         Ok(Ok(serde_json::from_str(&body)?))
     }
 
@@ -450,13 +442,7 @@ impl Client {
         progress: &(dyn Fn(u8) + Send + Sync),
     ) -> Result<PerpPriceHistory> {
         let mut history = HistorySubdivision::new(&request.clone().include_height());
-        let local = |error: &Error| {
-            outcome_observability::upstream_error(
-                Upstream::Hydromancer,
-                "perp_price_history",
-                error,
-            )
-        };
+        let local = |error: &Error| self.observer.failure("perp_price_history", error);
         while let Some(range) = history.next_range().inspect_err(local)? {
             let value = self.info(range.request.payload()).await?;
             history.accept(range, value).inspect_err(local)?;

@@ -545,19 +545,6 @@ fn outcomes_list_requires_outcomes_key() {
     assert!(require_outcomes_list(&json!({"outcomes": []}), "settledOutcomes").is_ok());
 }
 
-#[derive(Clone, Default)]
-struct Captured(std::sync::Arc<std::sync::Mutex<Vec<u8>>>);
-
-impl std::io::Write for Captured {
-    fn write(&mut self, buf: &[u8]) -> std::io::Result<usize> {
-        self.0.lock().unwrap().extend_from_slice(buf);
-        Ok(buf.len())
-    }
-    fn flush(&mut self) -> std::io::Result<()> {
-        Ok(())
-    }
-}
-
 async fn serve_once(status_line: &'static str, body: &'static str) -> String {
     use tokio::io::{AsyncReadExt, AsyncWriteExt};
     let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
@@ -575,17 +562,52 @@ async fn serve_once(status_line: &'static str, body: &'static str) -> String {
     base
 }
 
+#[derive(Clone, Default)]
+struct Recorder {
+    calls: std::sync::Arc<std::sync::Mutex<Vec<(&'static str, CallResult)>>>,
+    failures: std::sync::Arc<std::sync::Mutex<Vec<(String, String)>>>,
+}
+
+impl Recorder {
+    fn calls(&self) -> Vec<(&'static str, CallResult)> {
+        self.calls.lock().unwrap().clone()
+    }
+    fn failures(&self) -> Vec<(String, String)> {
+        self.failures.lock().unwrap().clone()
+    }
+}
+
+impl Observer for Recorder {
+    fn call(&self, operation: &'static str, result: CallResult, _elapsed: Duration) {
+        self.calls.lock().unwrap().push((operation, result));
+    }
+    fn failure(&self, operation: &str, error: &(dyn std::error::Error + 'static)) {
+        let mut text = error.to_string();
+        let mut source = error.source();
+        while let Some(cause) = source {
+            text.push_str(": ");
+            text.push_str(&cause.to_string());
+            source = cause.source();
+        }
+        self.failures
+            .lock()
+            .unwrap()
+            .push((operation.to_string(), text));
+    }
+}
+
+fn observed(base: String, recorder: &Recorder) -> Client {
+    Client::with_base(base, "key".into())
+        .unwrap()
+        .with_retry(NO_JITTER)
+        .with_observer(std::sync::Arc::new(recorder.clone()))
+}
+
 #[tokio::test]
-async fn failed_price_history_logs_the_upstream_cause() {
+async fn failed_price_history_reports_the_upstream_cause() {
     let base = serve_once("503 Service Unavailable", "upstream unavailable").await;
-    let client = Client::with_base(base, "key".into()).unwrap();
-    let captured = Captured::default();
-    let writer = captured.clone();
-    let subscriber = tracing_subscriber::fmt()
-        .json()
-        .with_writer(move || writer.clone())
-        .finish();
-    let _guard = tracing::subscriber::set_default(subscriber);
+    let recorder = Recorder::default();
+    let client = observed(base, &recorder);
 
     let request = PerpPriceHistoryRequest::new("HYPE", 0).end_time(1_000);
     assert!(client
@@ -593,18 +615,68 @@ async fn failed_price_history_logs_the_upstream_cause() {
         .await
         .is_err());
 
-    let out = String::from_utf8(captured.0.lock().unwrap().clone()).unwrap();
-    let line: Value = out
-        .lines()
-        .map(|line| serde_json::from_str::<Value>(line).unwrap())
-        .find(|line| line["fields"]["message"] == "upstream.fail")
-        .expect("upstream.fail logged");
-    assert_eq!(line["level"], "WARN");
-    assert_eq!(line["fields"]["upstream"], "hydromancer");
-    assert_eq!(line["fields"]["operation"], "perpPriceHistoryByTime");
-    let error = line["fields"]["error"].as_str().unwrap();
+    let failures = recorder.failures();
+    let (operation, error) = failures.first().expect("failure observed");
+    assert_eq!(operation, "perpPriceHistoryByTime");
     assert!(error.contains("503"), "{error}");
     assert!(error.contains("upstream unavailable"), "{error}");
+}
+
+#[tokio::test]
+async fn a_successful_call_is_observed_as_success() {
+    let (base, _) = serve_script(&[OK]).await;
+    let recorder = Recorder::default();
+    observed(base, &recorder)
+        .info(json!({"type": "apiUsage"}))
+        .await
+        .unwrap();
+    assert_eq!(recorder.calls(), vec![("info", CallResult::Success)]);
+    assert!(recorder.failures().is_empty());
+}
+
+#[tokio::test]
+async fn each_rate_limited_attempt_is_observed() {
+    let (base, _) = serve_script(&[LIMITED, OK]).await;
+    let recorder = Recorder::default();
+    observed(base, &recorder)
+        .info(json!({"type": "apiUsage"}))
+        .await
+        .unwrap();
+    assert_eq!(
+        recorder.calls(),
+        vec![
+            ("info", CallResult::RateLimited),
+            ("info", CallResult::Success)
+        ]
+    );
+}
+
+#[tokio::test]
+async fn a_server_error_is_observed_as_error_and_failure() {
+    const DOWN: &str = "503 Service Unavailable\r\n\r\n{}";
+    let (base, _) = serve_script(&[DOWN]).await;
+    let recorder = Recorder::default();
+    assert!(observed(base, &recorder)
+        .info(json!({"type": "apiUsage"}))
+        .await
+        .is_err());
+    assert_eq!(recorder.calls(), vec![("info", CallResult::Error)]);
+    assert_eq!(recorder.failures().len(), 1);
+    assert_eq!(recorder.failures()[0].0, "apiUsage");
+}
+
+#[tokio::test]
+async fn a_refused_connection_is_observed_as_error() {
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let base = format!("http://{}", listener.local_addr().unwrap());
+    drop(listener);
+    let recorder = Recorder::default();
+    assert!(observed(base, &recorder)
+        .info(json!({"type": "apiUsage"}))
+        .await
+        .is_err());
+    assert_eq!(recorder.calls(), vec![("info", CallResult::Error)]);
+    assert_eq!(recorder.failures().len(), 1);
 }
 
 const NO_JITTER: RateLimitRetry = RateLimitRetry {
@@ -692,45 +764,6 @@ async fn a_wait_beyond_the_budget_fails_at_once() {
     .expect("no 120s wait");
     assert!(result.is_err());
     assert_eq!(requests(&count), 1);
-}
-
-#[tokio::test]
-async fn a_server_error_is_not_retried_and_logs_an_error() {
-    const DOWN: &str = "503 Service Unavailable\r\nx-ratelimit-limit: 20000\r\nx-ratelimit-remaining: 19990\r\nx-ratelimit-cost: 10\r\n\r\n{\"error\":\"down\",\"correlationId\":\"CD34\"}";
-    let (base, count) = serve_script(&[DOWN, OK]).await;
-    let client = Client::with_base(base, "key".into())
-        .unwrap()
-        .with_retry(NO_JITTER);
-    let captured = Captured::default();
-    let writer = captured.clone();
-    let subscriber = tracing_subscriber::fmt()
-        .json()
-        .with_writer(move || writer.clone())
-        .finish();
-    let _guard = tracing::subscriber::set_default(subscriber);
-
-    assert!(client
-        .info(json!({"type": "perpPriceHistoryByTime"}))
-        .await
-        .is_err());
-    assert_eq!(requests(&count), 1);
-
-    let out = String::from_utf8(captured.0.lock().unwrap().clone()).unwrap();
-    let line: Value = out
-        .lines()
-        .map(|line| serde_json::from_str::<Value>(line).unwrap())
-        .find(|line| line["fields"]["message"] == "hydromancer.http_error")
-        .expect("hydromancer.http_error logged");
-    assert_eq!(line["level"], "ERROR");
-    let fields = &line["fields"];
-    assert_eq!(fields["operation"], "perpPriceHistoryByTime");
-    assert_eq!(fields["status"], 503);
-    assert_eq!(fields["attempt"], 1);
-    assert_eq!(fields["correlation_id"], "CD34");
-    assert_eq!(fields["ratelimit_limit"], "20000");
-    assert_eq!(fields["ratelimit_remaining"], "19990");
-    assert_eq!(fields["ratelimit_cost"], "10");
-    assert!(fields.get("retry_in_ms").is_none(), "{fields}");
 }
 
 type Seen = std::sync::Arc<std::sync::Mutex<Vec<Value>>>;

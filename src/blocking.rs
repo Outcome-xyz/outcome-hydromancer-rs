@@ -2,20 +2,23 @@
 //! bounded-subdivision history fetch that proves completeness. Moved verbatim
 //! from the resolver; behaviour is load-bearing for settlement evidence.
 
+use std::sync::Arc;
 use std::time::{Duration, Instant};
 
 use anyhow::{bail, Context, Result};
-use outcome_observability::Upstream;
 use reqwest::blocking::Client;
 use serde_json::{json, Value};
 
 use crate::net::Network;
+use crate::observe::{CallResult, NoopObserver, Observer};
 use crate::types::{PriceRow, Registration};
 
 pub struct BlockingClient {
     http: Client,
     key: String,
     network: Network,
+    info_url: String,
+    observer: Arc<dyn Observer>,
 }
 
 impl BlockingClient {
@@ -27,7 +30,20 @@ impl BlockingClient {
             http: Client::builder().timeout(Duration::from_secs(30)).build()?,
             key,
             network,
+            info_url: network.info_url(),
+            observer: Arc::new(NoopObserver),
         })
+    }
+
+    pub fn with_observer(mut self, observer: Arc<dyn Observer>) -> Self {
+        self.observer = observer;
+        self
+    }
+
+    #[cfg(test)]
+    fn with_info_url(mut self, info_url: String) -> Self {
+        self.info_url = info_url;
+        self
     }
 
     pub fn network(&self) -> Network {
@@ -40,9 +56,8 @@ impl BlockingClient {
             .and_then(Value::as_str)
             .unwrap_or("unknown")
             .to_string();
-        self.send(payload).inspect_err(|error| {
-            outcome_observability::upstream_error(Upstream::Hydromancer, &operation, error.as_ref())
-        })
+        self.send(payload)
+            .inspect_err(|error| self.observer.failure(&operation, error.as_ref()))
     }
 
     fn send(&self, payload: Value) -> Result<Value> {
@@ -58,17 +73,10 @@ impl BlockingClient {
             _ => "price_history",
         };
         let started = Instant::now();
-        let observe = |result: &'static str| {
-            outcome_observability::external(
-                "hydromancer",
-                operation,
-                result,
-                started.elapsed().as_secs_f64(),
-            );
-        };
+        let observe = |result: CallResult| self.observer.call(operation, result, started.elapsed());
         let response = match self
             .http
-            .post(self.network.info_url())
+            .post(&self.info_url)
             .bearer_auth(&self.key)
             .json(&payload)
             .send()
@@ -76,9 +84,9 @@ impl BlockingClient {
             Ok(response) => response,
             Err(error) => {
                 observe(if error.is_timeout() {
-                    "timeout"
+                    CallResult::Timeout
                 } else {
-                    "error"
+                    CallResult::Error
                 });
                 return Err(error.into());
             }
@@ -86,11 +94,11 @@ impl BlockingClient {
         let response = match response.error_for_status() {
             Ok(response) => response,
             Err(error) => {
-                observe("error");
+                observe(CallResult::Error);
                 return Err(error.into());
             }
         };
-        observe("success");
+        observe(CallResult::Success);
         response.json().context("invalid Hydromancer JSON")
     }
 
@@ -167,3 +175,6 @@ fn extract_registration(value: Value, id: u64) -> Result<Registration> {
     serde_json::from_value(walk(&value, id).context("registration record not found")?)
         .context("invalid registration record")
 }
+
+#[cfg(test)]
+mod tests;
