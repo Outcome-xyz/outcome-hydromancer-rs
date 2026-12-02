@@ -14,7 +14,7 @@ Rust client for the Hydromancer API (crate `ext-hydromancer`).
 ## Use
 
 ```toml
-ext-hydromancer = { git = "ssh://git@github.com/Outcome-xyz/hydromancer-rs.git", tag = "v0.1.0", features = ["client"] }
+ext-hydromancer = { git = "ssh://git@github.com/Outcome-xyz/hydromancer-rs.git", tag = "v0.1.1", features = ["client"] }
 ```
 
 Metrics and failure logs go through `ext_hydromancer::Observer` (no-op by default):

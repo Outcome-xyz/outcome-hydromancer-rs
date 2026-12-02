@@ -806,12 +806,15 @@ pub fn parse_candles(value: &Value) -> Vec<Candle> {
 }
 
 /// The endpoint's maximum; the default of 20 dropped `sdn` on testnet.
+#[cfg(any(feature = "client", test))]
 pub(crate) const VENUES_OVERVIEW_LIMIT: usize = 100;
 
+#[cfg(any(feature = "client", test))]
 pub(crate) fn outcome_venues_overview_payload() -> Value {
     serde_json::json!({ "type": "outcomeVenuesOverview", "limit": VENUES_OVERVIEW_LIMIT })
 }
 
+#[cfg(any(feature = "client", test))]
 pub(crate) fn outcomes_list_payload(type_name: &str, venue: Option<&str>, limit: usize) -> Value {
     let mut payload = serde_json::json!({
         "type": type_name,
@@ -824,6 +827,7 @@ pub(crate) fn outcomes_list_payload(type_name: &str, venue: Option<&str>, limit:
     payload
 }
 
+#[cfg(any(feature = "client", test))]
 pub(crate) fn outcomes_by_id_payload(type_name: &str, ids: &[u64]) -> Value {
     serde_json::json!({
         "type": type_name,
@@ -831,6 +835,7 @@ pub(crate) fn outcomes_by_id_payload(type_name: &str, ids: &[u64]) -> Value {
     })
 }
 
+#[cfg(feature = "client")]
 pub(crate) fn questions_by_id_payload(type_name: &str, ids: &[u64]) -> Value {
     serde_json::json!({
         "type": type_name,
@@ -854,6 +859,7 @@ pub fn first_named_member(value: &Value, question: u64) -> Option<HydromancerOut
         .find(|row| row.outcome_id == member)
 }
 
+#[cfg(any(feature = "client", test))]
 pub(crate) fn candle_snapshot_payload(
     coin: &str,
     interval: &str,
