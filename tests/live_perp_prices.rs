@@ -4,9 +4,9 @@
 
 use std::time::{SystemTime, UNIX_EPOCH};
 
-use ext_hydromancer::client::Client;
-use ext_hydromancer::types::PerpPriceHistoryRequest;
-use ext_hydromancer::Network;
+use out_hydromancer_rs::client::Client;
+use out_hydromancer_rs::types::PerpPriceHistoryRequest;
+use out_hydromancer_rs::Network;
 
 fn client() -> Option<Client> {
     let key = std::env::var("HYDROMANCER_API_KEY_MAINNET").ok()?;

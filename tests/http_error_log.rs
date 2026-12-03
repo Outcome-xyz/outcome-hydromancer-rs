@@ -7,7 +7,7 @@ use std::io::{Read, Write};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
-use ext_hydromancer::client::{Client, RateLimitRetry};
+use out_hydromancer_rs::client::{Client, RateLimitRetry};
 use serde_json::{json, Value};
 
 #[derive(Clone, Default)]

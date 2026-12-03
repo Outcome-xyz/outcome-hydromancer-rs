@@ -11,12 +11,12 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
-use ext_hydromancer::client::Client;
-use ext_hydromancer::types::{PerpPriceHistoryRequest, PerpPriceRow};
-use ext_hydromancer::ws::{
+use out_hydromancer_rs::client::Client;
+use out_hydromancer_rs::types::{PerpPriceHistoryRequest, PerpPriceRow};
+use out_hydromancer_rs::ws::{
     Config, Connector, Error, Incoming, Output, Supervisor, Transport, TungsteniteConnector,
 };
-use ext_hydromancer::Network;
+use out_hydromancer_rs::Network;
 
 fn key(var: &str) -> String {
     std::env::var(var).unwrap_or_else(|_| panic!("{var} is not set"))
@@ -47,12 +47,12 @@ impl<T: Transport> Transport for ProbedTransport<T> {
     fn send(
         &mut self,
         text: String,
-    ) -> impl Future<Output = ext_hydromancer::ws::Result<()>> + Send {
+    ) -> impl Future<Output = out_hydromancer_rs::ws::Result<()>> + Send {
         self.controls.probe.lock().unwrap().sent.push(text.clone());
         self.inner.send(text)
     }
 
-    async fn recv(&mut self) -> ext_hydromancer::ws::Result<Incoming> {
+    async fn recv(&mut self) -> out_hydromancer_rs::ws::Result<Incoming> {
         if self.controls.kill.swap(false, Ordering::SeqCst) {
             return Ok(Incoming::Closed(Some("killed by test".into())));
         }
@@ -68,7 +68,7 @@ impl<T: Transport> Transport for ProbedTransport<T> {
         Ok(incoming)
     }
 
-    fn close(&mut self) -> impl Future<Output = ext_hydromancer::ws::Result<()>> + Send {
+    fn close(&mut self) -> impl Future<Output = out_hydromancer_rs::ws::Result<()>> + Send {
         self.inner.close()
     }
 }
@@ -81,7 +81,7 @@ struct ProbedConnector {
 impl Connector for ProbedConnector {
     type Transport = ProbedTransport<<TungsteniteConnector as Connector>::Transport>;
 
-    async fn connect(&mut self, url: &str) -> ext_hydromancer::ws::Result<Self::Transport> {
+    async fn connect(&mut self, url: &str) -> out_hydromancer_rs::ws::Result<Self::Transport> {
         self.controls.connects.lock().unwrap().push(url.to_string());
         let delay = self.controls.delay_next_connect.lock().unwrap().take();
         if let Some(delay) = delay {

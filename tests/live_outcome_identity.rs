@@ -1,13 +1,13 @@
 //! Live contract behind deploy identity: a narrowed `registeredOutcomes`
 //! search returns every row the whole venue would match. Ignored by default;
-//! run with `HYDROMANCER_API_KEY_MAINNET=… cargo test -p ext-hydromancer
+//! run with `HYDROMANCER_API_KEY_MAINNET=… cargo test -p out-hydromancer-rs
 //! --features client --test live_outcome_identity -- --ignored`.
 #![cfg(feature = "client")]
 
 use std::collections::BTreeSet;
 
-use ext_hydromancer::client::Client;
-use ext_hydromancer::Network;
+use out_hydromancer_rs::client::Client;
+use out_hydromancer_rs::Network;
 use serde_json::{json, Value};
 
 const VENUE: &str = "out";

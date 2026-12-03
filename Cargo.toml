@@ -1,6 +1,6 @@
 [package]
-name = "ext-hydromancer"
-version = "0.1.1"
+name = "out-hydromancer-rs"
+version = "0.2.0"
 edition = "2021"
 description = "Hydromancer protocol: info API clients, response shapes, URL table"
 license = "UNLICENSED"

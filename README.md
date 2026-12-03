@@ -1,6 +1,6 @@
 # hydromancer-rs
 
-Rust client for the Hydromancer API (crate `ext-hydromancer`).
+Rust client for the Hydromancer API (crate `out-hydromancer-rs`).
 
 ## Features
 
@@ -14,10 +14,10 @@ Rust client for the Hydromancer API (crate `ext-hydromancer`).
 ## Use
 
 ```toml
-ext-hydromancer = { git = "ssh://git@github.com/Outcome-xyz/hydromancer-rs.git", tag = "v0.1.1", features = ["client"] }
+out-hydromancer-rs = { git = "ssh://git@github.com/Outcome-xyz/hydromancer-rs.git", tag = "v0.2.0", features = ["client"] }
 ```
 
-Metrics and failure logs go through `ext_hydromancer::Observer` (no-op by default):
+Metrics and failure logs go through `out_hydromancer_rs::Observer` (no-op by default):
 
 ```rust
 let client = Client::new(Network::Mainnet, key)?.with_observer(Arc::new(MyMetrics));
