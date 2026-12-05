@@ -10,7 +10,7 @@ readme = "README.md"
 authors = ["Outcome Labs"]
 keywords = ["hydromancer", "hyperliquid", "hip4", "websocket", "sdk"]
 categories = ["api-bindings", "cryptography::cryptocurrencies", "web-programming::websocket"]
-include = ["/src", "/tests", "/examples", "/README.md", "/LICENSE"]
+include = ["/src", "/tests", "/examples", "/README.md", "/CHANGELOG.md", "/LICENSE"]
 
 [package.metadata.docs.rs]
 all-features = true
