@@ -1,13 +1,8 @@
 use super::*;
 
-const FIXTURES: &str = concat!(
-    env!("CARGO_MANIFEST_DIR"),
-    "/tests/fixtures/outcome_meta_2026-11-13"
-);
-
+/// A capture from `tests/fixtures/outcome_meta_2026-11-13/`.
 fn fixture(name: &str) -> Value {
-    let path = format!("{FIXTURES}/{name}");
-    serde_json::from_str(&std::fs::read_to_string(&path).unwrap()).unwrap()
+    crate::fixtures::fixture_json(&format!("outcome_meta_2026-11-13/{name}"))
 }
 
 fn by_id(items: &Value, key: &str) -> BTreeMap<u64, Value> {
@@ -129,9 +124,10 @@ fn settled_outcome_matches_hyperliquid() {
         "quoteToken": "USDC", "venue": "out", "deployerFeeScale": "1.0"},
         "settleFraction": "1.0", "details": "template"});
     let rendered = render_settled_outcome(34249, &body);
-    // Hydromancer drops Hyperliquid's `details` text; nothing reads it.
+    // Hydromancer has no text where Hyperliquid writes the template marker;
+    // `details` is still sent, empty, because typed readers require it.
     let mut expected = hl;
-    expected.as_object_mut().unwrap().remove("details");
+    expected["details"] = json!("");
     assert_eq!(rendered, expected);
 }
 
@@ -269,8 +265,15 @@ fn a_settled_row_without_a_spec_still_carries_its_fraction() {
     let body = json!({"outcomes": [{"outcomeId": 5, "settleFraction": "1"}]});
     assert_eq!(
         render_settled_outcome(5, &body),
-        json!({"settleFraction": "1.0"})
+        json!({"settleFraction": "1.0", "details": ""})
     );
+}
+
+#[test]
+fn settle_details_text_is_kept() {
+    let body =
+        json!({"outcomes": [{"outcomeId": 5, "settleFraction": "1", "settleDetails": "73336"}]});
+    assert_eq!(render_settled_outcome(5, &body)["details"], "73336");
 }
 
 #[test]

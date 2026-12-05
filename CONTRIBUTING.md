@@ -20,7 +20,22 @@ Install `rustup`, [`just`](https://just.systems) and `zsh`, then run `just docto
 
 ## Changing response shapes
 
-Hydromancer's documentation does not always match what the API returns. When you change a wire type, add or update a fixture under `tests/fixtures/` with the response you observed, and note the network and date beside the type.
+Hydromancer's documentation does not always match what the API returns. When you change a wire type, add or update a fixture under `tests/fixtures/` with the response you observed, and note the network and date beside the type. Unit and integration tests load fixtures by name with `fixture` / `fixture_json` from `tests/common/fixtures.rs`.
+
+`tests/hyperliquid_compat.rs` decodes the rendered `outcomeMeta` with [`outcome-hip4`](https://crates.io/crates/outcome-hip4), the reader Hyperliquid clients use, and compares it with Hyperliquid's own response. It is a dev-dependency only.
+
+## Test layout
+
+| Path | What it holds |
+| --- | --- |
+| `src/**/tests.rs` | Unit tests beside the code they test |
+| `tests/http_error_log.rs`, `tests/hyperliquid_compat.rs` | Offline integration tests through the public API |
+| `tests/mainnet/` | Live mainnet checks, one module per area (`prices`, `streams`, `outcome_meta`, `typed_reads`); ignored by default, run by `just live` |
+| `tests/testnet.rs` | The live testnet check |
+| `tests/common/` | Helpers shared by the test programs |
+| `tests/fixtures/` | Recorded responses |
+
+The minimum Rust version (1.88) applies to the library. `just msrv` checks the library alone, since dev-dependencies such as `outcome-hip4` need a newer Rust.
 
 ## Open a pull request
 

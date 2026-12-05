@@ -1,148 +1,17 @@
-//! Live checks of the perpPrices WebSocket against Hydromancer. Ignored by
-//! default; run with
-//! `HYDROMANCER_API_KEY_MAINNET=… cargo test --features client,ws --test live_perp_prices_ws -- --ignored --nocapture`.
-//!
-//! The heartbeat test runs for `HYDROMANCER_WS_HEARTBEAT_SECS` (default 200)
-//! so at least three server pings are observed.
-#![cfg(all(feature = "client", feature = "ws"))]
+//! The `perpPrices` WebSocket: rows identical to REST, session resume with
+//! replay, and heartbeats over several minutes. The heartbeat test runs for
+//! `HYDROMANCER_WS_HEARTBEAT_SECS` (default 200) so at least three server
+//! pings are observed.
 
-use std::future::Future;
-use std::sync::atomic::{AtomicBool, Ordering};
-use std::sync::{Arc, Mutex};
+use std::sync::atomic::Ordering;
 use std::time::{Duration, Instant};
 
-use outcome_hydromancer_rs::Client;
-use outcome_hydromancer_rs::Network;
 use outcome_hydromancer_rs::prices::{PerpPriceHistoryRequest, PerpPriceRow};
-use outcome_hydromancer_rs::ws::{
-    Config, Connector, Error, Incoming, Output, Supervisor, Transport, TungsteniteConnector,
-};
+use outcome_hydromancer_rs::ws::Output;
+use outcome_hydromancer_rs::{Client, Network};
 
-fn key(var: &str) -> String {
-    std::env::var(var).unwrap_or_else(|_| panic!("{var} is not set"))
-}
-
-/// Raw wire log plus a kill switch, so tests can see undocumented shapes and
-/// force a disconnect.
-#[derive(Default)]
-struct Probe {
-    received: Vec<String>,
-    sent: Vec<String>,
-}
-
-#[derive(Clone, Default)]
-struct Controls {
-    probe: Arc<Mutex<Probe>>,
-    kill: Arc<AtomicBool>,
-    delay_next_connect: Arc<Mutex<Option<Duration>>>,
-    connects: Arc<Mutex<Vec<String>>>,
-}
-
-struct ProbedTransport<T: Transport> {
-    inner: T,
-    controls: Controls,
-}
-
-impl<T: Transport> Transport for ProbedTransport<T> {
-    fn send(
-        &mut self,
-        text: String,
-    ) -> impl Future<Output = outcome_hydromancer_rs::ws::Result<()>> + Send {
-        self.controls.probe.lock().unwrap().sent.push(text.clone());
-        self.inner.send(text)
-    }
-
-    async fn recv(&mut self) -> outcome_hydromancer_rs::ws::Result<Incoming> {
-        if self.controls.kill.swap(false, Ordering::SeqCst) {
-            return Ok(Incoming::Closed(Some("killed by test".into())));
-        }
-        let incoming = self.inner.recv().await?;
-        if let Incoming::Text(text) = &incoming {
-            self.controls
-                .probe
-                .lock()
-                .unwrap()
-                .received
-                .push(text.clone());
-        }
-        Ok(incoming)
-    }
-
-    fn close(&mut self) -> impl Future<Output = outcome_hydromancer_rs::ws::Result<()>> + Send {
-        self.inner.close()
-    }
-}
-
-struct ProbedConnector {
-    inner: TungsteniteConnector,
-    controls: Controls,
-}
-
-impl Connector for ProbedConnector {
-    type Transport = ProbedTransport<<TungsteniteConnector as Connector>::Transport>;
-
-    async fn connect(&mut self, url: &str) -> outcome_hydromancer_rs::ws::Result<Self::Transport> {
-        self.controls.connects.lock().unwrap().push(url.to_string());
-        let delay = self.controls.delay_next_connect.lock().unwrap().take();
-        if let Some(delay) = delay {
-            tokio::time::sleep(delay).await;
-        }
-        let inner = self.inner.connect(url).await?;
-        Ok(ProbedTransport {
-            inner,
-            controls: self.controls.clone(),
-        })
-    }
-}
-
-fn probed_supervisor(
-    network: Network,
-    key: String,
-    coins: &[&str],
-) -> (Supervisor<ProbedConnector>, Controls) {
-    let controls = Controls::default();
-    let connector = ProbedConnector {
-        inner: TungsteniteConnector::default(),
-        controls: controls.clone(),
-    };
-    let supervisor = Supervisor::new(
-        connector,
-        network.ws_url(),
-        key,
-        coins.to_vec(),
-        Config::default(),
-    )
-    .unwrap();
-    (supervisor, controls)
-}
-
-async fn next_within<C: Connector>(
-    supervisor: &mut Supervisor<C>,
-    deadline: Instant,
-) -> Result<Output, Error> {
-    let remaining = deadline.saturating_duration_since(Instant::now());
-    tokio::time::timeout(remaining, supervisor.next())
-        .await
-        .unwrap_or_else(|_| panic!("timed out waiting for next output"))
-}
-
-fn assert_row_shape(row: &PerpPriceRow) {
-    assert!(row.mark_px.parse::<f64>().unwrap() > 0.0, "{row:?}");
-    assert!(row.extra.is_empty(), "undocumented fields: {:?}", row.extra);
-    if row.dex == "hyperliquid" {
-        assert!(!row.coin.contains(':'));
-        assert_eq!(row.update_class, None, "native dex has no updateClass");
-    } else {
-        assert!(row.coin.starts_with(&format!("{}:", row.dex)), "{row:?}");
-        assert!(
-            matches!(
-                row.update_class.as_deref(),
-                Some("Deployer" | "Fallback" | "Normal")
-            ),
-            "{row:?}"
-        );
-    }
-}
+use crate::common::mainnet_key;
+use crate::common::ws::{assert_row_shape, next_within, probed_supervisor};
 
 async fn rest_row_for(rest: &Client, row: &PerpPriceRow) -> PerpPriceRow {
     // REST may lag the stream by a moment.
@@ -165,8 +34,8 @@ async fn rest_row_for(rest: &Client, row: &PerpPriceRow) -> PerpPriceRow {
 
 #[tokio::test]
 #[ignore = "needs HYDROMANCER_API_KEY_MAINNET and network"]
-async fn mainnet_streams_native_and_hip3_rows_identical_to_rest() {
-    let key = key("HYDROMANCER_API_KEY_MAINNET");
+async fn streams_native_and_hip3_rows_identical_to_rest() {
+    let key = mainnet_key();
     let rest = Client::new(Network::Mainnet, key.clone()).unwrap();
     let (mut supervisor, controls) = probed_supervisor(Network::Mainnet, key, &["BTC", "xyz:AAOI"]);
 
@@ -235,8 +104,8 @@ async fn mainnet_streams_native_and_hip3_rows_identical_to_rest() {
 
 #[tokio::test]
 #[ignore = "needs HYDROMANCER_API_KEY_MAINNET and network; ~7s"]
-async fn mainnet_reconnect_resumes_session_with_replay() {
-    let key = key("HYDROMANCER_API_KEY_MAINNET");
+async fn reconnect_resumes_session_with_replay() {
+    let key = mainnet_key();
     let (mut supervisor, controls) = probed_supervisor(Network::Mainnet, key, &["BTC"]);
 
     let deadline = Instant::now() + Duration::from_secs(60);
@@ -327,8 +196,8 @@ async fn mainnet_reconnect_resumes_session_with_replay() {
 
 #[tokio::test]
 #[ignore = "needs HYDROMANCER_API_KEY_MAINNET and network; runs ~200s"]
-async fn mainnet_heartbeat_keeps_connection_alive() {
-    let key = key("HYDROMANCER_API_KEY_MAINNET");
+async fn heartbeat_keeps_connection_alive() {
+    let key = mainnet_key();
     let secs: u64 = std::env::var("HYDROMANCER_WS_HEARTBEAT_SECS")
         .ok()
         .and_then(|s| s.parse().ok())
@@ -376,56 +245,4 @@ async fn mainnet_heartbeat_keeps_connection_alive() {
         last_frame_at.elapsed() < Duration::from_secs(5),
         "stream went quiet"
     );
-}
-
-/// As of 2026-09-02 testnet answers `Unsupported subscription type:
-/// perpPrices`. This test passes in either state and prints which one holds,
-/// so a testnet rollout is noticed without breaking CI.
-#[tokio::test]
-#[ignore = "needs HYDROMANCER_API_KEY_TESTNET and network"]
-async fn testnet_perp_prices_availability() {
-    let key = key("HYDROMANCER_API_KEY_TESTNET");
-    let (mut supervisor, _controls) = probed_supervisor(Network::Testnet, key, &["BTC"]);
-
-    let deadline = Instant::now() + Duration::from_secs(45);
-    let mut applied = false;
-    let mut frames = 0u32;
-    let mut rows = 0usize;
-    let mut unsupported = false;
-    while rows == 0 && !unsupported && Instant::now() < deadline {
-        let remaining = deadline.saturating_duration_since(Instant::now());
-        let Ok(output) = tokio::time::timeout(remaining, supervisor.next()).await else {
-            break;
-        };
-        match output.unwrap() {
-            Output::CoinSetApplied { coins } => {
-                assert_eq!(coins, ["BTC"]);
-                applied = true;
-            }
-            Output::Prices(frame) => {
-                frames += 1;
-                for row in frame.prices() {
-                    assert_row_shape(row);
-                }
-                rows += frame.prices().len();
-            }
-            Output::SubscriptionWarning(w) => println!("warning: {w:?}"),
-            Output::ServerError(e) if e.message.contains("Unsupported subscription type") => {
-                println!("testnet: {}", e.message);
-                unsupported = true;
-            }
-            Output::ServerError(e) => panic!("{e:?}"),
-            Output::Disconnected { reason, .. } => panic!("disconnected: {reason}"),
-            _ => {}
-        }
-    }
-    supervisor.close().await.unwrap();
-    if unsupported {
-        println!("testnet: perpPrices subscription unsupported");
-        return;
-    }
-    println!("testnet: applied={applied} frames={frames} rows={rows}");
-    assert!(applied, "testnet never acked perpPrices");
-    assert!(frames > 0, "testnet sent no block frames");
-    assert!(rows > 0, "testnet sent no BTC rounds in 45s");
 }

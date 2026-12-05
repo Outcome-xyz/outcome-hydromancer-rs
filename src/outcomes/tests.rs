@@ -1,6 +1,7 @@
 use serde_json::json;
 
 use super::*;
+use crate::fixtures::fixture;
 
 fn page(value: Value) -> OutcomesPage {
     serde_json::from_value(value).unwrap()
@@ -10,21 +11,18 @@ fn page(value: Value) -> OutcomesPage {
 /// mainnet 2026-11-13.
 #[test]
 fn recorded_mainnet_pages_parse() {
-    for body in [
-        include_str!(
-            "../../tests/fixtures/outcome_meta_2026-11-13/registered_outcomes_out_page0.json"
-        ),
-        include_str!(
-            "../../tests/fixtures/outcome_meta_2026-11-13/registered_outcomes_out_page1.json"
-        ),
+    for page in [
+        "registered_outcomes_out_page0.json",
+        "registered_outcomes_out_page1.json",
     ] {
-        let page: OutcomesPage = serde_json::from_str(body).unwrap();
+        let page: OutcomesPage =
+            serde_json::from_str(&fixture(&format!("outcome_meta_2026-11-13/{page}"))).unwrap();
         assert_ne!(page.outcomes.len(), 0);
         assert!(page.outcomes.iter().all(|o| o.registered_at.is_some()));
         assert!(page.questions.iter().all(|q| !q.named_outcomes.is_empty()));
     }
-    let overview: VenuesOverview = serde_json::from_str(include_str!(
-        "../../tests/fixtures/outcome_meta_2026-11-13/outcome_venues_overview.json"
+    let overview: VenuesOverview = serde_json::from_str(&fixture(
+        "outcome_meta_2026-11-13/outcome_venues_overview.json",
     ))
     .unwrap();
     let out = overview.venues.iter().find(|v| v.name == "out").unwrap();

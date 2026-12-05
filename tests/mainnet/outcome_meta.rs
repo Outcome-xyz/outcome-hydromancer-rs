@@ -1,19 +1,17 @@
-//! Live contract behind `outcome_meta_matching`: a narrowed
-//! `registeredOutcomes` search returns every row the whole venue would match. Ignored by default;
-//! run with `HYDROMANCER_API_KEY_MAINNET=… cargo test -p outcome-hydromancer-rs
-//! --features client,hyperliquid-compat --test live_outcome_meta_matching -- --ignored`.
-#![cfg(all(feature = "client", feature = "hyperliquid-compat"))]
+//! `outcome_meta_matching` (`hyperliquid-compat`): a narrowed
+//! `registeredOutcomes` search returns every row the whole venue would match.
 
 use std::collections::BTreeSet;
 
 use outcome_hydromancer_rs::{Client, Network};
 use serde_json::{Value, json};
 
+use crate::common::mainnet_key;
+
 const VENUE: &str = "out";
 
 fn client() -> Client {
-    let key = std::env::var("HYDROMANCER_API_KEY_MAINNET").expect("HYDROMANCER_API_KEY_MAINNET");
-    Client::new(Network::Mainnet, key).unwrap()
+    Client::new(Network::Mainnet, mainnet_key()).unwrap()
 }
 
 /// Every registered row of the venue, walking the cursor.

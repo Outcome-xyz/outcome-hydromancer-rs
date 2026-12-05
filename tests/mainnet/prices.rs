@@ -1,32 +1,19 @@
-//! Live checks against Hydromancer mainnet. Ignored by default; run with
-//! `HYDROMANCER_API_KEY_MAINNET=… cargo test --features client -- --ignored`.
-#![cfg(feature = "client")]
-
-use std::time::{SystemTime, UNIX_EPOCH};
+//! `perpPriceHistoryByTime`: native and HIP-3 rounds, the indexed tip that
+//! proves completeness, and a range split across many pages.
 
 use outcome_hydromancer_rs::prices::{PerpPriceHistoryRequest, PerpPriceRow};
 use outcome_hydromancer_rs::{Client, Network};
 
-fn client() -> Option<Client> {
-    let key = std::env::var("HYDROMANCER_API_KEY_MAINNET").ok()?;
-    Some(Client::new(Network::Mainnet, key).unwrap())
-}
+use crate::common::{mainnet_key, now_ms};
 
-fn now_ms() -> i64 {
-    SystemTime::now()
-        .duration_since(UNIX_EPOCH)
-        .unwrap()
-        .as_millis()
-        .try_into()
-        .unwrap()
+fn client() -> Client {
+    Client::new(Network::Mainnet, mainnet_key()).unwrap()
 }
 
 #[tokio::test]
 #[ignore = "needs HYDROMANCER_API_KEY_MAINNET and network"]
 async fn native_btc_rounds_are_recent_and_complete() {
-    let Some(client) = client() else {
-        panic!("HYDROMANCER_API_KEY_MAINNET is not set");
-    };
+    let client = client();
     let end = now_ms();
     let request = PerpPriceHistoryRequest::new("BTC", end - 30_000).end_time(end);
     let rows = client.perp_price_history(&request).await.unwrap().rows;
@@ -50,9 +37,7 @@ async fn native_btc_rounds_are_recent_and_complete() {
 #[tokio::test]
 #[ignore = "needs HYDROMANCER_API_KEY_MAINNET and network"]
 async fn hip3_xyz_aaoi_rounds_carry_update_class() {
-    let Some(client) = client() else {
-        panic!("HYDROMANCER_API_KEY_MAINNET is not set");
-    };
+    let client = client();
     let end = now_ms();
     let request = PerpPriceHistoryRequest::new("xyz:AAOI", end - 30_000).end_time(end);
     let rows = client.perp_price_history(&request).await.unwrap().rows;
@@ -81,9 +66,7 @@ async fn hip3_xyz_aaoi_rounds_carry_update_class() {
 #[tokio::test]
 #[ignore = "needs HYDROMANCER_API_KEY_MAINNET and network"]
 async fn explicit_dex_filter_matches_prefixed_coin() {
-    let Some(client) = client() else {
-        panic!("HYDROMANCER_API_KEY_MAINNET is not set");
-    };
+    let client = client();
     let end = now_ms();
     let request = PerpPriceHistoryRequest::new("xyz:AAOI", end - 30_000)
         .end_time(end)
@@ -96,9 +79,7 @@ async fn explicit_dex_filter_matches_prefixed_coin() {
 #[tokio::test]
 #[ignore = "needs HYDROMANCER_API_KEY_MAINNET and network"]
 async fn include_height_proves_a_window_that_just_closed() {
-    let Some(client) = client() else {
-        panic!("HYDROMANCER_API_KEY_MAINNET is not set");
-    };
+    let client = client();
     let end = now_ms();
     let request = PerpPriceHistoryRequest::new("BTC", end - 30_000).end_time(end);
     let history = client.perp_price_history(&request).await.unwrap();
@@ -122,9 +103,7 @@ async fn include_height_proves_a_window_that_just_closed() {
 #[tokio::test]
 #[ignore = "needs HYDROMANCER_API_KEY_MAINNET and network"]
 async fn include_height_covers_a_past_window_on_native_and_hip3() {
-    let Some(client) = client() else {
-        panic!("HYDROMANCER_API_KEY_MAINNET is not set");
-    };
+    let client = client();
     let now = now_ms();
     let (start, end) = (now - 120_000, now - 60_000);
     for coin in ["BTC", "xyz:AAOI"] {
@@ -150,9 +129,7 @@ async fn include_height_covers_a_past_window_on_native_and_hip3() {
 #[tokio::test]
 #[ignore = "needs HYDROMANCER_API_KEY_MAINNET and network"]
 async fn a_full_page_reports_its_last_row_and_a_short_page_the_tip() {
-    let Some(client) = client() else {
-        panic!("HYDROMANCER_API_KEY_MAINNET is not set");
-    };
+    let client = client();
     let now = now_ms();
     let start = now - 86_400_000;
     let full = serde_json::json!({"type": "perpPriceHistoryByTime", "coin": "BTC",
@@ -182,9 +159,7 @@ async fn a_full_page_reports_its_last_row_and_a_short_page_the_tip() {
 #[tokio::test]
 #[ignore = "needs HYDROMANCER_API_KEY_MAINNET and network"]
 async fn a_subdivided_twelve_hour_range_is_observed_through_its_end() {
-    let Some(client) = client() else {
-        panic!("HYDROMANCER_API_KEY_MAINNET is not set");
-    };
+    let client = client();
     let start = 1_790_813_771_271;
     let end = start + 12 * 3_600_000;
     let request = PerpPriceHistoryRequest::new("BTC", start).end_time(end);

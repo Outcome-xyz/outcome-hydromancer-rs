@@ -56,6 +56,10 @@ pub mod prices;
 #[cfg(feature = "ws")]
 pub mod ws;
 
+#[cfg(test)]
+#[path = "../tests/common/fixtures.rs"]
+mod fixtures;
+
 #[cfg(any(feature = "client", feature = "blocking"))]
 pub use error::{Error, Result};
 #[cfg(feature = "blocking")]

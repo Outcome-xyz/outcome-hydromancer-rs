@@ -4,10 +4,15 @@
 all-features = true
 
 [advisories]
-# The default RustSec advisory database. No exceptions: add one only with an
-# `id`, a `reason`, and the condition for removing it.
+# The default RustSec advisory database. Each exception names its `id`, a
+# `reason`, and the condition for removing it.
 yanked = "deny"
-ignore = []
+ignore = [
+    # paste is unmaintained; a build-time proc-macro of alloy-primitives, reached only
+    # through the outcome-hip4 dev-dependency. Nothing of it is in this library or its
+    # users' builds. Remove when alloy drops paste.
+    { id = "RUSTSEC-2024-0436", reason = "build-time proc-macro inside alloy, dev-dependency only" },
+]
 
 [licenses]
 allow = ["MIT", "Apache-2.0", "BSD-3-Clause", "ISC", "Unicode-3.0"]

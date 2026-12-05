@@ -1,4 +1,5 @@
 use super::*;
+use crate::fixtures::fixture;
 use crate::messages::ServerMessage;
 use serde_json::json;
 
@@ -30,10 +31,8 @@ fn question_settle_carries_child_settles_and_winner() {
 /// Frames recorded live on mainnet (all venues) through a top-of-hour rollover.
 #[test]
 fn recorded_mainnet_frames_parse() {
-    let frames: Vec<Value> = serde_json::from_str(include_str!(
-        "../../tests/fixtures/hip4_market_events_2026-11-19.json"
-    ))
-    .unwrap();
+    let frames: Vec<Value> =
+        serde_json::from_str(&fixture("hip4_market_events_2026-11-19.json")).unwrap();
     assert_ne!(frames.len(), 0, "fixture holds no frames");
     for frame in frames {
         let ServerMessage::Hip4MarketEvents(frame) = serde_json::from_value(frame).unwrap() else {

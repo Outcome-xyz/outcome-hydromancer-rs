@@ -167,9 +167,14 @@ pub fn render_settled_outcome(outcome: u64, body: &Value) -> Value {
     if let Some(fraction) = row.get("settleFraction").and_then(Value::as_str) {
         settled.insert("settleFraction".into(), Value::from(hl_decimal(fraction)));
     }
-    if let Some(details) = row.get("settleDetails").and_then(Value::as_str) {
-        settled.insert("details".into(), Value::from(details));
-    }
+    // Hyperliquid always sends `details` and typed readers (outcome-hip4's
+    // `SettledOutcome`) require it. Hydromancer has no text where Hyperliquid
+    // writes a template marker, so that case renders as empty.
+    let details = row
+        .get("settleDetails")
+        .and_then(Value::as_str)
+        .unwrap_or_default();
+    settled.insert("details".into(), Value::from(details));
     Value::Object(settled)
 }
 

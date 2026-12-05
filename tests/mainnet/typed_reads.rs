@@ -1,31 +1,14 @@
-//! Live checks that the typed models decode what Hydromancer mainnet sends
-//! today, through both clients. Ignored by default; run with
-//! `HYDROMANCER_API_KEY_MAINNET=… cargo test --features client,blocking --test live_typed_reads -- --ignored`.
-#![cfg(all(feature = "client", feature = "blocking"))]
-
-use std::time::{SystemTime, UNIX_EPOCH};
+//! The typed models against what mainnet sends today, through both clients.
 
 use outcome_hydromancer_rs::prices::{OraclePriceHistoryRequest, PerpPriceHistoryRequest};
 use outcome_hydromancer_rs::{BlockingClient, Client, Network};
 
-fn key() -> String {
-    std::env::var("HYDROMANCER_API_KEY_MAINNET").expect("HYDROMANCER_API_KEY_MAINNET is not set")
-}
-
-fn now_ms() -> i64 {
-    i64::try_from(
-        SystemTime::now()
-            .duration_since(UNIX_EPOCH)
-            .unwrap()
-            .as_millis(),
-    )
-    .unwrap()
-}
+use crate::common::{mainnet_key, now_ms};
 
 #[tokio::test]
 #[ignore = "needs HYDROMANCER_API_KEY_MAINNET and network"]
 async fn venues_and_every_registered_outcome_decode() {
-    let client = Client::new(Network::Mainnet, key()).unwrap();
+    let client = Client::new(Network::Mainnet, mainnet_key()).unwrap();
     let venues = client.outcome_venues().await.unwrap();
     assert!(
         venues.iter().any(|venue| venue.is_active),
@@ -54,7 +37,7 @@ async fn venues_and_every_registered_outcome_decode() {
 #[tokio::test]
 #[ignore = "needs HYDROMANCER_API_KEY_MAINNET and network"]
 async fn settled_pages_by_id_reads_and_candles_decode() {
-    let client = Client::new(Network::Mainnet, key()).unwrap();
+    let client = Client::new(Network::Mainnet, mainnet_key()).unwrap();
     let page = client.settled_outcomes(None, 100).await.unwrap();
     assert_ne!(page.outcomes.len(), 0, "no settled outcomes");
     assert!(
@@ -98,7 +81,7 @@ async fn settled_pages_by_id_reads_and_candles_decode() {
 #[test]
 #[ignore = "needs HYDROMANCER_API_KEY_MAINNET and network"]
 fn the_blocking_client_reads_the_same_shapes() {
-    let client = BlockingClient::new(Network::Mainnet, key()).unwrap();
+    let client = BlockingClient::new(Network::Mainnet, mainnet_key()).unwrap();
     assert_ne!(client.outcome_venues().unwrap().len(), 0);
     assert_ne!(
         client.registered_outcomes(None, 5).unwrap().outcomes.len(),

@@ -32,7 +32,8 @@ features:
       RUSTDOCFLAGS="-D warnings" cargo doc --locked --no-deps --no-default-features --features "$feature"
     done
 
-# Check the crate still builds on the minimum Rust version in Cargo.toml.
+# Check the library builds on the minimum Rust version in Cargo.toml. Tests and
+# examples are left out: their dev-dependencies may need a newer Rust.
 msrv:
     #!/usr/bin/env zsh
     set -euo pipefail
@@ -41,7 +42,7 @@ msrv:
       print -u2 "missing  Rust ${version}; install with: rustup toolchain install ${version} --profile minimal"
       exit 1
     fi
-    cargo "+${version}" check --locked --all-targets --all-features
+    cargo "+${version}" check --locked --lib --all-features
 
 # Check advisories, licences, duplicates, wildcards and sources (deny.toml).
 deny:
@@ -70,9 +71,12 @@ live:
     #!/usr/bin/env zsh
     set -euo pipefail
     [[ -n "${HYDROMANCER_API_KEY_MAINNET:-}" ]] || { print -u2 "missing  HYDROMANCER_API_KEY_MAINNET"; exit 1; }
-    skip=()
-    [[ -n "${HYDROMANCER_API_KEY_TESTNET:-}" ]] || skip=(--skip testnet)
-    cargo test --locked --all-features -- --ignored "${skip[@]}"
+    cargo test --locked --all-features --test mainnet -- --ignored
+    if [[ -n "${HYDROMANCER_API_KEY_TESTNET:-}" ]]; then
+      cargo test --locked --all-features --test testnet -- --ignored
+    else
+      print "skipped  testnet (HYDROMANCER_API_KEY_TESTNET is not set)"
+    fi
 
 # Verify the tools the recipes above need.
 doctor:
