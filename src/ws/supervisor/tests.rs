@@ -1,8 +1,9 @@
 use std::sync::{Arc, Mutex};
 
-use serde_json::{json, Value};
+use serde_json::{Value, json};
 
 use super::*;
+use crate::prices::PerpPriceRow;
 use crate::ws::stream::{Incoming, Transport};
 
 type Script = VecDeque<Incoming>;
@@ -13,12 +14,12 @@ struct FakeTransport {
 }
 
 impl Transport for FakeTransport {
-    async fn send(&mut self, text: String) -> Result<()> {
+    fn send(&mut self, text: String) -> impl Future<Output = Result<()>> + Send {
         self.sent
             .lock()
             .unwrap()
             .push(serde_json::from_str(&text).unwrap());
-        Ok(())
+        std::future::ready(Ok(()))
     }
 
     async fn recv(&mut self) -> Result<Incoming> {
@@ -29,8 +30,8 @@ impl Transport for FakeTransport {
         }
     }
 
-    async fn close(&mut self) -> Result<()> {
-        Ok(())
+    fn close(&mut self) -> impl Future<Output = Result<()>> + Send {
+        std::future::ready(Ok(()))
     }
 }
 
@@ -44,16 +45,17 @@ struct FakeConnector {
 impl Connector for FakeConnector {
     type Transport = FakeTransport;
 
-    async fn connect(&mut self, url: &str) -> Result<FakeTransport> {
+    fn connect(&mut self, url: &str) -> impl Future<Output = Result<FakeTransport>> + Send {
         self.urls.lock().unwrap().push(url.to_string());
-        let script = self
+        let transport = self
             .connections
             .pop_front()
-            .ok_or_else(|| Error::Protocol("no scripted connection left".into()))?;
-        Ok(FakeTransport {
-            script,
-            sent: Arc::clone(&self.sent),
-        })
+            .ok_or_else(|| Error::Protocol("no scripted connection left".into()))
+            .map(|script| FakeTransport {
+                script,
+                sent: Arc::clone(&self.sent),
+            });
+        std::future::ready(transport)
     }
 }
 
@@ -63,36 +65,36 @@ struct FakeFiller {
 }
 
 impl GapFiller for FakeFiller {
-    async fn fill(
+    fn fill(
         &self,
         coin: &str,
         from_ms: i64,
         until_ms: i64,
-    ) -> std::result::Result<Vec<PerpPriceRow>, String> {
+    ) -> impl Future<Output = std::result::Result<Vec<PerpPriceRow>, FillError>> + Send {
         self.calls
             .lock()
             .unwrap()
             .push((coin.to_string(), from_ms, until_ms));
-        self.result.clone()
+        std::future::ready(self.result.clone().map_err(Into::into))
     }
 }
 
-fn text(value: Value) -> Incoming {
+fn text(value: &Value) -> Incoming {
     Incoming::Text(value.to_string())
 }
 
 fn connected(session: &str) -> Incoming {
-    text(json!({"type": "connected", "clientId": "c", "sessionId": session}))
+    text(&json!({"type": "connected", "clientId": "c", "sessionId": session}))
 }
 
 fn reconnected(session: &str) -> Incoming {
     text(
-        json!({"type": "reconnected", "clientId": "c", "sessionId": session, "channels": ["perpPrices"]}),
+        &json!({"type": "reconnected", "clientId": "c", "sessionId": session, "channels": ["perpPrices"]}),
     )
 }
 
 fn ack(request_id: &str, coins: &[&str]) -> Incoming {
-    text(json!({
+    text(&json!({
         "type": "subscriptionUpdate", "requestId": request_id, "operation": "subscribe",
         "subscription": {"type": "perpPrices", "coins": coins},
         "subscribed": ["perpPrices"], "failed": []
@@ -103,7 +105,7 @@ const T0: i64 = 1_788_000_000_000;
 
 fn row_value(coin: &str, block: u64) -> Value {
     json!({
-        "time": T0 + block as i64,
+        "time": T0 + block.cast_signed(),
         "blockNumber": block,
         "dex": if coin.contains(':') { "xyz" } else { "hyperliquid" },
         "coin": coin,
@@ -116,22 +118,22 @@ fn row(coin: &str, block: u64) -> PerpPriceRow {
 }
 
 fn frame(seq: u64, block: u64, rows: Vec<Value>) -> Incoming {
-    text(json!({
+    text(&json!({
         "type": "perpPrices", "channel": "perpPrices", "seq": seq,
-        "cursor": format!("{block}:{}", T0 + block as i64),
-        "data": {"height": block, "timestamp": T0 + block as i64, "prices": rows}
+        "cursor": format!("{block}:{}", T0 + block.cast_signed()),
+        "data": {"height": block, "timestamp": T0 + block.cast_signed(), "prices": Value::Array(rows)}
     }))
 }
 
 fn replay(has_gap: bool, rows: Vec<Value>) -> Incoming {
     let mut value = json!({
         "type": "replay", "channel": "perpPrices", "cursor": "900:1788000000900",
-        "count": rows.len(), "chunk": 1, "totalChunks": 1, "data": rows
+        "count": rows.len(), "chunk": 1, "totalChunks": 1, "data": Value::Array(rows)
     });
     if has_gap {
         value["hasGap"] = json!(true);
     }
-    text(value)
+    text(&value)
 }
 
 fn config() -> Config {
@@ -367,20 +369,24 @@ async fn gap_without_filler_or_beyond_window_is_reported() {
     let out = take(&mut s, 6).await;
     assert!(
         matches!(&out[5], Output::Gap { after_cursor: Some(c), until_ms: Some(u), reason }
-            if c == "10:1788000000010" && *u == T0 + 50 && reason.contains("no gap filler"))
+            if c == "10:1788000000010" && *u == T0 + 50 && *reason == GapReason::NoFiller)
     );
 
     let (s, _, _) = supervisor(scripts(), &["BTC"]);
     let filler = FakeFiller {
-        calls: Default::default(),
+        calls: Arc::default(),
         result: Ok(vec![]),
     };
     let mut s = s.with_gap_filler(filler);
     s.config.gap_fill_window = Duration::from_millis(1);
     let out = take(&mut s, 6).await;
-    assert!(
-        matches!(&out[5], Output::Gap { reason, .. } if reason.contains("exceeds fill window"))
-    );
+    assert!(matches!(
+        &out[5],
+        Output::Gap {
+            reason: GapReason::TooWide { window_ms: 1, .. },
+            ..
+        }
+    ));
 }
 
 #[tokio::test]
@@ -402,12 +408,15 @@ async fn rest_failure_during_fill_is_a_gap_not_silence() {
         &["BTC"],
     );
     let filler = FakeFiller {
-        calls: Default::default(),
+        calls: Arc::default(),
         result: Err("HTTP 500".into()),
     };
     let mut s = s.with_gap_filler(filler);
     let out = take(&mut s, 6).await;
-    assert!(matches!(&out[5], Output::Gap { reason, .. } if reason.contains("HTTP 500")));
+    assert!(matches!(
+        &out[5],
+        Output::Gap { reason: GapReason::FillFailed { coin, error }, .. } if coin == "BTC" && error == "HTTP 500"
+    ));
 }
 
 #[tokio::test]
@@ -429,7 +438,7 @@ async fn server_error_clears_pending_ack() {
         vec![vec![
             connected("s1"),
             text(
-                json!({"type": "error", "requestId": "perpPrices-1", "message": "Too many coins", "code": "too_many_coins"}),
+                &json!({"type": "error", "requestId": "perpPrices-1", "message": "Too many coins", "code": "too_many_coins"}),
             ),
             frame(1, 10, vec![]),
             Incoming::Closed(None),
@@ -455,7 +464,7 @@ async fn coin_set_changes_apply_on_ack_and_survive_session_loss() {
                 ack("perpPrices-1", &["BTC"]),
                 ack("perpPrices-2", &["ETH"]),
                 text(
-                    json!({"type": "subscriptionUpdate", "requestId": "perpPrices-3", "operation": "unsubscribe", "unsubscribed": ["perpPrices"]}),
+                    &json!({"type": "subscriptionUpdate", "requestId": "perpPrices-3", "operation": "unsubscribe", "unsubscribed": ["perpPrices"]}),
                 ),
                 Incoming::Closed(None),
             ],
@@ -533,7 +542,8 @@ fn backoff_grows_and_is_capped() {
     let max = Duration::from_millis(450);
     let expected = [100u64, 200, 400, 450, 450, 450];
     for (attempt, expected) in (1u32..).zip(expected) {
-        let got = backoff_with_jitter(initial, max, attempt, 1.0).as_millis() as u64;
+        let got =
+            u64::try_from(backoff_with_jitter(initial, max, attempt, 1.0).as_millis()).unwrap();
         assert_eq!(got, expected, "attempt {attempt}");
     }
 }

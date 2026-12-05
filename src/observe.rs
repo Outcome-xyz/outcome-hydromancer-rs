@@ -1,19 +1,26 @@
-//! Hooks for the caller's metrics and logs. The crate reports each HTTP
-//! attempt and each failed operation; the caller decides where they go.
+//! Hooks for the caller's metrics and logs. The clients report each HTTP
+//! attempt and each failed read; the caller decides where they go.
 
 use std::time::Duration;
 
-/// Outcome of one HTTP attempt.
+/// How one HTTP attempt ended, coarse enough for a metric label.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[non_exhaustive]
 pub enum CallResult {
+    /// A 2xx response.
     Success,
+    /// A non-2xx response other than 429, or a connection failure.
     Error,
+    /// The request timed out.
     Timeout,
+    /// A 429 response.
     RateLimited,
 }
 
 impl CallResult {
-    pub fn as_str(self) -> &'static str {
+    /// A stable lowercase label.
+    #[must_use]
+    pub const fn as_str(self) -> &'static str {
         match self {
             Self::Success => "success",
             Self::Error => "error",
@@ -21,27 +28,44 @@ impl CallResult {
             Self::RateLimited => "rate_limited",
         }
     }
+}
 
-    pub fn parse(value: &str) -> Option<Self> {
-        match value {
-            "success" => Some(Self::Success),
-            "error" => Some(Self::Error),
-            "timeout" => Some(Self::Timeout),
-            "rate_limited" => Some(Self::RateLimited),
-            _ => None,
+/// One finished HTTP attempt.
+#[derive(Clone, Copy, Debug)]
+#[non_exhaustive]
+pub struct Call<'a> {
+    /// The `/info` request type, such as `registeredOutcomes`.
+    pub kind: &'a str,
+    /// How the attempt ended.
+    pub result: CallResult,
+    /// Wall time from sending the request to reading the whole response.
+    pub elapsed: Duration,
+}
+
+#[cfg(any(feature = "client", feature = "blocking", test))]
+impl<'a> Call<'a> {
+    pub(crate) fn new(kind: &'a str, result: CallResult, elapsed: Duration) -> Self {
+        Self {
+            kind,
+            result,
+            elapsed,
         }
     }
 }
 
+/// Receives the clients' metrics and failure reports. Both methods default to
+/// doing nothing; implement the ones you need.
 pub trait Observer: Send + Sync {
-    /// One HTTP attempt finished.
-    fn call(&self, _operation: &'static str, _result: CallResult, _elapsed: Duration) {}
+    /// One HTTP attempt finished. A rate-limited request that is retried
+    /// reports each attempt.
+    fn call(&self, _call: &Call<'_>) {}
 
-    /// An operation failed after any retries.
-    fn failure(&self, _operation: &str, _error: &(dyn std::error::Error + 'static)) {}
+    /// A read failed after any retries. `kind` is the `/info` request type.
+    fn failure(&self, _kind: &str, _error: &(dyn std::error::Error + 'static)) {}
 }
 
 /// Reports nothing; the default for every client.
+#[derive(Debug, Clone, Copy, Default)]
 pub struct NoopObserver;
 
 impl Observer for NoopObserver {}

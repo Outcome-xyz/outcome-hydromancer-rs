@@ -32,8 +32,8 @@ impl Transport for FakeTransport {
         }
     }
 
-    async fn close(&mut self) -> Result<()> {
-        Ok(())
+    fn close(&mut self) -> impl Future<Output = Result<()>> + Send {
+        std::future::ready(Ok(()))
     }
 
     async fn ping(&mut self) -> Result<()> {
@@ -61,39 +61,40 @@ struct FakeConnector {
 impl Connector for FakeConnector {
     type Transport = FakeTransport;
 
-    async fn connect(&mut self, url: &str) -> Result<FakeTransport> {
+    fn connect(&mut self, url: &str) -> impl Future<Output = Result<FakeTransport>> + Send {
         self.urls.lock().unwrap().push(url.to_string());
-        let script = self
+        let transport = self
             .connections
             .pop_front()
-            .ok_or_else(|| Error::Protocol("no scripted connection left".into()))?;
-        Ok(FakeTransport {
-            script: Arc::new(Mutex::new(script.into())),
-            sent: Arc::clone(&self.sent),
-            pings: Arc::clone(&self.pings),
-            answer_pings: self.answer_pings,
-            stuck_writes: self.stuck_writes,
-        })
+            .ok_or_else(|| Error::Protocol("no scripted connection left".into()))
+            .map(|script| FakeTransport {
+                script: Arc::new(Mutex::new(script.into())),
+                sent: Arc::clone(&self.sent),
+                pings: Arc::clone(&self.pings),
+                answer_pings: self.answer_pings,
+                stuck_writes: self.stuck_writes,
+            });
+        std::future::ready(transport)
     }
 }
 
-fn text(value: Value) -> Incoming {
+fn text(value: &Value) -> Incoming {
     Incoming::Text(value.to_string())
 }
 
 fn connected(session: &str) -> Incoming {
-    text(json!({"type": "connected", "clientId": "c", "sessionId": session}))
+    text(&json!({"type": "connected", "clientId": "c", "sessionId": session}))
 }
 
 fn reconnected(session: &str) -> Incoming {
-    text(json!({
+    text(&json!({
         "type": "reconnected", "clientId": "c", "sessionId": session,
         "subscriptions": ["hip4MarketEvents"], "channels": ["hip4MarketEvents"], "lastSeq": 0
     }))
 }
 
 fn ack() -> Incoming {
-    text(json!({
+    text(&json!({
         "type": "subscriptionUpdate", "requestId": "hip4MarketEvents-1",
         "operation": "subscribe", "subscription": {"type": "hip4MarketEvents"},
         "subscribed": ["hip4MarketEvents"], "failed": []
@@ -117,10 +118,10 @@ fn frame(seq: u64, events: Vec<Value>) -> Incoming {
         .first()
         .and_then(|e| e["blockNumber"].as_u64())
         .unwrap_or(0);
-    text(json!({
+    text(&json!({
         "type": "hip4MarketEvents", "channel": "hip4MarketEvents", "seq": seq,
         "cursor": format!("{block}:1792161061401:0:2:13228"),
-        "events": events, "chunk": 1, "totalChunks": 1, "batchId": 28247777
+        "events": Value::Array(events), "chunk": 1, "totalChunks": 1, "batchId": 28247777
     }))
 }
 
@@ -255,13 +256,13 @@ async fn a_live_frame_during_an_unfinished_replay_does_not_move_the_cursor() {
             vec![connected("s1"), ack(), Incoming::Closed(None)],
             vec![
                 reconnected("s1"),
-                text(json!({
+                text(&json!({
                     "type": "replay", "channel": "hip4MarketEvents",
                     "cursor": "11:1:0:2:5", "chunk": 1, "totalChunks": 2,
                     "data": [event(5, 11)]
                 })),
                 frame(9, vec![event(9, 20)]),
-                text(json!({
+                text(&json!({
                     "type": "replay", "channel": "hip4MarketEvents",
                     "cursor": "12:1:0:2:6", "chunk": 2, "totalChunks": 2,
                     "data": [event(6, 12)]
@@ -365,7 +366,7 @@ async fn resumes_with_session_and_cursor_and_keeps_the_subscription() {
 #[tokio::test]
 async fn a_resume_without_the_channel_resubscribes_before_going_live() {
     let without = || {
-        text(json!({
+        text(&json!({
             "type": "reconnected", "clientId": "c", "sessionId": "s1",
             "subscriptions": [], "channels": [], "lastSeq": 0
         }))
@@ -406,7 +407,7 @@ async fn an_unsubscribe_after_the_ack_drops_the_connection() {
             vec![
                 connected("s1"),
                 ack(),
-                text(json!({
+                text(&json!({
                     "type": "subscriptionUpdate", "requestId": "hip4MarketEvents-9",
                     "operation": "unsubscribe", "unsubscribed": ["hip4MarketEvents"]
                 })),
@@ -431,7 +432,7 @@ async fn a_subscribe_error_after_the_ack_drops_the_connection() {
             vec![
                 connected("s1"),
                 ack(),
-                text(json!({
+                text(&json!({
                     "type": "error", "requestId": "hip4MarketEvents-1",
                     "message": "subscription failed", "code": "internal"
                 })),
@@ -468,7 +469,7 @@ async fn a_new_session_after_a_drop_reports_a_gap_and_resubscribes() {
     assert_eq!(
         out[2],
         Hip4Output::Gap {
-            reason: "session lost".into()
+            reason: Hip4GapReason::SessionLost
         }
     );
     assert_eq!(
@@ -522,7 +523,7 @@ async fn a_stored_session_the_server_lost_is_a_gap() {
     assert_eq!(
         out[0],
         Hip4Output::Gap {
-            reason: "session lost".into()
+            reason: Hip4GapReason::SessionLost
         }
     );
     assert!(matches!(out[1], Hip4Output::Live { resumed: false, .. }));
@@ -547,7 +548,10 @@ async fn a_seq_jump_is_a_gap() {
     assert_eq!(
         out[2],
         Hip4Output::Gap {
-            reason: "seq 3, expected 2".into()
+            reason: Hip4GapReason::SeqJump {
+                expected: 2,
+                got: 3
+            }
         }
     );
     assert_eq!(ids(&out[3]), vec![2]);
@@ -579,7 +583,7 @@ async fn replay_chunks_are_events_and_has_gap_is_reported() {
             vec![connected("s1"), ack(), Incoming::Closed(None)],
             vec![
                 reconnected("s1"),
-                text(json!({
+                text(&json!({
                     "type": "replay", "channel": "hip4MarketEvents", "hasGap": true,
                     "cursor": "11:1:0:2:5", "chunk": 1, "totalChunks": 1,
                     "data": [event(5, 11)]
@@ -596,7 +600,7 @@ async fn replay_chunks_are_events_and_has_gap_is_reported() {
     assert_eq!(
         out[3],
         Hip4Output::Gap {
-            reason: "replay hasGap".into()
+            reason: Hip4GapReason::ReplayGap
         }
     );
     assert!(matches!(&out[4], Hip4Output::Events { replay: true, .. }));

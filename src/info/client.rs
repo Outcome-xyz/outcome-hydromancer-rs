@@ -1,0 +1,401 @@
+//! The async client.
+
+use std::sync::Arc;
+use std::time::{Duration, Instant};
+
+use serde_json::Value;
+
+use super::retry::RateLimitRetry;
+use super::{Plan, RawResponse, Settings, plans, request_kind};
+use crate::candles::Candle;
+use crate::error::{Error, Result};
+use crate::network::Network;
+use crate::observe::Observer;
+use crate::outcomes::{Outcomes, OutcomesPage, Venue};
+use crate::prices::{
+    OraclePriceHistoryRequest, OraclePriceRow, PerpPriceHistoryRequest, PerpPriceRow, PriceHistory,
+};
+
+/// Async client for Hydromancer's `/info` endpoint, authenticated with a
+/// bearer API key. Rate-limited (429) requests are retried per
+/// [`RateLimitRetry`]; nothing else is retried. `BlockingClient` (the
+/// `blocking` feature) has the same methods without `async`.
+#[derive(Clone)]
+pub struct Client {
+    http: reqwest::Client,
+    settings: Settings,
+}
+
+impl Client {
+    /// Client for `network`.
+    ///
+    /// # Errors
+    ///
+    /// [`Error::InvalidRequest`] when `key` is empty, [`Error::Http`] when the
+    /// HTTP client cannot be built.
+    pub fn new(network: Network, key: String) -> Result<Self> {
+        Self::with_base(network.api_base(), key)
+    }
+
+    /// Client for another deployment of the API, such as a proxy or a mock
+    /// server. `api_base` has no trailing `/info`.
+    ///
+    /// # Errors
+    ///
+    /// [`Error::InvalidRequest`] when `key` is empty, [`Error::Http`] when the
+    /// HTTP client cannot be built.
+    pub fn with_base(api_base: &str, key: String) -> Result<Self> {
+        let settings = Settings::new(api_base, key)?;
+        Ok(Self {
+            http: build(settings.timeout)?,
+            settings,
+        })
+    }
+
+    /// Report each attempt and each failed read to `observer`.
+    #[must_use]
+    pub fn with_observer(mut self, observer: Arc<dyn Observer>) -> Self {
+        self.settings.observer = observer;
+        self
+    }
+
+    /// Replace the rate-limit retry policy.
+    #[must_use]
+    pub fn with_retry(mut self, retry: RateLimitRetry) -> Self {
+        self.settings.retry = retry;
+        self
+    }
+
+    /// Replace the default 20-second bound on one request, which covers
+    /// connecting through reading the whole body. Retries get their own.
+    ///
+    /// # Errors
+    ///
+    /// [`Error::Http`] when the HTTP client cannot be rebuilt.
+    pub fn with_timeout(mut self, timeout: Duration) -> Result<Self> {
+        self.http = build(timeout)?;
+        self.settings.timeout = timeout;
+        Ok(self)
+    }
+
+    /// Replace the default 8 MiB cap on one response body. A larger
+    /// response fails with [`Error::ResponseTooLarge`].
+    #[must_use]
+    pub fn with_response_limit(mut self, max_bytes: u64) -> Self {
+        self.settings.response_limit = max_bytes;
+        self
+    }
+
+    /// Send any `/info` body and return the decoded response. The typed
+    /// methods below are built on this.
+    ///
+    /// # Errors
+    ///
+    /// [`Error::Status`] for a non-2xx response after any retries,
+    /// [`Error::Timeout`], [`Error::ResponseTooLarge`], [`Error::Http`] when
+    /// the request fails, [`Error::Json`] when the body is not JSON.
+    pub async fn info(&self, payload: &Value) -> Result<Value> {
+        let kind = request_kind(payload);
+        self.send(kind, payload)
+            .await
+            .map_err(|error| self.settings.failed(kind, error))
+    }
+
+    /// Every venue from `outcomeVenuesOverview`, active or not.
+    ///
+    /// # Errors
+    ///
+    /// As [`info`](Self::info); [`Error::Json`] when the body is not a venue list.
+    pub async fn outcome_venues(&self) -> Result<Vec<Venue>> {
+        self.run(plans::venues()).await
+    }
+
+    /// One page of registered (unsettled) outcomes, newest first, optionally
+    /// for one venue. `limit` is at most 100; for every page use
+    /// [`all_registered_outcomes`](Self::all_registered_outcomes).
+    ///
+    /// # Errors
+    ///
+    /// [`Error::InvalidRequest`] for a `limit` outside 1..=100; otherwise as
+    /// [`info`](Self::info), and [`Error::Json`] when the body is not an
+    /// outcomes page.
+    pub async fn registered_outcomes(
+        &self,
+        venue: Option<&str>,
+        limit: usize,
+    ) -> Result<OutcomesPage> {
+        self.run(plans::outcomes_page("registeredOutcomes", venue, limit)?)
+            .await
+    }
+
+    /// One page of settled outcomes, newest first, optionally for one venue.
+    ///
+    /// # Errors
+    ///
+    /// As [`registered_outcomes`](Self::registered_outcomes).
+    pub async fn settled_outcomes(
+        &self,
+        venue: Option<&str>,
+        limit: usize,
+    ) -> Result<OutcomesPage> {
+        self.run(plans::outcomes_page("settledOutcomes", venue, limit)?)
+            .await
+    }
+
+    /// Every registered (unsettled) outcome and question, optionally for one
+    /// venue, following the cursor through every page.
+    ///
+    /// # Errors
+    ///
+    /// As [`registered_outcomes`](Self::registered_outcomes), plus
+    /// [`Error::Incomplete`] past 50 pages and [`Error::UnexpectedResponse`]
+    /// when the server repeats a cursor.
+    pub async fn all_registered_outcomes(&self, venue: Option<&str>) -> Result<Outcomes> {
+        self.run(plans::all_registered(venue)).await
+    }
+
+    /// Registered outcomes by id, and the questions with their members by
+    /// question id. Any number of ids; they are batched under the endpoint's
+    /// cap of 100 and each row is returned once.
+    ///
+    /// # Errors
+    ///
+    /// As [`info`](Self::info), plus [`Error::Json`] when a body is not an
+    /// outcomes page and [`Error::Incomplete`] when a batch reports `hasMore`.
+    pub async fn registered_outcomes_by_id(
+        &self,
+        outcome_ids: &[u64],
+        question_ids: &[u64],
+    ) -> Result<Outcomes> {
+        self.run(plans::registered_by_id(outcome_ids, question_ids))
+            .await
+    }
+
+    /// Settled outcomes by id, and settled questions with their members by
+    /// question id, batched 50 ids a request. Ids Hydromancer has no settled
+    /// row for are absent from the result.
+    ///
+    /// # Errors
+    ///
+    /// As [`registered_outcomes_by_id`](Self::registered_outcomes_by_id).
+    pub async fn settled_outcomes_by_id(
+        &self,
+        outcome_ids: &[u64],
+        question_ids: &[u64],
+    ) -> Result<Outcomes> {
+        self.run(plans::settled_by_id(outcome_ids, question_ids))
+            .await
+    }
+
+    /// `candleSnapshot` buckets of `coin` at `interval` (such as `1m` or
+    /// `1h`) between `start_ms` and `end_ms`. Outcome sides are coins like
+    /// `#28510`.
+    ///
+    /// # Errors
+    ///
+    /// As [`info`](Self::info); [`Error::Json`] when the body is not a candle list.
+    pub async fn candle_snapshot(
+        &self,
+        coin: &str,
+        interval: &str,
+        start_ms: i64,
+        end_ms: i64,
+    ) -> Result<Vec<Candle>> {
+        self.run(plans::candles(coin, interval, start_ms, end_ms))
+            .await
+    }
+
+    /// Every accepted oracle round of one coin in the requested range. A
+    /// range that fills a page is split until every page is short, so the
+    /// rows are complete or the call fails.
+    ///
+    /// # Errors
+    ///
+    /// As [`info`](Self::info), plus [`Error::InvalidRequest`] for a limit
+    /// outside 1..=2000 or an empty range, [`Error::Incomplete`] when the
+    /// range cannot be proven complete within 64 requests, and
+    /// [`Error::UnexpectedResponse`] when a row is for another coin.
+    pub async fn perp_price_history(
+        &self,
+        request: &PerpPriceHistoryRequest,
+    ) -> Result<PriceHistory<PerpPriceRow>> {
+        self.run(plans::perp_history(request)).await
+    }
+
+    /// [`perp_price_history`](Self::perp_price_history), reporting the
+    /// percent of a bounded range fetched after every page.
+    ///
+    /// # Errors
+    ///
+    /// As [`perp_price_history`](Self::perp_price_history).
+    pub async fn perp_price_history_with_progress(
+        &self,
+        request: &PerpPriceHistoryRequest,
+        progress: &(dyn Fn(u8) + Send + Sync),
+    ) -> Result<PriceHistory<PerpPriceRow>> {
+        self.run_with_progress(plans::perp_history(request), progress)
+            .await
+    }
+
+    /// Every oracle update of one coin between the request's bounds, split
+    /// like [`perp_price_history`](Self::perp_price_history).
+    ///
+    /// # Errors
+    ///
+    /// As [`perp_price_history`](Self::perp_price_history).
+    pub async fn oracle_price_history(
+        &self,
+        request: &OraclePriceHistoryRequest,
+    ) -> Result<Vec<OraclePriceRow>> {
+        Ok(self.run(plans::oracle_history(request)).await?.rows)
+    }
+
+    async fn run<P: Plan + Send>(&self, plan: P) -> Result<P::Output> {
+        self.run_with_progress(plan, &|_| {}).await
+    }
+
+    async fn run_with_progress<P: Plan + Send>(
+        &self,
+        mut plan: P,
+        progress: &(dyn Fn(u8) + Send + Sync),
+    ) -> Result<P::Output> {
+        let kind = plan.kind();
+        let failed = |error| self.settings.failed(kind, error);
+        while let Some(payload) = plan.next().map_err(failed)? {
+            let response = self.info(&payload).await?;
+            plan.accept(response).map_err(failed)?;
+            if let Some(percent) = plan.progress() {
+                progress(percent);
+            }
+        }
+        plan.finish().map_err(failed)
+    }
+
+    async fn send(&self, kind: &str, payload: &Value) -> Result<Value> {
+        let started = Instant::now();
+        let mut retries = 0;
+        loop {
+            let attempt = Instant::now();
+            let response = self.exchange(payload).await;
+            let failure = match self.settings.settle(kind, attempt, response)? {
+                Ok(value) => return Ok(value),
+                Err(failure) => failure,
+            };
+            let delay = self
+                .settings
+                .retry
+                .delay(&failure, retries, started.elapsed());
+            failure.log(kind, retries + 1, delay);
+            let Some(delay) = delay else {
+                return Err(failure.into_error());
+            };
+            tokio::time::sleep(delay).await;
+            retries += 1;
+        }
+    }
+
+    async fn exchange(&self, payload: &Value) -> Result<RawResponse> {
+        let mut response = self
+            .http
+            .post(&self.settings.info_url)
+            .bearer_auth(&self.settings.key)
+            .json(payload)
+            .send()
+            .await?;
+        let limit = self.settings.response_limit;
+        if response
+            .content_length()
+            .is_some_and(|length| length > limit)
+        {
+            return Err(Error::ResponseTooLarge { limit });
+        }
+        let status = response.status();
+        let headers = response.headers().clone();
+        let mut body = Vec::new();
+        while let Some(chunk) = response.chunk().await? {
+            if u64::try_from(body.len() + chunk.len()).unwrap_or(u64::MAX) > limit {
+                return Err(Error::ResponseTooLarge { limit });
+            }
+            body.extend_from_slice(&chunk);
+        }
+        Ok(RawResponse {
+            status,
+            headers,
+            body,
+        })
+    }
+}
+
+fn build(timeout: Duration) -> Result<reqwest::Client> {
+    Ok(reqwest::Client::builder()
+        .timeout(timeout)
+        .user_agent(concat!(
+            env!("CARGO_PKG_NAME"),
+            "/",
+            env!("CARGO_PKG_VERSION")
+        ))
+        .build()?)
+}
+
+#[cfg(feature = "hyperliquid-compat")]
+impl Client {
+    /// Hyperliquid-shaped `outcomeMeta` for `venue`, rendered from every
+    /// registered page plus the venue's `deployers[]` entry. Rows the shape
+    /// cannot hold are left out; see [`crate::compat`].
+    ///
+    /// # Errors
+    ///
+    /// As [`all_registered_outcomes`](Self::all_registered_outcomes).
+    pub async fn outcome_meta(&self, venue: &str) -> Result<Value> {
+        self.run(plans::outcome_meta(venue, false)).await
+    }
+
+    /// [`outcome_meta`](Self::outcome_meta), failing instead of leaving a
+    /// row out: for counts, which must include every live outcome.
+    ///
+    /// # Errors
+    ///
+    /// As [`outcome_meta`](Self::outcome_meta), plus [`Error::Incomplete`]
+    /// when a row cannot be rendered.
+    pub async fn complete_outcome_meta(&self, venue: &str) -> Result<Value> {
+        self.run(plans::outcome_meta(venue, true)).await
+    }
+
+    /// A narrowed `outcomeMeta` for `venue` (see
+    /// [`outcome_meta_since`](crate::compat::outcome_meta_since)): the
+    /// registered outcomes whose text contains `search`, registered at or
+    /// after `registered_since` (chain ms) when given, plus the questions
+    /// listing any of them with all their members. Hydromancer's `search` is
+    /// a case-insensitive substring match. `None` when the read cannot prove
+    /// it holds every match (one page cannot hold them all, a row was left
+    /// out, or a row is undated): read the whole venue with
+    /// [`outcome_meta`](Self::outcome_meta) instead.
+    ///
+    /// # Errors
+    ///
+    /// As [`info`](Self::info), plus [`Error::UnexpectedResponse`] when a
+    /// body lacks its outcomes list.
+    pub async fn outcome_meta_matching(
+        &self,
+        venue: &str,
+        search: &str,
+        registered_since: Option<i64>,
+    ) -> Result<Option<Value>> {
+        self.run(plans::outcome_meta_since(venue, search, registered_since))
+            .await
+    }
+
+    /// Hyperliquid-shaped `settledOutcome`: `null` while Hydromancer has no
+    /// settled row for `outcome`.
+    ///
+    /// # Errors
+    ///
+    /// As [`info`](Self::info), plus [`Error::UnexpectedResponse`] when the
+    /// body lacks its outcomes list.
+    pub async fn settled_outcome(&self, outcome: u64) -> Result<Value> {
+        self.run(plans::settled_outcome(outcome)).await
+    }
+}
+
+#[cfg(test)]
+mod tests;

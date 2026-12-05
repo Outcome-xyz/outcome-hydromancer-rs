@@ -10,22 +10,26 @@ use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 use tokio::time::Instant;
 
-use crate::net::ws_connect_url;
-use crate::types::{
-    CoinSetError, PerpPriceRow, PerpPricesFrame, PerpPricesSubscribe, PerpPricesUnsubscribe,
-    ServerError, SubscriptionWarning,
+use crate::messages::{
+    CoinSetError, PerpPricesFrame, PerpPricesSubscribe, PerpPricesUnsubscribe, ServerError,
+    SubscriptionWarning,
 };
+use crate::network::ws_connect_url;
+use crate::prices::PerpPriceRow;
 use crate::ws::error::{Error, Result};
-use crate::ws::protocol::{cursor_timestamp_ms, Event, Tracker};
+use crate::ws::protocol::{Event, Tracker, cursor_timestamp_ms};
 use crate::ws::stream::{Connector, PerpPricesStream, TungsteniteConnector};
 
 #[derive(Debug, Clone)]
+/// Timeouts, backoff and gap-fill bounds for [`Supervisor`].
+#[non_exhaustive]
 pub struct Config {
     /// Bound on the TCP+TLS+upgrade handshake.
     pub connect_timeout: Duration,
     /// How long to wait for `connected`/`reconnected` and for each
     /// subscribe/unsubscribe ack before treating the connection as dead.
     pub ack_timeout: Duration,
+    /// First reconnect delay.
     pub backoff_initial: Duration,
     /// Kept well under the 30s session grace period so several attempts fit.
     pub backoff_max: Duration,
@@ -46,95 +50,160 @@ impl Default for Config {
     }
 }
 
+/// Why a [`GapFiller`] failed.
+pub type FillError = Box<dyn std::error::Error + Send + Sync>;
+
 /// Fills a replay gap from the REST history endpoint. Rows outside
 /// `(from_ms, until_ms)` are discarded by the supervisor.
 pub trait GapFiller: Send {
+    /// Accepted rounds of `coin` between `from_ms` and `until_ms`, unix ms.
+    /// An `Err` is reported as [`Output::Gap`] with
+    /// [`GapReason::FillFailed`].
     fn fill(
         &self,
         coin: &str,
         from_ms: i64,
         until_ms: i64,
-    ) -> impl Future<Output = std::result::Result<Vec<PerpPriceRow>, String>> + Send;
+    ) -> impl Future<Output = std::result::Result<Vec<PerpPriceRow>, FillError>> + Send;
 }
 
-/// Placeholder for supervisors without REST access.
+/// The filler of a supervisor without REST access: every gap is reported as
+/// [`GapReason::NoFiller`].
+#[derive(Debug, Clone, Copy, Default)]
 pub struct NoGapFill;
 
 impl GapFiller for NoGapFill {
-    async fn fill(
+    fn fill(
         &self,
         _coin: &str,
         _from_ms: i64,
         _until_ms: i64,
-    ) -> std::result::Result<Vec<PerpPriceRow>, String> {
-        Err("no gap filler configured".into())
+    ) -> impl Future<Output = std::result::Result<Vec<PerpPriceRow>, FillError>> + Send {
+        std::future::ready(Err("no gap filler configured".into()))
     }
 }
 
 #[cfg(feature = "client")]
-impl GapFiller for crate::client::Client {
+impl GapFiller for crate::Client {
     async fn fill(
         &self,
         coin: &str,
         from_ms: i64,
         until_ms: i64,
-    ) -> std::result::Result<Vec<PerpPriceRow>, String> {
-        let request = crate::types::PerpPriceHistoryRequest::new(coin, from_ms).end_time(until_ms);
-        self.perp_price_history(&request)
-            .await
-            .map_err(|e| e.to_string())
+    ) -> std::result::Result<Vec<PerpPriceRow>, FillError> {
+        let request = crate::prices::PerpPriceHistoryRequest::new(coin, from_ms).end_time(until_ms);
+        Ok(self.perp_price_history(&request).await?.rows)
+    }
+}
+
+/// Why an [`Output::Gap`] was not filled.
+#[derive(Debug, Clone, PartialEq, Eq)]
+#[non_exhaustive]
+pub enum GapReason {
+    /// The supervisor has no [`GapFiller`].
+    NoFiller,
+    /// No cursor was delivered before the hole, so its start is unknown.
+    NoCursor,
+    /// The hole is wider than [`Config::gap_fill_window`].
+    TooWide {
+        /// The hole's width, ms.
+        gap_ms: i64,
+        /// The configured window, ms.
+        window_ms: i64,
+    },
+    /// The filler failed for one coin.
+    FillFailed {
+        /// The coin that failed.
+        coin: String,
+        /// The filler's error message.
+        error: String,
+    },
+}
+
+impl std::fmt::Display for GapReason {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Self::NoFiller => write!(f, "no gap filler configured"),
+            Self::NoCursor => write!(f, "no prior cursor to fill from"),
+            Self::TooWide { gap_ms, window_ms } => {
+                write!(f, "gap of {gap_ms}ms exceeds fill window of {window_ms}ms")
+            }
+            Self::FillFailed { coin, error } => write!(f, "REST fill failed for {coin}: {error}"),
+        }
     }
 }
 
 #[derive(Debug, Clone, PartialEq)]
+/// What [`Supervisor::next`] hands out.
+#[non_exhaustive]
 pub enum Output {
     /// Live block, replay duplicates removed.
     Prices(PerpPricesFrame),
     /// Rows recovered by server replay after a reconnect.
     Replayed {
+        /// Chunk number, from 1.
         chunk: u64,
+        /// Chunks in this replay.
         total_chunks: u64,
+        /// Rows not delivered before.
         rows: Vec<PerpPriceRow>,
     },
     /// Rows recovered from REST for a hole replay could not cover.
     GapFilled {
+        /// Start of the filled hole, unix ms.
         from_ms: i64,
+        /// End of the filled hole, unix ms.
         until_ms: i64,
+        /// Rows not delivered before.
         rows: Vec<PerpPriceRow>,
     },
     /// A hole that was not filled. The caller decides whether to page REST.
     Gap {
+        /// Last cursor before the hole.
         after_cursor: Option<String>,
+        /// End of the hole, when known, unix ms.
         until_ms: Option<i64>,
-        reason: String,
+        /// Why it was not filled.
+        reason: GapReason,
     },
     /// Fresh session; the supervisor has already sent the subscribe.
     Connected {
+        /// The new session id.
         session_id: String,
     },
     /// Session resumed; server restored the subscription.
     Reconnected {
+        /// The resumed session id.
         session_id: String,
     },
     /// Reconnect landed on a new session: replay is not coming, and the
     /// window between the last cursor and the next frame is unrecoverable
     /// except via REST.
     SessionLost {
+        /// The session that was lost.
         previous_session_id: String,
     },
     /// The server acked a coin-set change; frames from here on cover `coins`.
     CoinSetApplied {
+        /// The coin set now streaming.
         coins: Vec<String>,
     },
+    /// The server could not apply part of a coin-set change.
     SubscriptionWarning(SubscriptionWarning),
+    /// A live frame was missed on this connection.
     SeqGap {
+        /// The sequence number expected next.
         expected: u64,
+        /// The sequence number received.
         got: u64,
     },
+    /// The server reported an error; the connection stays open.
     ServerError(ServerError),
     /// Connection lost or a timeout fired. A reconnect follows after `retry_in`.
     Disconnected {
+        /// Why the connection dropped.
         reason: String,
+        /// Delay before the next connect attempt.
         retry_in: Duration,
     },
 }
@@ -152,6 +221,9 @@ struct Pending {
     deadline: Instant,
 }
 
+/// Keeps one `perpPrices` subscription alive across disconnects: resumes
+/// the session, replays what was missed, and with a [`GapFiller`] fills the
+/// rest from REST. Call [`next`](Self::next) in a loop.
 pub struct Supervisor<C: Connector, G: GapFiller = NoGapFill> {
     connector: C,
     gap_filler: Option<G>,
@@ -176,7 +248,11 @@ pub struct Supervisor<C: Connector, G: GapFiller = NoGapFill> {
 impl Supervisor<TungsteniteConnector, NoGapFill> {
     /// Real-network supervisor without REST gap fill. `ws_url` is
     /// [`Network::ws_url`](crate::Network::ws_url) or
-    /// [`ws_url_from_api_base`](crate::net::ws_url_from_api_base).
+    /// [`ws_url_from_api_base`](crate::network::ws_url_from_api_base).
+    ///
+    /// # Errors
+    ///
+    /// [`Error::Coins`] when `coins` is empty or holds a blank name.
     pub fn over_network<I, S>(
         ws_url: impl Into<String>,
         key: impl Into<String>,
@@ -195,6 +271,11 @@ impl Supervisor<TungsteniteConnector, NoGapFill> {
 }
 
 impl<C: Connector, G: GapFiller> Supervisor<C, G> {
+    /// Supervisor over `connector`, for tests or custom transports.
+    ///
+    /// # Errors
+    ///
+    /// [`Error::Coins`] when `coins` is empty or holds a blank name.
     pub fn new<I, S>(
         connector: C,
         ws_url: impl Into<String>,
@@ -233,6 +314,7 @@ impl<C: Connector, G: GapFiller> Supervisor<C, G> {
         })
     }
 
+    /// Fill replay gaps with `filler`, such as the async `Client` (`client` feature).
     pub fn with_gap_filler<G2: GapFiller>(self, filler: G2) -> Supervisor<C, G2> {
         Supervisor {
             connector: self.connector,
@@ -257,6 +339,7 @@ impl<C: Connector, G: GapFiller> Supervisor<C, G> {
         }
     }
 
+    /// The current session id, once connected.
     pub fn session_id(&self) -> Option<&str> {
         self.session_id.as_deref()
     }
@@ -285,6 +368,11 @@ impl<C: Connector, G: GapFiller> Supervisor<C, G> {
 
     /// Union coins into the subscription. Takes effect on ack
     /// ([`Output::CoinSetApplied`]); survives reconnects.
+    ///
+    /// # Errors
+    ///
+    /// [`Error::Coins`] when `coins` is empty, too long or holds a blank
+    /// name.
     pub async fn add_coins<I, S>(&mut self, coins: I) -> Result<()>
     where
         I: IntoIterator<Item = S>,
@@ -301,6 +389,11 @@ impl<C: Connector, G: GapFiller> Supervisor<C, G> {
     }
 
     /// Subtract coins from the subscription; the rest keep streaming.
+    ///
+    /// # Errors
+    ///
+    /// [`Error::Coins`] when `coins` is empty, too long or holds a blank
+    /// name.
     pub async fn remove_coins<I, S>(&mut self, coins: I) -> Result<()>
     where
         I: IntoIterator<Item = S>,
@@ -323,6 +416,11 @@ impl<C: Connector, G: GapFiller> Supervisor<C, G> {
 
     /// Next output. Reconnects and backs off internally; returns
     /// `Err(Error::Closed)` only after [`close`](Self::close).
+    ///
+    /// # Errors
+    ///
+    /// [`Error::Closed`] after [`close`](Self::close). Connection failures are
+    /// reported as [`Output::Disconnected`], not as errors.
     pub async fn next(&mut self) -> Result<Output> {
         loop {
             if let Some(output) = self.queue.pop_front() {
@@ -331,12 +429,11 @@ impl<C: Connector, G: GapFiller> Supervisor<C, G> {
             if self.closed {
                 return Err(Error::Closed(Some("closed by caller".into())));
             }
-            if self.stream.is_none() {
+            let deadline = self.earliest_deadline();
+            let Some(stream) = self.stream.as_mut() else {
                 self.open_connection().await;
                 continue;
-            }
-            let deadline = self.earliest_deadline();
-            let stream = self.stream.as_mut().expect("stream present");
+            };
             let result = match deadline {
                 Some(deadline) => tokio::time::timeout_at(deadline, stream.next()).await,
                 None => Ok(stream.next().await),
@@ -356,6 +453,12 @@ impl<C: Connector, G: GapFiller> Supervisor<C, G> {
         }
     }
 
+    /// Close the socket; later [`next`](Self::next) calls return
+    /// [`Error::Closed`].
+    ///
+    /// # Errors
+    ///
+    /// [`Error::Transport`] when the close frame cannot be sent.
     pub async fn close(&mut self) -> Result<()> {
         self.closed = true;
         if let Some(mut stream) = self.stream.take() {
@@ -410,9 +513,8 @@ impl<C: Connector, G: GapFiller> Supervisor<C, G> {
         // ±25% jitter without a rand dependency.
         let nanos = SystemTime::now()
             .duration_since(UNIX_EPOCH)
-            .map(|d| d.subsec_nanos())
-            .unwrap_or(0);
-        let factor = 0.75 + (nanos % 1000) as f64 / 2000.0;
+            .map_or(0, |d| d.subsec_nanos());
+        let factor = 0.75 + f64::from(nanos % 1000) / 2000.0;
         backoff_with_jitter(
             self.config.backoff_initial,
             self.config.backoff_max,
@@ -493,7 +595,7 @@ impl<C: Connector, G: GapFiller> Supervisor<C, G> {
                 until_ms,
             } => self.fill_gap(after_cursor, until_ms).await,
             Event::SeqGap { expected, got } => {
-                self.queue.push_back(Output::SeqGap { expected, got })
+                self.queue.push_back(Output::SeqGap { expected, got });
             }
         }
     }
@@ -592,7 +694,7 @@ impl<C: Connector, G: GapFiller> Supervisor<C, G> {
             self.queue.push_back(Output::Gap {
                 after_cursor,
                 until_ms,
-                reason: "no gap filler configured".into(),
+                reason: GapReason::NoFiller,
             });
             return;
         };
@@ -600,20 +702,20 @@ impl<C: Connector, G: GapFiller> Supervisor<C, G> {
             self.queue.push_back(Output::Gap {
                 after_cursor,
                 until_ms,
-                reason: "no prior cursor to fill from".into(),
+                reason: GapReason::NoCursor,
             });
             return;
         };
         let until_ms = until_ms.unwrap_or_else(now_ms);
-        let window_ms = self.config.gap_fill_window.as_millis() as i64;
+        let window_ms = i64::try_from(self.config.gap_fill_window.as_millis()).unwrap_or(i64::MAX);
         if until_ms - from_ms > window_ms {
             self.queue.push_back(Output::Gap {
                 after_cursor,
                 until_ms: Some(until_ms),
-                reason: format!(
-                    "gap of {}ms exceeds fill window of {window_ms}ms",
-                    until_ms - from_ms
-                ),
+                reason: GapReason::TooWide {
+                    gap_ms: until_ms - from_ms,
+                    window_ms,
+                },
             });
             return;
         }
@@ -626,11 +728,14 @@ impl<C: Connector, G: GapFiller> Supervisor<C, G> {
                         .into_iter()
                         .filter(|row| row.time > from_ms && row.time < until_ms),
                 ),
-                Err(reason) => {
+                Err(error) => {
                     self.queue.push_back(Output::Gap {
                         after_cursor,
                         until_ms: Some(until_ms),
-                        reason: format!("REST fill failed for {coin}: {reason}"),
+                        reason: GapReason::FillFailed {
+                            coin: coin.clone(),
+                            error: error.to_string(),
+                        },
                     });
                     return;
                 }
@@ -651,8 +756,7 @@ impl<C: Connector, G: GapFiller> Supervisor<C, G> {
 fn now_ms() -> i64 {
     SystemTime::now()
         .duration_since(UNIX_EPOCH)
-        .map(|d| d.as_millis() as i64)
-        .unwrap_or(0)
+        .map_or(0, |d| i64::try_from(d.as_millis()).unwrap_or(i64::MAX))
 }
 
 /// Exponential backoff for reconnect `attempt` (1-based): `initial * 2^(attempt-1)`

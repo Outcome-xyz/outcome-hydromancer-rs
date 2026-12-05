@@ -7,8 +7,8 @@ use std::io::{Read, Write};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
-use out_hydromancer_rs::client::{Client, RateLimitRetry};
-use serde_json::{json, Value};
+use outcome_hydromancer_rs::{Client, RateLimitRetry};
+use serde_json::{Value, json};
 
 #[derive(Clone, Default)]
 struct Captured(Arc<Mutex<Vec<u8>>>);
@@ -51,7 +51,7 @@ async fn a_server_error_is_not_retried_and_logs_an_error() {
         "503 Service Unavailable\r\nx-ratelimit-limit: 20000\r\nx-ratelimit-remaining: 19990\r\nx-ratelimit-cost: 10",
         "{\"error\":\"down\",\"correlationId\":\"CD34\"}",
     );
-    let client = Client::with_base(base, "key".into())
+    let client = Client::with_base(&base, "key".into())
         .unwrap()
         .with_retry(RateLimitRetry {
             max_retries: 3,
@@ -66,10 +66,12 @@ async fn a_server_error_is_not_retried_and_logs_an_error() {
         .finish();
     let _guard = tracing::subscriber::set_default(subscriber);
 
-    assert!(client
-        .info(json!({"type": "perpPriceHistoryByTime"}))
-        .await
-        .is_err());
+    assert!(
+        client
+            .info(&json!({"type": "perpPriceHistoryByTime"}))
+            .await
+            .is_err()
+    );
     assert_eq!(*count.lock().unwrap(), 1);
 
     let out = String::from_utf8(captured.0.lock().unwrap().clone()).unwrap();

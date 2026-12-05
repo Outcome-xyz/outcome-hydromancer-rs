@@ -1,34 +1,74 @@
 [package]
-name = "out-hydromancer-rs"
-version = "0.2.0"
-edition = "2021"
-description = "Hydromancer protocol: info API clients, response shapes, URL table"
-license = "UNLICENSED"
-repository = "https://github.com/Outcome-xyz/hydromancer-rs"
-publish = false
+name = "outcome-hydromancer-rs"
+version = "0.3.0"
+edition = "2024"
+rust-version = "1.88"
+description = "Hydromancer API client: Hyperliquid oracle prices, HIP-4 outcome markets, and WebSocket streams with session resume"
+license = "MIT"
+repository = "https://github.com/Outcome-xyz/outcome-hydromancer-rs"
+readme = "README.md"
+authors = ["Outcome Labs"]
+keywords = ["hydromancer", "hyperliquid", "hip4", "websocket", "sdk"]
+categories = ["api-bindings", "cryptography::cryptocurrencies", "web-programming::websocket"]
+include = ["/src", "/tests", "/examples", "/README.md", "/LICENSE"]
+
+[package.metadata.docs.rs]
+all-features = true
+
+[lints.rust]
+missing_docs = "warn"
+unsafe_code = "forbid"
+
+[lints.clippy]
+all = { level = "warn", priority = -1 }
+pedantic = { level = "warn", priority = -1 }
+module_name_repetitions = "allow"
+# Timestamps and block numbers are copied from the wire; separators would
+# stop them matching the payloads they come from.
+unreadable_literal = "allow"
 
 [features]
 default = []
 client = ["dep:reqwest", "dep:thiserror", "dep:tokio", "dep:tracing"]
-blocking = ["dep:reqwest", "reqwest/blocking", "dep:anyhow"]
+blocking = ["dep:reqwest", "reqwest/blocking", "dep:thiserror", "dep:tracing"]
+hyperliquid-compat = []
 ws = ["dep:tokio-tungstenite", "dep:tokio", "dep:futures-util", "dep:thiserror", "dep:rustls", "dep:webpki-roots"]
 
 [dependencies]
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
-anyhow = { version = "1", optional = true }
 reqwest = { version = "0.12", default-features = false, features = ["json", "rustls-tls"], optional = true }
 thiserror = { version = "2", optional = true }
 tracing = { version = "0.1", optional = true }
-tokio = { version = "1", features = ["net", "time", "sync", "macros", "rt"], optional = true }
+tokio = { version = "1", features = ["net", "time"], optional = true }
 tokio-tungstenite = { version = "0.30", default-features = false, features = ["connect", "rustls-tls-webpki-roots"], optional = true }
-# The process also links aws-lc-rs (AWS SDK) and ring (reqwest); rustls refuses
-# to guess a default provider, so the socket names ring explicitly.
+# A host process may link more than one rustls crypto provider (aws-lc-rs and
+# ring are common); rustls then refuses to guess, so the socket names ring.
 rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12", "logging"], optional = true }
-webpki-roots = { version = "0.26", optional = true }
+webpki-roots = { version = "1", optional = true }
 futures-util = { version = "0.3", default-features = false, features = ["sink", "std"], optional = true }
 
 [dev-dependencies]
-tokio = { version = "1", features = ["macros", "rt", "time", "sync", "net", "io-util"] }
+# The reader Hyperliquid clients use, to check what `compat` renders (`http`
+# holds its `SettledOutcome`). Its minimum Rust is newer than this crate's,
+# which `just msrv` allows by checking the library only.
+outcome-hip4 = { version = "0.1", default-features = false, features = ["http"] }
+tokio = { version = "1", features = ["macros", "rt", "rt-multi-thread", "time", "sync", "net", "io-util"] }
 tracing = "0.1"
 tracing-subscriber = { version = "0.3", features = ["json"] }
+
+[[example]]
+name = "perp_prices"
+required-features = ["client"]
+
+[[example]]
+name = "stream_prices"
+required-features = ["ws"]
+
+[[example]]
+name = "outcomes"
+required-features = ["client"]
+
+[[example]]
+name = "hip4_events"
+required-features = ["ws"]

@@ -8,7 +8,7 @@ fn msg(value: Value) -> ServerMessage {
 fn row(coin: &str, block: u64) -> Value {
     let dex = coin.split(':').next().filter(|_| coin.contains(':'));
     let mut row = json!({
-        "time": 1_788_000_000_000_i64 + block as i64,
+        "time": 1_788_000_000_000_i64 + block.cast_signed(),
         "blockNumber": block,
         "dex": dex.unwrap_or("hyperliquid"),
         "coin": coin,
@@ -25,8 +25,8 @@ fn frame(seq: u64, block: u64, rows: Vec<Value>) -> ServerMessage {
         "type": "perpPrices",
         "channel": "perpPrices",
         "seq": seq,
-        "cursor": format!("{block}:{}", 1_788_000_000_000_i64 + block as i64),
-        "data": { "height": block, "timestamp": 1_788_000_000_000_i64 + block as i64, "prices": rows }
+        "cursor": format!("{block}:{}", 1_788_000_000_000_i64 + block.cast_signed()),
+        "data": { "height": block, "timestamp": 1_788_000_000_000_i64 + block.cast_signed(), "prices": Value::Array(rows) }
     }))
 }
 
@@ -42,7 +42,7 @@ fn replay(chunk: u64, total: u64, has_gap: bool, rows: Vec<Value>) -> ServerMess
         "count": rows.len(),
         "chunk": chunk,
         "totalChunks": total,
-        "data": rows,
+        "data": Value::Array(rows),
     });
     if has_gap {
         value["hasGap"] = json!(true);
@@ -131,7 +131,7 @@ fn live_is_buffered_until_replay_completes() {
     assert!(matches!(&events[..], [Event::Replay(c)] if c.rows.len() == 1));
     // Live frame arrives mid-replay: held back.
     let events = t.observe(frame(1, 30, vec![row("BTC", 30)])).unwrap();
-    assert!(events.is_empty());
+    assert_eq!(events, Vec::new());
     assert_eq!(t.last_cursor(), Some("900:1788000000900"));
     // Final chunk overlaps the buffered live frame; the live copy is dropped.
     let events = t
@@ -207,17 +207,18 @@ fn other_channel_replay_is_ignored() {
             json!({"type": "replay", "channel": "allFills", "data": [["0x", {}]]}),
         ))
         .unwrap();
-    assert!(events.is_empty());
+    assert_eq!(events, Vec::new());
 }
 
 #[test]
 fn control_frames_produce_no_events() {
     let mut t = Tracker::new();
-    assert!(t.observe(msg(json!({"type": "ping"}))).unwrap().is_empty());
-    assert!(t
-        .observe(msg(json!({"type": "somethingNew", "x": 1})))
-        .unwrap()
-        .is_empty());
+    assert_eq!(t.observe(msg(json!({"type": "ping"}))).unwrap(), Vec::new());
+    assert_eq!(
+        t.observe(msg(json!({"type": "somethingNew", "x": 1})))
+            .unwrap(),
+        Vec::new()
+    );
 }
 
 #[test]
