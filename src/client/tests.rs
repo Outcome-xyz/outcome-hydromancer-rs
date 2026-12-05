@@ -4,7 +4,7 @@ use serde_json::json;
 fn row(coin: &str, dex: &str, time: i64) -> Value {
     json!({
         "time": time,
-        "blockNumber": (time.max(0) as u64).saturating_add(1_130_393_728),
+        "blockNumber": time.max(0).cast_unsigned().saturating_add(1_130_393_728),
         "dex": dex,
         "coin": coin,
         "markPx": "1.0"
@@ -15,7 +15,7 @@ fn accept_one(request: &PerpPriceHistoryRequest, value: Value) -> Result<History
     let mut history = HistorySubdivision::new(request);
     let range = history
         .next_range()?
-        .ok_or_else(|| Error::fail("missing initial history range"))?;
+        .ok_or_else(|| Error::Incomplete("missing initial history range".into()))?;
     history.accept(range, value)?;
     Ok(history)
 }
@@ -44,7 +44,7 @@ fn row_limit_fails_closed() {
     let request = PerpPriceHistoryRequest::new("BTC", 0).limit(2);
     let value = json!([row("BTC", "hyperliquid", 1), row("BTC", "hyperliquid", 2)]);
     let error = accept_one(&request, value).unwrap_err();
-    assert!(matches!(error, Error::FailClosed(_)), "{error}");
+    assert!(matches!(error, Error::Incomplete(_)), "{error}");
     assert!(error.to_string().contains("unbounded range"));
 }
 
@@ -71,11 +71,11 @@ fn empty_response_is_ok() {
     let request = PerpPriceHistoryRequest::new("BTC", 0);
     let mut history = accept_one(&request, json!([])).unwrap();
     assert!(history.next_range().unwrap().is_none());
-    assert!(history.finish().rows.is_empty());
+    assert_eq!(history.finish().rows, Vec::new());
 }
 
 fn page(timestamp: i64, rows: Vec<Value>) -> Value {
-    json!({"height": 1_180_719_553_u64, "timestamp": timestamp, "prices": rows})
+    json!({"height": 1_180_719_553_u64, "timestamp": timestamp, "prices": Value::Array(rows)})
 }
 
 #[test]
@@ -505,7 +505,7 @@ fn by_id_batches_120_ids_into_three_requests() {
 
 #[test]
 fn by_id_mixes_kinds_in_one_batch_dedups_and_skips_empty() {
-    assert!(settled_by_id_payloads(&[], &[]).is_empty());
+    assert_eq!(settled_by_id_payloads(&[], &[]), Vec::<Value>::new());
     assert_eq!(
         settled_by_id_payloads(&[7, 7, 8], &[450, 450]),
         vec![json!({"type": "settledOutcomesById", "outcome_ids": [7, 8], "question_ids": [450]})]
@@ -534,9 +534,11 @@ fn by_id_merges_responses() {
         .unwrap();
     assert_eq!(merged.outcomes.len(), 3);
     assert_eq!(merged.questions.len(), 1);
-    assert!(merged
-        .accept(json!({"outcomes": [], "questions": [], "hasMore": true}))
-        .is_err());
+    assert!(
+        merged
+            .accept(json!({"outcomes": [], "questions": [], "hasMore": true}))
+            .is_err()
+    );
 }
 
 #[test]
@@ -596,7 +598,7 @@ impl Observer for Recorder {
     }
 }
 
-fn observed(base: String, recorder: &Recorder) -> Client {
+fn observed(base: &str, recorder: &Recorder) -> Client {
     Client::with_base(base, "key".into())
         .unwrap()
         .with_retry(NO_JITTER)
@@ -607,13 +609,15 @@ fn observed(base: String, recorder: &Recorder) -> Client {
 async fn failed_price_history_reports_the_upstream_cause() {
     let base = serve_once("503 Service Unavailable", "upstream unavailable").await;
     let recorder = Recorder::default();
-    let client = observed(base, &recorder);
+    let client = observed(&base, &recorder);
 
     let request = PerpPriceHistoryRequest::new("HYPE", 0).end_time(1_000);
-    assert!(client
-        .perp_price_history_with_height(&request)
-        .await
-        .is_err());
+    assert!(
+        client
+            .perp_price_history_with_height(&request)
+            .await
+            .is_err()
+    );
 
     let failures = recorder.failures();
     let (operation, error) = failures.first().expect("failure observed");
@@ -626,19 +630,19 @@ async fn failed_price_history_reports_the_upstream_cause() {
 async fn a_successful_call_is_observed_as_success() {
     let (base, _) = serve_script(&[OK]).await;
     let recorder = Recorder::default();
-    observed(base, &recorder)
+    observed(&base, &recorder)
         .info(json!({"type": "apiUsage"}))
         .await
         .unwrap();
     assert_eq!(recorder.calls(), vec![("info", CallResult::Success)]);
-    assert!(recorder.failures().is_empty());
+    assert_eq!(recorder.failures(), Vec::new());
 }
 
 #[tokio::test]
 async fn each_rate_limited_attempt_is_observed() {
     let (base, _) = serve_script(&[LIMITED, OK]).await;
     let recorder = Recorder::default();
-    observed(base, &recorder)
+    observed(&base, &recorder)
         .info(json!({"type": "apiUsage"}))
         .await
         .unwrap();
@@ -656,10 +660,12 @@ async fn a_server_error_is_observed_as_error_and_failure() {
     const DOWN: &str = "503 Service Unavailable\r\n\r\n{}";
     let (base, _) = serve_script(&[DOWN]).await;
     let recorder = Recorder::default();
-    assert!(observed(base, &recorder)
-        .info(json!({"type": "apiUsage"}))
-        .await
-        .is_err());
+    assert!(
+        observed(&base, &recorder)
+            .info(json!({"type": "apiUsage"}))
+            .await
+            .is_err()
+    );
     assert_eq!(recorder.calls(), vec![("info", CallResult::Error)]);
     assert_eq!(recorder.failures().len(), 1);
     assert_eq!(recorder.failures()[0].0, "apiUsage");
@@ -671,10 +677,12 @@ async fn a_refused_connection_is_observed_as_error() {
     let base = format!("http://{}", listener.local_addr().unwrap());
     drop(listener);
     let recorder = Recorder::default();
-    assert!(observed(base, &recorder)
-        .info(json!({"type": "apiUsage"}))
-        .await
-        .is_err());
+    assert!(
+        observed(&base, &recorder)
+            .info(json!({"type": "apiUsage"}))
+            .await
+            .is_err()
+    );
     assert_eq!(recorder.calls(), vec![("info", CallResult::Error)]);
     assert_eq!(recorder.failures().len(), 1);
 }
@@ -725,7 +733,7 @@ fn requests(count: &std::sync::atomic::AtomicUsize) -> usize {
 #[tokio::test]
 async fn a_rate_limited_call_is_retried_and_succeeds() {
     let (base, count) = serve_script(&[LIMITED, OK]).await;
-    let client = Client::with_base(base, "key".into())
+    let client = Client::with_base(&base, "key".into())
         .unwrap()
         .with_retry(NO_JITTER);
     let value = client.info(json!({"type": "apiUsage"})).await.unwrap();
@@ -736,7 +744,7 @@ async fn a_rate_limited_call_is_retried_and_succeeds() {
 #[tokio::test]
 async fn rate_limit_retries_stop_at_the_maximum() {
     let (base, count) = serve_script(&[LIMITED]).await;
-    let client = Client::with_base(base, "key".into())
+    let client = Client::with_base(&base, "key".into())
         .unwrap()
         .with_retry(NO_JITTER);
     let error = client
@@ -753,7 +761,7 @@ async fn rate_limit_retries_stop_at_the_maximum() {
 async fn a_wait_beyond_the_budget_fails_at_once() {
     const LONG: &str = "429 Too Many Requests\r\nretry-after: 120\r\n\r\n{}";
     let (base, count) = serve_script(&[LONG, OK]).await;
-    let client = Client::with_base(base, "key".into())
+    let client = Client::with_base(&base, "key".into())
         .unwrap()
         .with_retry(NO_JITTER);
     let result = tokio::time::timeout(
@@ -842,7 +850,7 @@ async fn matching_meta_sends_the_filters_and_fetches_question_members() {
         other => panic!("unexpected {other}"),
     })
     .await;
-    let client = Client::with_base(base, "key".into()).unwrap();
+    let client = Client::with_base(&base, "key".into()).unwrap();
     let meta = client
         .outcome_meta_matching("out", "participant:Belgium", None)
         .await
@@ -878,7 +886,7 @@ async fn matching_meta_without_questions_makes_one_call() {
         })
     })
     .await;
-    let client = Client::with_base(base, "key".into()).unwrap();
+    let client = Client::with_base(&base, "key".into()).unwrap();
     let meta = client
         .outcome_meta_matching("out", "threshold:1932.4", None)
         .await
@@ -898,7 +906,7 @@ async fn matching_meta_is_none_when_a_hit_cannot_be_rendered() {
         json!({"outcomes": [outcome(1, "threshold:1932.4"), broken], "questions": [], "hasMore": false})
     })
     .await;
-    let client = Client::with_base(base, "key".into()).unwrap();
+    let client = Client::with_base(&base, "key".into()).unwrap();
     assert_eq!(
         client
             .outcome_meta_matching("out", "threshold:1932.4", None)
@@ -918,7 +926,7 @@ async fn matching_meta_is_none_when_hits_overflow_one_page() {
         } else {
             serve_info(|_| json!({"outcomes": [], "questions": []})).await
         };
-        let client = Client::with_base(base, "key".into()).unwrap();
+        let client = Client::with_base(&base, "key".into()).unwrap();
         assert_eq!(
             client
                 .outcome_meta_matching("out", "x:y", None)

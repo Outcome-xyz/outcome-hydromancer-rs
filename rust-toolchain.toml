@@ -1,0 +1,7 @@
+# The toolchain for development and CI: formatting and lints are stable only
+# within one compiler. The crate's minimum is `rust-version` in Cargo.toml,
+# checked by `just msrv`.
+[toolchain]
+channel = "1.100.0"
+components = ["clippy", "rustfmt"]
+profile = "minimal"

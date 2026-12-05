@@ -1,0 +1,80 @@
+name: Release
+
+# A `v<version>` tag publishes the crate: `verify` checks the tag names the version in
+# Cargo.toml, `ci` and `security` rerun every gate on the tagged commit, `publish`
+# uploads to crates.io and creates the GitHub Release. Nothing is published until
+# every gate passes.
+#
+# Publishing uses crates.io trusted publishing (a short-lived OIDC token, no stored
+# secret). Trusted publishing applies only to a crate that already exists, so the
+# first version is published by hand with `cargo publish`; then add this repository
+# and workflow as a trusted publisher in the crate's crates.io settings.
+# The `crates-io` environment can require a reviewer's approval before upload.
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: The tag names the crate version
+        run: |
+          version=$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -1)
+          if [[ "$GITHUB_REF_NAME" != "v$version" ]]; then
+            echo "::error::tag $GITHUB_REF_NAME does not name the crate version $version"
+            exit 1
+          fi
+          echo "ok       tag $GITHUB_REF_NAME, crate version $version"
+
+  ci:
+    needs: verify
+    uses: ./.github/workflows/ci.yml
+
+  security:
+    needs: verify
+    uses: ./.github/workflows/security.yml
+
+  publish:
+    needs: [ci, security]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    environment: crates-io
+    permissions:
+      contents: write
+      id-token: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: rustup toolchain install
+      - uses: rust-lang/crates-io-auth-action@3268eb413133e2960fa4ae0e963ca76380c54cd9 # v1.0.6
+        id: auth
+      - name: Publish to crates.io
+        env:
+          CARGO_REGISTRY_TOKEN: ${{ steps.auth.outputs.token }}
+        run: cargo publish --locked
+      - name: Create the GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          prerelease=()
+          if [[ "$GITHUB_REF_NAME" == *-* ]]; then prerelease=(--prerelease); fi
+          gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --verify-tag \
+            --title "$GITHUB_REF_NAME" --generate-notes "${prerelease[@]}"

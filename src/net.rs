@@ -1,11 +1,15 @@
 /// The single source of Hydromancer endpoint URLs.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Network {
+    /// Hyperliquid mainnet data.
     Mainnet,
+    /// Hyperliquid testnet data.
     Testnet,
 }
 
 impl Network {
+    #[must_use]
+    /// `mainnet` or `testnet`.
     pub fn name(self) -> &'static str {
         match self {
             Self::Mainnet => "mainnet",
@@ -13,6 +17,8 @@ impl Network {
         }
     }
 
+    #[must_use]
+    /// HTTP API base URL, without a trailing slash.
     pub fn api_base(self) -> &'static str {
         match self {
             Self::Mainnet => "https://api.hydromancer.xyz",
@@ -20,11 +26,14 @@ impl Network {
         }
     }
 
+    #[must_use]
+    /// The `/info` endpoint.
     pub fn info_url(self) -> String {
         format!("{}/info", self.api_base())
     }
 
     /// WebSocket endpoint without credentials; see [`ws_connect_url`].
+    #[must_use]
     pub fn ws_url(self) -> String {
         ws_url_from_api_base(self.api_base())
     }
@@ -32,6 +41,7 @@ impl Network {
 
 /// Derive the WebSocket endpoint from an HTTP API base, so a deployment that
 /// pins `hydromancer_url` needs no second setting.
+#[must_use]
 pub fn ws_url_from_api_base(api_base: &str) -> String {
     let base = api_base.trim_end_matches('/');
     let ws_base = if let Some(rest) = base.strip_prefix("https://") {
@@ -46,6 +56,7 @@ pub fn ws_url_from_api_base(api_base: &str) -> String {
 
 /// Full connect URL: `token` always, `sessionId` and `cursor` when resuming.
 /// The cursor is opaque and passed through verbatim (percent-encoded).
+#[must_use]
 pub fn ws_connect_url(
     ws_url: &str,
     key: &str,
@@ -69,9 +80,14 @@ fn percent_encode(input: &str) -> String {
     for byte in input.bytes() {
         match byte {
             b'A'..=b'Z' | b'a'..=b'z' | b'0'..=b'9' | b'-' | b'_' | b'.' | b'~' => {
-                out.push(byte as char)
+                out.push(char::from(byte));
             }
-            _ => out.push_str(&format!("%{byte:02X}")),
+            _ => {
+                const HEX: &[u8; 16] = b"0123456789ABCDEF";
+                out.push('%');
+                out.push(char::from(HEX[usize::from(byte >> 4)]));
+                out.push(char::from(HEX[usize::from(byte & 0x0F)]));
+            }
         }
     }
     out

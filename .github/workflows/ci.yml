@@ -1,25 +1,53 @@
-name: ci
+name: CI
 
 on:
+  pull_request:
   push:
     branches: [main]
-  pull_request:
+  workflow_dispatch:
+  workflow_call:
+
+permissions:
+  contents: read
+
+# Every `run` step under bash with pipefail, so a failure inside a pipe fails the step.
+defaults:
+  run:
+    shell: bash
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}-${{ github.event_name }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
-  check:
-    runs-on: ubuntu-latest
+  # `just ci` is the whole gate, so a green local run and a green CI run mean the same thing.
+  ci:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      CARGO_INCREMENTAL: 0
     steps:
-      - uses: actions/checkout@v4
-      - uses: dtolnay/rust-toolchain@stable
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          components: rustfmt, clippy
-      - uses: Swatinem/rust-cache@v2
-      - run: cargo fmt --all -- --check
-      - run: cargo clippy --all-targets --all-features --locked -- -D warnings
-      - name: clippy per feature
+          persist-credentials: false
+
+      # The channel and components rust-toolchain.toml names, plus the MSRV from Cargo.toml.
+      - name: Install toolchains
         run: |
-          cargo clippy --all-targets --no-default-features --locked -- -D warnings
-          for feature in client blocking ws; do
-            cargo clippy --all-targets --no-default-features --features "$feature" --locked -- -D warnings
-          done
-      - run: cargo test --all-features --locked
+          rustup toolchain install
+          msrv=$(sed -n 's/^rust-version = "\(.*\)"/\1/p' Cargo.toml)
+          rustup toolchain install "$msrv" --profile minimal
+
+      - uses: taiki-e/install-action@43dc658ea8a4fa76c68a84c0acd17c34169b6e2a # v2.90.12
+        with:
+          tool: just,cargo-deny@0.21.0
+
+      # The justfile runs its recipes under zsh.
+      - name: Install zsh
+        run: zsh --version || (sudo apt-get update && sudo apt-get install -y zsh)
+
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+
+      - run: just ci

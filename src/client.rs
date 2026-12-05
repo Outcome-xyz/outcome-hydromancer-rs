@@ -2,10 +2,11 @@
 //! as falling back to another data source when no key is configured — are
 //! application policy and belong to the caller.
 
+use std::collections::HashSet;
 use std::sync::Arc;
 use std::time::Duration;
 
-use serde_json::{json, Value};
+use serde_json::{Value, json};
 
 use crate::error::{Error, Result};
 use crate::net::Network;
@@ -16,11 +17,11 @@ use crate::outcome_meta::{
 use crate::retry::HttpFailure;
 pub use crate::retry::RateLimitRetry;
 use crate::types::{
-    candle_snapshot_payload, first_named_member, outcome_venues_overview_payload,
+    Candle, HydromancerOutcome, OutcomeTradeStats, OutcomeVenueOverview,
+    PERP_PRICE_HISTORY_ROW_LIMIT, PerpPriceHistory, PerpPriceHistoryPage, PerpPriceHistoryRequest,
+    PerpPriceRow, candle_snapshot_payload, first_named_member, outcome_venues_overview_payload,
     outcomes_by_id_payload, outcomes_list_payload, parse_candles, parse_hydromancer_outcomes,
-    parse_outcome_venues_overview, parse_registered_outcome_stats, questions_by_id_payload, Candle,
-    HydromancerOutcome, OutcomeTradeStats, OutcomeVenueOverview, PerpPriceHistory,
-    PerpPriceHistoryPage, PerpPriceHistoryRequest, PerpPriceRow, PERP_PRICE_HISTORY_ROW_LIMIT,
+    parse_outcome_venues_overview, parse_registered_outcome_stats, questions_by_id_payload,
 };
 
 /// Documented maximum for `registeredOutcomes`.
@@ -35,6 +36,9 @@ pub const SETTLED_BY_ID_BATCH: usize = 50;
 const HISTORY_MAX_DEPTH: usize = 24;
 const HISTORY_REQUEST_BUDGET: usize = 64;
 
+/// Async client for Hydromancer's `/info` endpoint, authenticated with a
+/// bearer API key. Rate-limited (429) requests are retried per
+/// [`RateLimitRetry`]; nothing else is retried.
 pub struct Client {
     http: reqwest::Client,
     info_url: String,
@@ -44,15 +48,35 @@ pub struct Client {
 }
 
 impl Client {
+    /// Client for `network`.
+    ///
+    /// # Errors
+    ///
+    /// [`Error::InvalidRequest`] when `key` is empty, [`Error::Http`] when the
+    /// HTTP client cannot be built.
     pub fn new(network: Network, key: String) -> Result<Self> {
-        Self::with_base(network.api_base().to_string(), key)
+        Self::with_base(network.api_base(), key)
     }
 
-    pub fn with_base(api_base: String, key: String) -> Result<Self> {
+    /// Client for another deployment of the API, such as a proxy or a mock
+    /// server. `api_base` has no trailing `/info`.
+    ///
+    /// # Errors
+    ///
+    /// [`Error::InvalidRequest`] when `key` is empty, [`Error::Http`] when the
+    /// HTTP client cannot be built.
+    pub fn with_base(api_base: &str, key: String) -> Result<Self> {
+        if key.trim().is_empty() {
+            return Err(Error::InvalidRequest("API key is empty".into()));
+        }
         Ok(Self {
             http: reqwest::Client::builder()
                 .timeout(Duration::from_secs(20))
-                .user_agent("outcome-hydromancer/1")
+                .user_agent(concat!(
+                    env!("CARGO_PKG_NAME"),
+                    "/",
+                    env!("CARGO_PKG_VERSION")
+                ))
                 .build()?,
             info_url: format!("{api_base}/info"),
             key,
@@ -61,16 +85,26 @@ impl Client {
         })
     }
 
+    #[must_use]
+    /// Report calls and failures to `observer`.
     pub fn with_observer(mut self, observer: Arc<dyn Observer>) -> Self {
         self.observer = observer;
         self
     }
 
+    #[must_use]
+    /// Replace the rate-limit retry policy.
     pub fn with_retry(mut self, retry: RateLimitRetry) -> Self {
         self.retry = retry;
         self
     }
 
+    /// Send any `/info` request and return the decoded body. The typed methods
+    /// below are built on this.
+    ///
+    /// # Errors
+    ///
+    /// [`Error::Http`] or [`Error::Status`] when the request fails, [`Error::Json`] when the body is not JSON.
     pub async fn info(&self, payload: Value) -> Result<Value> {
         let operation = payload
             .get("type")
@@ -132,7 +166,7 @@ impl Client {
                 CallResult::Error
             };
             self.observer.call("info", result, started.elapsed());
-            return Ok(Err(HttpFailure::new(status, &headers, body)));
+            return Ok(Err(HttpFailure::new(status, &headers, &body)));
         }
         self.observer
             .call("info", CallResult::Success, started.elapsed());
@@ -141,6 +175,10 @@ impl Client {
 
     /// Trading totals for the most recent registered outcomes, all venues.
     /// The endpoint caps at 100 rows and has no venue filter.
+    ///
+    /// # Errors
+    ///
+    /// [`Error::Http`] or [`Error::Status`] when the request fails, [`Error::Json`] when the body is not JSON, [`Error::UnexpectedResponse`] when it lacks the documented list.
     pub async fn registered_outcome_stats(
         &self,
     ) -> Result<std::collections::BTreeMap<u64, OutcomeTradeStats>> {
@@ -148,23 +186,33 @@ impl Client {
             .info(json!({"type": "registeredOutcomes", "limit": REGISTERED_OUTCOMES_LIMIT}))
             .await?;
         if value.get("outcomes").and_then(Value::as_array).is_none() {
-            return Err(Error::fail(
-                "registeredOutcomes did not return an outcomes list",
+            return Err(Error::UnexpectedResponse(
+                "registeredOutcomes did not return an outcomes list".into(),
             ));
         }
         Ok(parse_registered_outcome_stats(&value))
     }
 
+    /// Every venue from `outcomeVenuesOverview`.
+    ///
+    /// # Errors
+    ///
+    /// [`Error::Http`] or [`Error::Status`] when the request fails, [`Error::Json`] when the body is not JSON, [`Error::UnexpectedResponse`] when it lacks the documented list.
     pub async fn outcome_venues_overview(&self) -> Result<Vec<OutcomeVenueOverview>> {
         let value = self.info(outcome_venues_overview_payload()).await?;
         if value.get("venues").and_then(Value::as_array).is_none() {
-            return Err(Error::fail(
-                "outcomeVenuesOverview did not return a venues list",
+            return Err(Error::UnexpectedResponse(
+                "outcomeVenuesOverview did not return a venues list".into(),
             ));
         }
         Ok(parse_outcome_venues_overview(&value))
     }
 
+    /// One page of registered (unsettled) outcomes, optionally for one venue.
+    ///
+    /// # Errors
+    ///
+    /// [`Error::Http`] or [`Error::Status`] when the request fails, [`Error::Json`] when the body is not JSON, [`Error::UnexpectedResponse`] when it lacks the documented list.
     pub async fn registered_outcomes(
         &self,
         venue: Option<&str>,
@@ -173,6 +221,11 @@ impl Client {
         self.outcomes_list("registeredOutcomes", venue, limit).await
     }
 
+    /// One page of settled outcomes, optionally for one venue.
+    ///
+    /// # Errors
+    ///
+    /// [`Error::Http`] or [`Error::Status`] when the request fails, [`Error::Json`] when the body is not JSON, [`Error::UnexpectedResponse`] when it lacks the documented list.
     pub async fn settled_outcomes(
         &self,
         venue: Option<&str>,
@@ -182,6 +235,10 @@ impl Client {
     }
 
     /// Every `registeredOutcomes` page for one venue, raw rows unioned.
+    ///
+    /// # Errors
+    ///
+    /// [`Error::Http`] or [`Error::Status`] when the request fails, [`Error::Json`] when the body is not JSON, [`Error::UnexpectedResponse`] when it lacks the documented list, [`Error::Incomplete`] when the cursor walk runs past its page bound, or when the server repeats a cursor.
     pub async fn registered_outcomes_walk(&self, venue: &str) -> Result<RegisteredWalk> {
         let mut walk = RegisteredWalkState::new(venue);
         while let Some(payload) = walk.next_payload()? {
@@ -190,11 +247,20 @@ impl Client {
         Ok(walk.finish())
     }
 
+    /// Settled outcomes by id (at most 100).
+    ///
+    /// # Errors
+    ///
+    /// [`Error::Http`] or [`Error::Status`] when the request fails, [`Error::Json`] when the body is not JSON, [`Error::UnexpectedResponse`] when it lacks the documented list, [`Error::InvalidRequest`] for an empty list or more than 100 ids.
     pub async fn settled_outcomes_by_id(&self, ids: &[u64]) -> Result<Vec<HydromancerOutcome>> {
         self.outcomes_by_id("settledOutcomesById", ids).await
     }
 
     /// `settledOutcomesById` for both id kinds, batched under the id cap.
+    ///
+    /// # Errors
+    ///
+    /// [`Error::Http`] or [`Error::Status`] when the request fails, [`Error::Json`] when the body is not JSON, [`Error::UnexpectedResponse`] when it lacks the documented list, [`Error::Incomplete`] when a batch reports `hasMore`.
     pub async fn settled_by_id(
         &self,
         outcome_ids: &[i64],
@@ -208,6 +274,10 @@ impl Client {
     }
 
     /// Every registered (unsettled) outcome, all venues, walking the cursor.
+    ///
+    /// # Errors
+    ///
+    /// [`Error::Http`] or [`Error::Status`] when the request fails, [`Error::Json`] when the body is not JSON, [`Error::UnexpectedResponse`] when it lacks the documented list, [`Error::Incomplete`] when the cursor walk runs past its page bound.
     pub async fn all_registered_outcomes(&self) -> Result<Vec<HydromancerOutcome>> {
         Ok(self
             .registered_outcome_pages(None)
@@ -219,12 +289,16 @@ impl Client {
 
     /// Hyperliquid-shaped `outcomeMeta` for `venue`: every registered outcome
     /// and question of the venue, plus its `deployers[]` entry.
+    ///
+    /// # Errors
+    ///
+    /// [`Error::Http`] or [`Error::Status`] when the request fails, [`Error::Json`] when the body is not JSON, [`Error::UnexpectedResponse`] when it lacks the documented list, [`Error::Incomplete`] when the cursor walk runs past its page bound.
     pub async fn outcome_meta(&self, venue: &str) -> Result<Value> {
         let pages = self.registered_outcome_pages(Some(venue)).await?;
         let overview = self.info(outcome_venues_overview_payload()).await?;
         if overview.get("venues").and_then(Value::as_array).is_none() {
-            return Err(Error::fail(
-                "outcomeVenuesOverview did not return a venues list",
+            return Err(Error::UnexpectedResponse(
+                "outcomeVenuesOverview did not return a venues list".into(),
             ));
         }
         Ok(render_outcome_meta(venue, &pages, &overview))
@@ -232,22 +306,33 @@ impl Client {
 
     /// `outcome_meta`, failing when a row was left out: for counts, which
     /// must hold every live outcome.
+    ///
+    /// # Errors
+    ///
+    /// [`Error::Http`] or [`Error::Status`] when the request fails, [`Error::Json`] when the body is not JSON, [`Error::UnexpectedResponse`] when it lacks the documented list, [`Error::Incomplete`] when the cursor walk runs past its page bound, or when a row cannot be represented in the `outcomeMeta` shape.
     pub async fn complete_outcome_meta(&self, venue: &str) -> Result<Value> {
         let pages = self.registered_outcome_pages(Some(venue)).await?;
         let overview = self.info(outcome_venues_overview_payload()).await?;
-        complete_outcome_meta(venue, &pages, &overview)
-            .ok_or_else(|| Error::fail("registeredOutcomes held a row outcomeMeta cannot hold"))
+        complete_outcome_meta(venue, &pages, &overview).ok_or_else(|| {
+            Error::Incomplete("registeredOutcomes held a row outcomeMeta cannot hold".into())
+        })
     }
 
-    /// Deploy identity's narrowed view of `venue`
-    /// (`outcome_meta::identity_meta`): the registered outcomes whose text
-    /// contains `search`, registered at or after `registered_since` (chain
-    /// ms) when given, plus the questions listing any of them with all their
-    /// members. Hydromancer's `search` is a case-insensitive substring match,
-    /// so every row whose description holds `search` is in the result.
-    /// `None` when the read cannot prove that (one page cannot hold them
-    /// all, a row was left out, or a row is undated): the caller must then
-    /// read the whole venue elsewhere.
+    /// A narrowed `outcomeMeta` for `venue` (see
+    /// [`identity_meta`]): the registered
+    /// outcomes whose text contains `search`, registered at or after
+    /// `registered_since` (chain ms) when given, plus the questions listing
+    /// any of them with all their members. Hydromancer's `search` is a
+    /// case-insensitive substring match, so every row whose text holds
+    /// `search` is in the result. `None` when the read cannot prove that (one
+    /// page cannot hold them all, a row was left out, or a row is undated):
+    /// read the whole venue with [`outcome_meta`](Self::outcome_meta) instead.
+    ///
+    /// # Errors
+    ///
+    /// [`Error::Http`] or [`Error::Status`] when a request fails,
+    /// [`Error::Json`] when a body is not JSON, [`Error::UnexpectedResponse`]
+    /// when a body lacks the documented list.
     pub async fn outcome_meta_matching(
         &self,
         venue: &str,
@@ -284,6 +369,10 @@ impl Client {
 
     /// Hyperliquid-shaped `settledOutcome`: `null` while Hydromancer has no
     /// settled row for `outcome`.
+    ///
+    /// # Errors
+    ///
+    /// [`Error::Http`] or [`Error::Status`] when the request fails, [`Error::Json`] when the body is not JSON, [`Error::UnexpectedResponse`] when it lacks the documented list.
     pub async fn settled_outcome(&self, outcome: u64) -> Result<Value> {
         let value = self
             .info(outcomes_by_id_payload("settledOutcomesById", &[outcome]))
@@ -294,6 +383,10 @@ impl Client {
 
     /// First named member of an open question (its `registeredAt` is the
     /// question's: the question row itself carries none).
+    ///
+    /// # Errors
+    ///
+    /// [`Error::Http`] or [`Error::Status`] when the request fails, [`Error::Json`] when the body is not JSON, [`Error::UnexpectedResponse`] when it lacks the documented list.
     pub async fn registered_question_member(
         &self,
         question: u64,
@@ -305,6 +398,10 @@ impl Client {
     /// First named member of each settled question in `questions` (at most
     /// 100 ids), keyed by question; a question Hydromancer has no settled
     /// row for is absent.
+    ///
+    /// # Errors
+    ///
+    /// [`Error::Http`] or [`Error::Status`] when the request fails, [`Error::Json`] when the body is not JSON, [`Error::UnexpectedResponse`] when it lacks the documented list, [`Error::InvalidRequest`] for an empty list or more than 100 ids.
     pub async fn settled_question_members(
         &self,
         questions: &[u64],
@@ -321,6 +418,10 @@ impl Client {
     }
 
     /// First named member of a settled question (carries `settledAt`).
+    ///
+    /// # Errors
+    ///
+    /// [`Error::Http`] or [`Error::Status`] when the request fails, [`Error::Json`] when the body is not JSON, [`Error::UnexpectedResponse`] when it lacks the documented list.
     pub async fn settled_question_member(
         &self,
         question: u64,
@@ -364,15 +465,26 @@ impl Client {
                 None => return Ok(pages),
             }
         }
-        Err(Error::fail(format!(
+        Err(Error::Incomplete(format!(
             "registeredOutcomes did not end within {MAX_REGISTERED_OUTCOME_PAGES} pages"
         )))
     }
 
+    /// Registered outcomes by id (at most 100).
+    ///
+    /// # Errors
+    ///
+    /// [`Error::Http`] or [`Error::Status`] when the request fails, [`Error::Json`] when the body is not JSON, [`Error::UnexpectedResponse`] when it lacks the documented list, [`Error::InvalidRequest`] for an empty list or more than 100 ids.
     pub async fn registered_outcomes_by_id(&self, ids: &[u64]) -> Result<Vec<HydromancerOutcome>> {
         self.outcomes_by_id("registeredOutcomesById", ids).await
     }
 
+    /// `candleSnapshot` buckets of `coin` at `interval` (such as `1m` or `1h`)
+    /// between `start_ms` and `end_ms`.
+    ///
+    /// # Errors
+    ///
+    /// [`Error::Http`] or [`Error::Status`] when the request fails, [`Error::Json`] when the body is not JSON, [`Error::UnexpectedResponse`] when the body is not an array.
     pub async fn candle_snapshot(
         &self,
         coin: &str,
@@ -384,7 +496,9 @@ impl Client {
             .info(candle_snapshot_payload(coin, interval, start_ms, end_ms))
             .await?;
         if !value.is_array() {
-            return Err(Error::fail("candleSnapshot did not return an array"));
+            return Err(Error::UnexpectedResponse(
+                "candleSnapshot did not return an array".into(),
+            ));
         }
         Ok(parse_candles(&value))
     }
@@ -417,6 +531,10 @@ impl Client {
     /// request is subdivided when a response hits the row limit, with a small
     /// overlap so undocumented endpoint inclusivity cannot omit a round.
     /// Unbounded, unsplittable, or over-budget saturated ranges fail closed.
+    ///
+    /// # Errors
+    ///
+    /// [`Error::Http`] or [`Error::Status`] when the request fails, [`Error::Json`] when the body is not JSON, [`Error::InvalidRequest`] for a limit outside 1..=2000, [`Error::Incomplete`] when the range cannot be proven complete within the subdivision bounds, [`Error::UnexpectedResponse`] when a row is for another coin.
     pub async fn perp_price_history(
         &self,
         request: &PerpPriceHistoryRequest,
@@ -426,6 +544,10 @@ impl Client {
 
     /// `perp_price_history` plus the processed-block time Hydromancer reported
     /// (`includeHeight`), the proof that no later round is missing.
+    ///
+    /// # Errors
+    ///
+    /// [`Error::Http`] or [`Error::Status`] when the request fails, [`Error::Json`] when the body is not JSON, [`Error::InvalidRequest`] for a limit outside 1..=2000, [`Error::Incomplete`] when the range cannot be proven complete within the subdivision bounds, [`Error::UnexpectedResponse`] when a row is for another coin.
     pub async fn perp_price_history_with_height(
         &self,
         request: &PerpPriceHistoryRequest,
@@ -436,6 +558,10 @@ impl Client {
 
     /// `perp_price_history_with_height`, reporting the percent of a bounded
     /// range fetched after every page.
+    ///
+    /// # Errors
+    ///
+    /// [`Error::Http`] or [`Error::Status`] when the request fails, [`Error::Json`] when the body is not JSON, [`Error::InvalidRequest`] for a limit outside 1..=2000, [`Error::Incomplete`] when the range cannot be proven complete within the subdivision bounds, [`Error::UnexpectedResponse`] when a row is for another coin.
     pub async fn perp_price_history_with_progress(
         &self,
         request: &PerpPriceHistoryRequest,
@@ -455,26 +581,35 @@ impl Client {
 }
 
 #[derive(Debug, Clone, Default, PartialEq)]
+/// Raw `registeredOutcomes` rows for one venue across every page.
 pub struct RegisteredWalk {
+    /// Outcome rows as received.
     pub outcomes: Vec<Value>,
+    /// Question rows, deduplicated by `questionId`.
     pub questions: Vec<Value>,
 }
 
 #[derive(Debug, Clone, Default, PartialEq)]
+/// Raw `settledOutcomesById` rows across every batch.
 pub struct SettledById {
+    /// Outcome rows, deduplicated by `outcomeId`.
     pub outcomes: Vec<Value>,
+    /// Question rows, deduplicated by `questionId`.
     pub questions: Vec<Value>,
 }
 
 impl SettledById {
     /// Outcome rows parsed as typed records.
+    #[must_use]
     pub fn parsed_outcomes(&self) -> Vec<HydromancerOutcome> {
         parse_hydromancer_outcomes(&json!({ "outcomes": self.outcomes }))
     }
 
     fn accept(&mut self, value: Value) -> Result<()> {
         if value.get("hasMore").and_then(Value::as_bool) == Some(true) {
-            return Err(Error::fail("settledOutcomesById reported hasMore"));
+            return Err(Error::Incomplete(
+                "settledOutcomesById reported hasMore".into(),
+            ));
         }
         let (outcomes, questions) = outcome_and_question_rows(value, "settledOutcomesById")?;
         push_unique(&mut self.outcomes, outcomes, "outcomeId");
@@ -486,7 +621,7 @@ impl SettledById {
 struct RegisteredWalkState {
     base: Value,
     cursor: Option<String>,
-    seen: std::collections::HashSet<String>,
+    seen: HashSet<String>,
     done: bool,
     pages: usize,
     walk: RegisteredWalk,
@@ -497,7 +632,7 @@ impl RegisteredWalkState {
         Self {
             base: json!({"type": "registeredOutcomes", "venue": venue, "limit": REGISTERED_OUTCOMES_LIMIT}),
             cursor: None,
-            seen: Default::default(),
+            seen: HashSet::default(),
             done: false,
             pages: 0,
             walk: RegisteredWalk::default(),
@@ -509,7 +644,7 @@ impl RegisteredWalkState {
             return Ok(None);
         }
         if self.pages >= MAX_REGISTERED_OUTCOME_PAGES {
-            return Err(Error::fail(format!(
+            return Err(Error::Incomplete(format!(
                 "registeredOutcomes did not end within {MAX_REGISTERED_OUTCOME_PAGES} pages"
             )));
         }
@@ -532,7 +667,7 @@ impl RegisteredWalkState {
         match next {
             Some(cursor) => {
                 if !self.seen.insert(cursor.clone()) {
-                    return Err(Error::fail(format!(
+                    return Err(Error::UnexpectedResponse(format!(
                         "registeredOutcomes repeated cursor {cursor}"
                     )));
                 }
@@ -550,12 +685,12 @@ impl RegisteredWalkState {
 
 /// Unique ids, outcomes first, chunked so no request exceeds the cap.
 fn settled_by_id_payloads(outcome_ids: &[i64], question_ids: &[i64]) -> Vec<Value> {
-    let mut seen = std::collections::HashSet::new();
+    let mut seen = HashSet::new();
     let outcomes = outcome_ids
         .iter()
         .filter(|id| seen.insert(**id))
         .map(|id| (true, *id));
-    let mut seen = std::collections::HashSet::new();
+    let mut seen = HashSet::new();
     let questions = question_ids
         .iter()
         .filter(|id| seen.insert(**id))
@@ -578,11 +713,13 @@ fn settled_by_id_payloads(outcome_ids: &[i64], question_ids: &[i64]) -> Vec<Valu
 
 fn outcome_and_question_rows(value: Value, endpoint: &str) -> Result<(Vec<Value>, Vec<Value>)> {
     let Value::Object(mut map) = value else {
-        return Err(Error::fail(format!("{endpoint} did not return an object")));
+        return Err(Error::UnexpectedResponse(format!(
+            "{endpoint} did not return an object"
+        )));
     };
     let mut take = |key: &str| match map.remove(key) {
         Some(Value::Array(rows)) => Ok(rows),
-        _ => Err(Error::fail(format!(
+        _ => Err(Error::UnexpectedResponse(format!(
             "{endpoint} did not return a {key} list"
         ))),
     };
@@ -604,7 +741,7 @@ fn push_unique(into: &mut Vec<Value>, rows: Vec<Value>, key: &str) {
 
 fn require_outcomes_list(value: &Value, endpoint: &str) -> Result<()> {
     if value.get("outcomes").and_then(Value::as_array).is_none() {
-        return Err(Error::fail(format!(
+        return Err(Error::UnexpectedResponse(format!(
             "{endpoint} did not return an outcomes list"
         )));
     }
@@ -613,10 +750,12 @@ fn require_outcomes_list(value: &Value, endpoint: &str) -> Result<()> {
 
 fn require_outcome_ids(ids: &[u64]) -> Result<()> {
     if ids.is_empty() {
-        return Err(Error::fail("outcome_ids must not be empty"));
+        return Err(Error::InvalidRequest(
+            "outcome_ids must not be empty".into(),
+        ));
     }
     if ids.len() > REGISTERED_OUTCOMES_LIMIT {
-        return Err(Error::fail(format!(
+        return Err(Error::InvalidRequest(format!(
             "outcome_ids accepts at most {REGISTERED_OUTCOMES_LIMIT} ids, got {}",
             ids.len()
         )));
@@ -631,9 +770,9 @@ struct HistoryRange {
 }
 
 /// Iterative counterpart of the blocking client's bounded recursive history
-/// fetch. Exact overlap duplicates are intentionally retained: settlement's
-/// validation layer deterministically deduplicates equal prices and rejects
-/// conflicting prices at one timestamp.
+/// fetch. Rows from the overlap between halves are kept, so a round can
+/// appear twice; callers deduplicate (and can reject conflicting prices at
+/// one timestamp).
 #[derive(Debug)]
 struct HistorySubdivision {
     pending: Vec<HistoryRange>,
@@ -669,7 +808,7 @@ impl HistorySubdivision {
         let end = self.end_ms?;
         let span = end.saturating_sub(self.start_ms).max(1);
         let done = self.fetched_through_ms.saturating_sub(self.start_ms);
-        Some((done.saturating_mul(100) / span).clamp(0, 100) as u8)
+        u8::try_from((done.saturating_mul(100) / span).clamp(0, 100)).ok()
     }
 
     fn next_range(&mut self) -> Result<Option<HistoryRange>> {
@@ -678,7 +817,7 @@ impl HistorySubdivision {
         };
         let limit = range.request.limit.unwrap_or(PERP_PRICE_HISTORY_ROW_LIMIT);
         if limit == 0 || limit > PERP_PRICE_HISTORY_ROW_LIMIT {
-            return Err(Error::fail(format!(
+            return Err(Error::InvalidRequest(format!(
                 "perpPriceHistoryByTime limit must be between 1 and {PERP_PRICE_HISTORY_ROW_LIMIT}"
             )));
         }
@@ -689,8 +828,8 @@ impl HistorySubdivision {
             || range.depth > HISTORY_MAX_DEPTH
             || self.requests >= HISTORY_REQUEST_BUDGET
         {
-            return Err(Error::fail(
-                "history completeness could not be proven within bounded subdivision",
+            return Err(Error::Incomplete(
+                "history completeness could not be proven within bounded subdivision".into(),
             ));
         }
         self.requests += 1;
@@ -716,18 +855,18 @@ impl HistorySubdivision {
     fn subdivide(&mut self, range: HistoryRange, rows: usize, limit: usize) -> Result<()> {
         let start = range.request.start_time;
         let end = range.request.end_time.ok_or_else(|| {
-            Error::fail(format!(
+            Error::Incomplete(format!(
                 "perpPriceHistoryByTime for {} returned {rows} rows (limit {limit}); an unbounded range cannot be subdivided safely",
                 range.request.coin,
             ))
         })?;
         let span = end.checked_sub(start).ok_or_else(|| {
-            Error::fail("history interval overflows the supported timestamp range")
+            Error::InvalidRequest("history interval overflows the supported timestamp range".into())
         })?;
         let midpoint = start + span / 2;
         if midpoint <= start || midpoint >= end {
-            return Err(Error::fail(
-                "history row limit reached in an indivisible interval",
+            return Err(Error::Incomplete(
+                "history row limit reached in an indivisible interval".into(),
             ));
         }
 
@@ -772,7 +911,7 @@ fn decode_perp_price_page(
 ) -> Result<(Vec<PerpPriceRow>, Option<i64>)> {
     let (rows, observed) = serde_json::from_value::<PerpPriceHistoryPage>(value)?.into_parts();
     if let Some(row) = rows.iter().find(|row| row.coin != request.coin) {
-        return Err(Error::fail(format!(
+        return Err(Error::UnexpectedResponse(format!(
             "perpPriceHistoryByTime coin mismatch: requested {}, got {}",
             request.coin, row.coin
         )));

@@ -1,6 +1,6 @@
 //! Live checks of the perpPrices WebSocket against Hydromancer. Ignored by
 //! default; run with
-//! `HYDROMANCER_API_KEY_MAINNET=… cargo test -p hydromancer --features client,ws --test live_perp_prices_ws -- --ignored --nocapture`.
+//! `HYDROMANCER_API_KEY_MAINNET=… cargo test --features client,ws --test live_perp_prices_ws -- --ignored --nocapture`.
 //!
 //! The heartbeat test runs for `HYDROMANCER_WS_HEARTBEAT_SECS` (default 200)
 //! so at least three server pings are observed.
@@ -11,12 +11,12 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
-use out_hydromancer_rs::client::Client;
-use out_hydromancer_rs::types::{PerpPriceHistoryRequest, PerpPriceRow};
-use out_hydromancer_rs::ws::{
+use outcome_hydromancer_rs::Network;
+use outcome_hydromancer_rs::client::Client;
+use outcome_hydromancer_rs::types::{PerpPriceHistoryRequest, PerpPriceRow};
+use outcome_hydromancer_rs::ws::{
     Config, Connector, Error, Incoming, Output, Supervisor, Transport, TungsteniteConnector,
 };
-use out_hydromancer_rs::Network;
 
 fn key(var: &str) -> String {
     std::env::var(var).unwrap_or_else(|_| panic!("{var} is not set"))
@@ -47,12 +47,12 @@ impl<T: Transport> Transport for ProbedTransport<T> {
     fn send(
         &mut self,
         text: String,
-    ) -> impl Future<Output = out_hydromancer_rs::ws::Result<()>> + Send {
+    ) -> impl Future<Output = outcome_hydromancer_rs::ws::Result<()>> + Send {
         self.controls.probe.lock().unwrap().sent.push(text.clone());
         self.inner.send(text)
     }
 
-    async fn recv(&mut self) -> out_hydromancer_rs::ws::Result<Incoming> {
+    async fn recv(&mut self) -> outcome_hydromancer_rs::ws::Result<Incoming> {
         if self.controls.kill.swap(false, Ordering::SeqCst) {
             return Ok(Incoming::Closed(Some("killed by test".into())));
         }
@@ -68,7 +68,7 @@ impl<T: Transport> Transport for ProbedTransport<T> {
         Ok(incoming)
     }
 
-    fn close(&mut self) -> impl Future<Output = out_hydromancer_rs::ws::Result<()>> + Send {
+    fn close(&mut self) -> impl Future<Output = outcome_hydromancer_rs::ws::Result<()>> + Send {
         self.inner.close()
     }
 }
@@ -81,7 +81,7 @@ struct ProbedConnector {
 impl Connector for ProbedConnector {
     type Transport = ProbedTransport<<TungsteniteConnector as Connector>::Transport>;
 
-    async fn connect(&mut self, url: &str) -> out_hydromancer_rs::ws::Result<Self::Transport> {
+    async fn connect(&mut self, url: &str) -> outcome_hydromancer_rs::ws::Result<Self::Transport> {
         self.controls.connects.lock().unwrap().push(url.to_string());
         let delay = self.controls.delay_next_connect.lock().unwrap().take();
         if let Some(delay) = delay {
@@ -180,7 +180,7 @@ async fn mainnet_streams_native_and_hip3_rows_identical_to_rest() {
     while btc.is_none() || hip3.is_none() {
         match next_within(&mut supervisor, deadline).await.unwrap() {
             Output::Connected { session_id } => {
-                assert!(!session_id.is_empty());
+                assert_ne!(session_id, "");
                 connected = true;
             }
             Output::CoinSetApplied { coins } => {
@@ -356,19 +356,22 @@ async fn mainnet_heartbeat_keeps_connection_alive() {
     supervisor.close().await.unwrap();
 
     let probe = controls.probe.lock().unwrap();
-    let pings = probe
+    let pings_received = probe
         .received
         .iter()
         .filter(|t| t.contains("\"ping\""))
         .count();
-    let pongs = probe.sent.iter().filter(|t| t.contains("\"pong\"")).count();
-    println!("{secs}s: frames={frames} pings={pings} pongs={pongs}");
+    let pongs_sent = probe.sent.iter().filter(|t| t.contains("\"pong\"")).count();
+    println!("{secs}s: frames={frames} pings={pings_received} pongs={pongs_sent}");
     println!(
         "last frame {}ms before end",
         last_frame_at.elapsed().as_millis()
     );
-    assert!(pings >= 2, "expected a ping every ~60s, saw {pings}");
-    assert_eq!(pongs, pings);
+    assert!(
+        pings_received >= 2,
+        "expected a ping every ~60s, saw {pings_received}"
+    );
+    assert_eq!(pongs_sent, pings_received);
     assert!(
         last_frame_at.elapsed() < Duration::from_secs(5),
         "stream went quiet"

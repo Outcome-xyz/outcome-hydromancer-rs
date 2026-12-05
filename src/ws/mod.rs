@@ -14,6 +14,7 @@
 //! [`ServerMessage`]: crate::types::ServerMessage
 //! [`PerpPricesFrame`]: crate::types::PerpPricesFrame
 
+/// WebSocket errors.
 pub mod error;
 pub mod hip4;
 pub mod protocol;

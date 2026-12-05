@@ -33,7 +33,7 @@ fn recorded_mainnet_frames_parse() {
         "../../tests/fixtures/hip4_market_events_2026-11-19.json"
     ))
     .unwrap();
-    assert!(!frames.is_empty());
+    assert_ne!(frames.len(), 0, "fixture holds no frames");
     for frame in frames {
         let ServerMessage::Hip4MarketEvents(frame) = serde_json::from_value(frame).unwrap() else {
             panic!("not a hip4MarketEvents frame");
@@ -81,7 +81,7 @@ fn register_without_settle_fields_still_parses() {
         "namedOutcomes": [{"namedIndex": 0, "outcomeId": 14198, "name": "A"}]
     }))
     .unwrap();
-    assert!(event.child_settles.is_empty());
+    assert_eq!(event.child_settles, Vec::new());
     assert_eq!(event.settle_winning_outcome_id, None);
     assert_eq!(event.named_outcomes[0].outcome_id, 14198);
 }

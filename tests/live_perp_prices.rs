@@ -4,9 +4,9 @@
 
 use std::time::{SystemTime, UNIX_EPOCH};
 
-use out_hydromancer_rs::client::Client;
-use out_hydromancer_rs::types::PerpPriceHistoryRequest;
-use out_hydromancer_rs::Network;
+use outcome_hydromancer_rs::Network;
+use outcome_hydromancer_rs::client::Client;
+use outcome_hydromancer_rs::types::PerpPriceHistoryRequest;
 
 fn client() -> Option<Client> {
     let key = std::env::var("HYDROMANCER_API_KEY_MAINNET").ok()?;
@@ -17,7 +17,9 @@ fn now_ms() -> i64 {
     SystemTime::now()
         .duration_since(UNIX_EPOCH)
         .unwrap()
-        .as_millis() as i64
+        .as_millis()
+        .try_into()
+        .unwrap()
 }
 
 #[tokio::test]
@@ -88,7 +90,7 @@ async fn explicit_dex_filter_matches_prefixed_coin() {
         .end_time(end)
         .dex("xyz");
     let rows = client.perp_price_history(&request).await.unwrap();
-    assert!(!rows.is_empty());
+    assert_ne!(rows, [] as [outcome_hydromancer_rs::types::PerpPriceRow; 0]);
     assert!(rows.iter().all(|row| row.dex == "xyz"));
 }
 
@@ -141,10 +143,12 @@ async fn include_height_covers_a_past_window_on_native_and_hip3() {
         let observed = history.observed_through_ms.expect("timestamp present");
         assert!(observed >= end, "{coin}: processed {observed} < end {end}");
         assert!(!history.rows.is_empty(), "{coin}: no rounds");
-        assert!(history
-            .rows
-            .iter()
-            .all(|row| row.coin == coin && row.time >= start && row.time <= end));
+        assert!(
+            history
+                .rows
+                .iter()
+                .all(|row| row.coin == coin && row.time >= start && row.time <= end)
+        );
     }
 }
 

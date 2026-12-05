@@ -1,13 +1,13 @@
 //! Hyperliquid-shaped bodies rendered from Hydromancer rows, so a caller of
 //! `outcomeMeta` / `settledOutcome` can be served by Hydromancer unchanged.
-//! Only rows of one venue are rendered: an outcome without a venue is never
-//! ours. A row Hyperliquid's shape cannot hold (no side specs, quote token or
+//! Only rows of the requested venue are rendered; an outcome without a venue
+//! belongs to none. A row Hyperliquid's shape cannot hold (no side specs, quote token or
 //! fallback) is left out rather than rendered with `null`s: one such row
 //! must not fail every typed reader of the body.
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use serde_json::{json, Map, Value};
+use serde_json::{Map, Value, json};
 
 /// Hydromancer's `quoteToken` is the token index; Hyperliquid names it.
 const USDC_TOKEN_INDEX: &str = "0";
@@ -16,6 +16,7 @@ const USDC_TOKEN_INDEX: &str = "0";
 /// one `outcomeVenuesOverview` body. Outcomes and questions are sorted by id
 /// (Hyperliquid's order carries no meaning); a question repeated across pages
 /// is rendered once.
+#[must_use]
 pub fn render_outcome_meta(venue: &str, pages: &[Value], venues_overview: &Value) -> Value {
     let (outcomes, questions, _) = render_rows(venue, pages);
     json!({
@@ -27,6 +28,7 @@ pub fn render_outcome_meta(venue: &str, pages: &[Value], venues_overview: &Value
 
 /// `render_outcome_meta`, or `None` when a row Hyperliquid's shape cannot
 /// hold was left out: a count read from it would be short.
+#[must_use]
 pub fn complete_outcome_meta(
     venue: &str,
     pages: &[Value],
@@ -36,12 +38,12 @@ pub fn complete_outcome_meta(
     (dropped == 0).then(|| render_outcome_meta(venue, pages, venues_overview))
 }
 
-/// Deploy identity's view of `venue`: every row that can be the deploy, or
-/// `None` when that cannot be proven, because a row Hyperliquid's shape
-/// cannot hold was left out or a row has no registration time. With
-/// `registered_since` (chain ms), rows registered earlier cannot be ours
-/// and are not candidates; a question goes by its first named member's
-/// time, and its members go with it. No `deployers`.
+/// `outcomeMeta` for `venue` narrowed to rows registered at or after
+/// `registered_since` (chain ms), for finding a market just deployed. `None`
+/// when completeness cannot be proven: a row Hyperliquid's shape cannot hold
+/// was left out, or a row has no registration time. A question goes by its
+/// first named member's time, and its members go with it. No `deployers`.
+#[must_use]
 pub fn identity_meta(venue: &str, pages: &[Value], registered_since: Option<i64>) -> Option<Value> {
     let (mut outcomes, mut questions, dropped) = render_rows(venue, pages);
     if dropped > 0 {
@@ -237,8 +239,7 @@ fn rows<'a>(value: &'a Value, key: &str) -> &'a [Value] {
     value
         .get(key)
         .and_then(Value::as_array)
-        .map(Vec::as_slice)
-        .unwrap_or(&[])
+        .map_or(&[][..], Vec::as_slice)
 }
 
 fn in_venue(row: &Value, venue: &str) -> bool {

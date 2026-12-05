@@ -16,24 +16,29 @@ use tokio::net::TcpStream;
 use tokio_tungstenite::tungstenite::Message;
 use tokio_tungstenite::{MaybeTlsStream, WebSocketStream};
 
-use crate::types::{pong_payload, PerpPricesSubscribe, PerpPricesUnsubscribe, ServerMessage};
+use crate::types::{PerpPricesSubscribe, PerpPricesUnsubscribe, ServerMessage, pong_payload};
 use crate::ws::error::{Error, Result};
 use crate::ws::protocol::{Event, Tracker};
 
 /// What a transport hands back from one read.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Incoming {
+    /// A text (or UTF-8 binary) message.
     Text(String),
     /// Reply to [`Transport::ping`].
     Pong,
+    /// The server closed the connection, with code and reason when sent.
     Closed(Option<String>),
 }
 
 /// A connected socket. Abstracted so the session logic is testable without
 /// a network.
 pub trait Transport: Send {
+    /// Send one text message.
     fn send(&mut self, text: String) -> impl Future<Output = Result<()>> + Send;
+    /// Wait for the next message.
     fn recv(&mut self) -> impl Future<Output = Result<Incoming>> + Send;
+    /// Close the connection.
     fn close(&mut self) -> impl Future<Output = Result<()>> + Send;
     /// WebSocket ping frame; the reply surfaces as [`Incoming::Pong`].
     fn ping(&mut self) -> impl Future<Output = Result<()>> + Send {
@@ -44,10 +49,13 @@ pub trait Transport: Send {
 /// Opens transports. The [`Supervisor`](crate::ws::Supervisor) calls this on
 /// every (re)connect.
 pub trait Connector: Send {
+    /// The transport this connector opens.
     type Transport: Transport;
+    /// Open a connection to `url`.
     fn connect(&mut self, url: &str) -> impl Future<Output = Result<Self::Transport>> + Send;
 }
 
+/// A `tokio-tungstenite` socket over rustls.
 pub struct TungsteniteTransport {
     socket: WebSocketStream<MaybeTlsStream<TcpStream>>,
 }
@@ -71,11 +79,11 @@ impl Transport for TungsteniteTransport {
                 Some(Ok(Message::Close(frame))) => {
                     return Ok(Incoming::Closed(
                         frame.map(|f| format!("{} {}", f.code, f.reason)),
-                    ))
+                    ));
                 }
                 Some(Ok(Message::Pong(_))) => return Ok(Incoming::Pong),
                 // Server pings are answered by tungstenite itself.
-                Some(Ok(Message::Ping(_) | Message::Frame(_))) => continue,
+                Some(Ok(Message::Ping(_) | Message::Frame(_))) => {}
             }
         }
     }
@@ -92,6 +100,7 @@ impl Transport for TungsteniteTransport {
 /// Connects with `tokio-tungstenite` over rustls.
 #[derive(Debug, Clone)]
 pub struct TungsteniteConnector {
+    /// Bound on the TCP + TLS + upgrade handshake.
     pub connect_timeout: Duration,
 }
 
@@ -132,6 +141,7 @@ fn tls_config() -> Result<rustls::ClientConfig> {
     .map(|builder| builder.with_root_certificates(roots).with_no_client_auth())
 }
 
+/// One `perpPrices` connection, without reconnect.
 pub struct PerpPricesStream<T: Transport> {
     transport: T,
     tracker: Tracker,
@@ -141,6 +151,11 @@ pub struct PerpPricesStream<T: Transport> {
 impl PerpPricesStream<TungsteniteTransport> {
     /// Open a single connection. The first [`next`](Self::next) yields
     /// `Connected` (or `Reconnected` when the URL resumes a session).
+    ///
+    /// # Errors
+    ///
+    /// [`Error::Transport`] when the connection fails, [`Error::Timeout`]
+    /// when it does not open within 10 s.
     pub async fn connect(connect_url: &str) -> Result<Self> {
         let transport = TungsteniteConnector::default().connect(connect_url).await?;
         Ok(Self::new(transport))
@@ -148,6 +163,7 @@ impl PerpPricesStream<TungsteniteTransport> {
 }
 
 impl<T: Transport> PerpPricesStream<T> {
+    /// Wrap a connected transport with fresh session state.
     pub fn new(transport: T) -> Self {
         Self::with_tracker(transport, Tracker::new())
     }
@@ -167,24 +183,43 @@ impl<T: Transport> PerpPricesStream<T> {
         self.tracker
     }
 
+    /// The session state.
     pub fn tracker(&self) -> &Tracker {
         &self.tracker
     }
 
+    /// The session state, mutably, for REST gap fills through
+    /// [`Tracker::accept_rows`].
     pub fn tracker_mut(&mut self) -> &mut Tracker {
         &mut self.tracker
     }
 
+    /// Send a subscribe request.
+    ///
+    /// # Errors
+    ///
+    /// [`Error::Transport`] when the message cannot be sent.
     pub async fn subscribe(&mut self, request: &PerpPricesSubscribe) -> Result<()> {
         self.transport.send(request.payload().to_string()).await
     }
 
+    /// Send an unsubscribe request.
+    ///
+    /// # Errors
+    ///
+    /// [`Error::Transport`] when the message cannot be sent.
     pub async fn unsubscribe(&mut self, request: &PerpPricesUnsubscribe) -> Result<()> {
         self.transport.send(request.payload().to_string()).await
     }
 
     /// Next tracker event. Heartbeats are answered and never surfaced. A
     /// server close returns `Err(Error::Closed)`.
+    ///
+    /// # Errors
+    ///
+    /// [`Error::Closed`] when the server closes, [`Error::Transport`] when
+    /// the socket fails, [`Error::Json`] for an undecodable message,
+    /// [`Error::Protocol`] for an unrecognised replay item.
     pub async fn next(&mut self) -> Result<Event> {
         loop {
             if let Some(event) = self.queue.pop_front() {
@@ -204,6 +239,11 @@ impl<T: Transport> PerpPricesStream<T> {
         }
     }
 
+    /// Close the connection.
+    ///
+    /// # Errors
+    ///
+    /// [`Error::Transport`] when the close frame cannot be sent.
     pub async fn close(&mut self) -> Result<()> {
         self.transport.close().await
     }

@@ -1,0 +1,27 @@
+# cargo-deny configuration. Run with: just deny
+
+[graph]
+all-features = true
+
+[advisories]
+# The default RustSec advisory database. No exceptions: add one only with an
+# `id`, a `reason`, and the condition for removing it.
+yanked = "deny"
+ignore = []
+
+[licenses]
+allow = ["MIT", "Apache-2.0", "BSD-3-Clause", "ISC", "Unicode-3.0"]
+
+# The Mozilla root certificates as data, under the Linux Foundation's
+# permissive data licence. Scoped to the one crate: the WebSocket TLS roots.
+[[licenses.exceptions]]
+crate = "webpki-roots"
+allow = ["CDLA-Permissive-2.0"]
+
+[bans]
+multiple-versions = "warn"
+wildcards = "deny"
+
+[sources]
+unknown-registry = "deny"
+unknown-git = "deny"

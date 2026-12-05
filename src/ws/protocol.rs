@@ -18,18 +18,23 @@ use crate::ws::error::{Error, Result};
 pub const CHANNEL: &str = "perpPrices";
 
 #[derive(Debug, Clone, PartialEq)]
+/// What the [`Tracker`] reports for each server message.
 pub enum Event {
     /// New session. The caller must (re)subscribe.
     Connected {
+        /// The new session id.
         session_id: String,
     },
     /// Session resumed; the server restored subscriptions itself.
     Reconnected {
+        /// The resumed session id.
         session_id: String,
+        /// Channels the server restored.
         channels: Vec<String>,
     },
     /// Subscribe/unsubscribe ack. Every frame after it covers the new set.
     SubscriptionUpdate(SubscriptionUpdate),
+    /// The server reported an error; the connection stays open.
     ServerError(ServerError),
     /// A live block. Rows already delivered by replay are removed.
     Prices(PerpPricesFrame),
@@ -39,26 +44,38 @@ pub enum Event {
     /// last cursor processed before the reconnect; `until_ms` is the first
     /// replayed row's time when known.
     Gap {
+        /// Last cursor before the disconnect.
         after_cursor: Option<String>,
+        /// First replayed row's time, when known, unix ms.
         until_ms: Option<i64>,
     },
     /// A live frame was missed on this connection.
     SeqGap {
+        /// The sequence number expected next.
         expected: u64,
+        /// The sequence number received.
         got: u64,
     },
 }
 
 #[derive(Debug, Clone, PartialEq)]
+/// Rows from one replay chunk, deduplicated.
 pub struct ReplayChunk {
+    /// Chunk number, from 1.
     pub chunk: u64,
+    /// Chunks in this replay.
     pub total_chunks: u64,
+    /// The replay cannot cover the whole disconnect.
     pub has_gap: bool,
+    /// Cursor after this chunk.
     pub cursor: Option<String>,
+    /// Rows not delivered before.
     pub rows: Vec<PerpPriceRow>,
 }
 
 #[derive(Debug, Default)]
+/// Per-connection `perpPrices` session state. Carry it across reconnects so
+/// the cursor and deduplication survive.
 pub struct Tracker {
     session_id: Option<String>,
     last_cursor: Option<String>,
@@ -69,16 +86,21 @@ pub struct Tracker {
 }
 
 impl Tracker {
+    #[must_use]
+    /// Fresh state, before any connection.
     pub fn new() -> Self {
         Self::default()
     }
 
+    #[must_use]
+    /// The current session id.
     pub fn session_id(&self) -> Option<&str> {
         self.session_id.as_deref()
     }
 
     /// Cursor of the last frame or replay chunk handed to the caller. Pass it
     /// back on reconnect.
+    #[must_use]
     pub fn last_cursor(&self) -> Option<&str> {
         self.last_cursor.as_deref()
     }
@@ -101,6 +123,12 @@ impl Tracker {
         }
     }
 
+    /// Apply one server message.
+    ///
+    /// # Errors
+    ///
+    /// [`Error::Protocol`] when a replay item is neither a price row nor a
+    /// block.
     pub fn observe(&mut self, message: ServerMessage) -> Result<Vec<Event>> {
         match message {
             ServerMessage::Connected(c) => {
@@ -136,13 +164,13 @@ impl Tracker {
 
     fn observe_frame(&mut self, mut frame: PerpPricesFrame) -> Vec<Event> {
         let mut events = Vec::new();
-        if let Some(expected) = self.next_seq {
-            if frame.seq != expected {
-                events.push(Event::SeqGap {
-                    expected,
-                    got: frame.seq,
-                });
-            }
+        if let Some(expected) = self.next_seq
+            && frame.seq != expected
+        {
+            events.push(Event::SeqGap {
+                expected,
+                got: frame.seq,
+            });
         }
         self.next_seq = Some(frame.seq + 1);
 
@@ -222,6 +250,7 @@ fn replay_rows(items: &[Value]) -> Result<Vec<PerpPriceRow>> {
 }
 
 /// Second component of a `block:timestamp[:tx]` cursor.
+#[must_use]
 pub fn cursor_timestamp_ms(cursor: &str) -> Option<i64> {
     cursor.split(':').nth(1)?.parse().ok()
 }

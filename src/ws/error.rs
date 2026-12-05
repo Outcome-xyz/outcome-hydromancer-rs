@@ -5,29 +5,36 @@ use crate::types::CoinSetError;
 #[derive(Debug, thiserror::Error)]
 pub enum Error {
     #[error("WebSocket: {0}")]
+    /// The socket failed.
     Transport(#[from] tokio_tungstenite::tungstenite::Error),
 
     #[error("JSON: {0}")]
+    /// A server message that is not valid JSON or not a known shape.
     Json(#[from] serde_json::Error),
 
     #[error("protocol: {0}")]
+    /// The server broke the documented protocol.
     Protocol(String),
 
-    #[error("connection closed{}", closed_reason(.0))]
+    #[error("connection closed{}", closed_reason(.0.as_deref()))]
+    /// The connection closed, with the close frame's code and reason when sent.
     Closed(Option<String>),
 
     #[error("timed out waiting for {0}")]
+    /// A wait timed out; names what was awaited.
     Timeout(&'static str),
 
     #[error("{0}")]
+    /// A coin set was rejected before it was sent.
     Coins(#[from] CoinSetError),
 }
 
-fn closed_reason(reason: &Option<String>) -> String {
+fn closed_reason(reason: Option<&str>) -> String {
     match reason {
         Some(reason) => format!(": {reason}"),
         None => String::new(),
     }
 }
 
+/// `Result` with the WebSocket [`Error`].
 pub type Result<T> = std::result::Result<T, Error>;

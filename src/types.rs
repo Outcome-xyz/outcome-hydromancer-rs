@@ -9,14 +9,20 @@ use serde_json::Value;
 #[derive(Debug, Clone, Deserialize, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct PriceRow {
+    /// Round time, unix ms.
     pub time: i64,
+    /// Coin name; HIP-3 coins carry the dex prefix.
     pub coin: String,
+    /// Dex the coin trades on.
     pub dex: String,
     #[serde(default)]
+    /// Mark price, as a decimal string.
     pub mark_px: Option<String>,
     #[serde(default)]
+    /// Oracle price, as a decimal string.
     pub oracle_px: Option<String>,
     #[serde(flatten)]
+    /// Fields not typed above, kept verbatim.
     pub extra: BTreeMap<String, Value>,
 }
 
@@ -25,18 +31,25 @@ pub struct PriceRow {
 #[serde(rename_all = "camelCase")]
 pub struct Registration {
     #[serde(alias = "outcomeId")]
+    /// Outcome id (`outcome` or `outcomeId` on the wire).
     pub outcome: u64,
     #[serde(alias = "deployerAddress")]
+    /// Deployer address (`deployer` or `deployerAddress` on the wire).
     pub deployer: String,
     #[serde(default)]
+    /// Block time of the registration, unix ms.
     pub block_time_ms: Option<i64>,
     #[serde(default)]
+    /// Hash of the registering transaction.
     pub transaction_hash: Option<String>,
     #[serde(default)]
+    /// Block height of the registration.
     pub block_height: Option<u64>,
     #[serde(default)]
+    /// Explorer evidence for the registration, when Hydromancer attaches it.
     pub explorer_evidence: Option<Value>,
     #[serde(flatten)]
+    /// Fields not typed above, kept verbatim.
     pub extra: BTreeMap<String, Value>,
 }
 
@@ -46,18 +59,27 @@ pub struct Registration {
 #[derive(Debug, Clone, Deserialize, Serialize, PartialEq)]
 #[serde(rename_all = "camelCase")]
 pub struct PerpPriceRow {
+    /// Round time, unix ms.
     pub time: i64,
+    /// Block that carried the round.
     pub block_number: u64,
+    /// Dex the coin trades on (`hyperliquid` for native perps).
     pub dex: String,
+    /// Coin name; HIP-3 coins carry the dex prefix (`xyz:GOLD`).
     pub coin: String,
+    /// Mark price the network accepted, as a decimal string.
     pub mark_px: String,
     #[serde(default, skip_serializing_if = "Option::is_none")]
+    /// Oracle price, as a decimal string.
     pub oracle_px: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
+    /// External perp price (HIP-3), as a decimal string.
     pub ext_perp_px: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
+    /// HIP-3 update class; absent on the native dex.
     pub update_class: Option<String>,
     #[serde(flatten)]
+    /// Fields not typed above, kept verbatim.
     pub extra: BTreeMap<String, Value>,
 }
 
@@ -69,15 +91,22 @@ pub const PERP_PRICE_HISTORY_ROW_LIMIT: usize = 2000;
 /// `coin` carries the dex prefix for HIP-3 assets (e.g. `xyz:AAOI`).
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct PerpPriceHistoryRequest {
+    /// Coin name; HIP-3 coins carry the dex prefix.
     pub coin: String,
+    /// Dex to read from; `None` for the native dex.
     pub dex: Option<String>,
+    /// Range start, unix ms.
     pub start_time: i64,
+    /// Range end, unix ms; `None` reads up to now.
     pub end_time: Option<i64>,
+    /// Rows per page; `None` uses the endpoint maximum.
     pub limit: Option<usize>,
+    /// Ask for the processed-block height alongside the rows.
     pub include_height: bool,
 }
 
 impl PerpPriceHistoryRequest {
+    /// Rounds of `coin` from `start_time` (unix ms) on.
     pub fn new(coin: impl Into<String>, start_time: i64) -> Self {
         Self {
             coin: coin.into(),
@@ -91,27 +120,35 @@ impl PerpPriceHistoryRequest {
 
     /// Wrap the rows with the latest block Hydromancer had processed, so a
     /// window can be proven complete without waiting for the next round.
+    #[must_use]
     pub fn include_height(mut self) -> Self {
         self.include_height = true;
         self
     }
 
+    #[must_use]
+    /// Read from `dex` (HIP-3).
     pub fn dex(mut self, dex: impl Into<String>) -> Self {
         self.dex = Some(dex.into());
         self
     }
 
+    #[must_use]
+    /// Stop at `end_time` (unix ms).
     pub fn end_time(mut self, end_time: i64) -> Self {
         self.end_time = Some(end_time);
         self
     }
 
+    #[must_use]
+    /// Rows per page, at most [`PERP_PRICE_HISTORY_ROW_LIMIT`].
     pub fn limit(mut self, limit: usize) -> Self {
         self.limit = Some(limit);
         self
     }
 
     /// Info-endpoint payload. Optional fields are omitted, not sent as null.
+    #[must_use]
     pub fn payload(&self) -> Value {
         let mut payload = serde_json::json!({
             "type": "perpPriceHistoryByTime",
@@ -141,15 +178,22 @@ impl PerpPriceHistoryRequest {
 #[derive(Debug, Clone, Deserialize, PartialEq)]
 #[serde(untagged)]
 pub enum PerpPriceHistoryPage {
+    /// Requested with `includeHeight`.
     WithHeight {
+        /// Block height reported with the page.
         height: u64,
+        /// Block time reported with the page, unix ms.
         timestamp: i64,
+        /// The rows.
         prices: Vec<PerpPriceRow>,
     },
+    /// Bare rows.
     Rows(Vec<PerpPriceRow>),
 }
 
 impl PerpPriceHistoryPage {
+    #[must_use]
+    /// The rows, and the reported block time when the page carried one.
     pub fn into_parts(self) -> (Vec<PerpPriceRow>, Option<i64>) {
         match self {
             Self::WithHeight {
@@ -165,7 +209,9 @@ impl PerpPriceHistoryPage {
 /// `(last row, observed_through]`.
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct PerpPriceHistory {
+    /// Rows in time order; overlap duplicates may repeat.
     pub rows: Vec<PerpPriceRow>,
+    /// Indexed tip the rows are proven complete through, unix ms.
     pub observed_through_ms: Option<i64>,
 }
 
@@ -179,8 +225,11 @@ pub const PERP_PRICES_MAX_COINS: usize = 200;
 /// Reasons a coin set is rejected before it reaches the wire.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum CoinSetError {
+    /// No coins given.
     Empty,
+    /// More coins than [`PERP_PRICES_MAX_COINS`]; carries the count.
     TooMany(usize),
+    /// A coin name is blank.
     BlankCoin,
 }
 
@@ -216,12 +265,20 @@ fn validate_coins(coins: &[String]) -> Result<(), CoinSetError> {
 /// (`xyz:GOLD`). `cursor` asks for replay from that position (≤30s cache).
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct PerpPricesSubscribe {
+    /// Coins to subscribe to.
     pub coins: Vec<String>,
+    /// Replay from this cursor.
     pub cursor: Option<String>,
+    /// Echoed back in the ack.
     pub request_id: Option<String>,
 }
 
 impl PerpPricesSubscribe {
+    /// Subscribe to `coins`.
+    ///
+    /// # Errors
+    ///
+    /// [`CoinSetError`] when `coins` is empty, too long or holds a blank name.
     pub fn new<I, S>(coins: I) -> Result<Self, CoinSetError>
     where
         I: IntoIterator<Item = S>,
@@ -236,16 +293,22 @@ impl PerpPricesSubscribe {
         })
     }
 
+    #[must_use]
+    /// Replay from `cursor` (the server caches about 30 s).
     pub fn cursor(mut self, cursor: impl Into<String>) -> Self {
         self.cursor = Some(cursor.into());
         self
     }
 
+    #[must_use]
+    /// Tag the request so its ack can be matched.
     pub fn request_id(mut self, request_id: impl Into<String>) -> Self {
         self.request_id = Some(request_id.into());
         self
     }
 
+    #[must_use]
+    /// The JSON message to send.
     pub fn payload(&self) -> Value {
         let mut subscription = serde_json::json!({
             "type": "perpPrices",
@@ -269,11 +332,15 @@ impl PerpPricesSubscribe {
 /// otherwise the named coins are subtracted and the rest keep streaming.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct PerpPricesUnsubscribe {
+    /// Coins to drop; `None` drops the whole subscription.
     pub coins: Option<Vec<String>>,
+    /// Echoed back in the ack.
     pub request_id: Option<String>,
 }
 
 impl PerpPricesUnsubscribe {
+    #[must_use]
+    /// Drop the whole subscription.
     pub fn all() -> Self {
         Self {
             coins: None,
@@ -281,6 +348,11 @@ impl PerpPricesUnsubscribe {
         }
     }
 
+    /// Drop `coins`; the rest keep streaming.
+    ///
+    /// # Errors
+    ///
+    /// [`CoinSetError`] when `coins` is empty, too long or holds a blank name.
     pub fn coins<I, S>(coins: I) -> Result<Self, CoinSetError>
     where
         I: IntoIterator<Item = S>,
@@ -294,11 +366,15 @@ impl PerpPricesUnsubscribe {
         })
     }
 
+    #[must_use]
+    /// Tag the request so its ack can be matched.
     pub fn request_id(mut self, request_id: impl Into<String>) -> Self {
         self.request_id = Some(request_id.into());
         self
     }
 
+    #[must_use]
+    /// The JSON message to send.
     pub fn payload(&self) -> Value {
         let mut subscription = serde_json::json!({ "type": "perpPrices" });
         if let Some(coins) = &self.coins {
@@ -318,12 +394,14 @@ impl PerpPricesUnsubscribe {
 /// Heartbeat reply. The overview documents `{"type":"pong"}`; the perpPrices
 /// example sends `{"method":"pong"}`. Both keys are sent so either parser
 /// accepts it.
+#[must_use]
 pub fn pong_payload() -> Value {
     serde_json::json!({ "type": "pong", "method": "pong" })
 }
 
 /// The `hip4MarketEvents` subscribe request: every HIP-4 outcome and question
 /// register/settle across all venues, no filter (callers keep their venue).
+#[must_use]
 pub fn hip4_market_events_subscribe(request_id: &str) -> Value {
     serde_json::json!({
         "method": "subscribe",
@@ -332,9 +410,10 @@ pub fn hip4_market_events_subscribe(request_id: &str) -> Value {
     })
 }
 
+/// The `hip4MarketEvents` channel name.
 pub const HIP4_MARKET_EVENTS: &str = "hip4MarketEvents";
 
-/// One `hip4MarketEvents` item. Only the fields DRS reads are typed; `raw`
+/// One `hip4MarketEvents` item. The commonly read fields are typed; `raw`
 /// keeps the whole event. Live shape (mainnet 2026-10-15): `sideSpecs` is a
 /// JSON string, `quoteToken` a token index (outcomeMeta says `"USDC"`), and
 /// `deployerAddress` the signing subdeployer, not the venue master.
@@ -343,42 +422,61 @@ pub const HIP4_MARKET_EVENTS: &str = "hip4MarketEvents";
 pub struct Hip4MarketEvent {
     /// Kept verbatim: unknown actions pass through.
     pub action: String,
+    /// Whether the event concerns an outcome or a question.
     pub entity: Hip4Entity,
     #[serde(default)]
+    /// Venue that deployed the market; absent on some events.
     pub venue: Option<String>,
     #[serde(default)]
+    /// Signing deployer address (a sub-deployer, not the venue master).
     pub deployer_address: Option<String>,
+    /// Event time, unix ms.
     pub time: i64,
+    /// Block that carried the event.
     pub block_number: u64,
+    /// Transaction index within the block.
     pub tx_index: u32,
     #[serde(default)]
+    /// Outcome id, on outcome events.
     pub outcome_id: Option<u64>,
     #[serde(default)]
+    /// Question id, on question events.
     pub question_id: Option<u64>,
     #[serde(default)]
+    /// Market name.
     pub name: Option<String>,
     #[serde(default)]
+    /// Market description.
     pub description: Option<String>,
     #[serde(default)]
+    /// Side specs, JSON-encoded.
     pub side_specs: Option<String>,
     #[serde(default)]
+    /// Quote token, as a token index.
     pub quote_token: Option<Value>,
     #[serde(default)]
+    /// Deployer fee scale, as a decimal string.
     pub deployer_fee_scale: Option<String>,
     #[serde(default)]
+    /// Settlement fraction, on settle events.
     pub settle_fraction: Option<String>,
     #[serde(default)]
+    /// Settlement details, on settle events.
     pub settle_details: Option<Value>,
     #[serde(default)]
+    /// A question's fallback outcome.
     pub fallback_outcome_id: Option<u64>,
     #[serde(default)]
+    /// A question's named outcomes.
     pub named_outcomes: Vec<Hip4NamedOutcome>,
     #[serde(default)]
+    /// The winning outcome of a question settle.
     pub settle_winning_outcome_id: Option<u64>,
     /// Per-child resolution on a question settle; empty on register.
     #[serde(default)]
     pub child_settles: Vec<Hip4ChildSettle>,
     #[serde(skip)]
+    /// The whole event as received.
     pub raw: Value,
 }
 
@@ -388,10 +486,13 @@ pub struct Hip4MarketEvent {
 #[serde(rename_all = "camelCase")]
 pub struct Hip4MarketEventsFrame {
     #[serde(default)]
+    /// Per-connection sequence number.
     pub seq: Option<u64>,
     #[serde(default)]
+    /// Cursor to resume from after this frame.
     pub cursor: Option<String>,
     #[serde(default)]
+    /// The events, parsed one by one with [`Hip4MarketEvent::from_value`].
     pub events: Vec<Value>,
 }
 
@@ -400,13 +501,18 @@ pub struct Hip4MarketEventsFrame {
 #[derive(Debug, Clone, Copy, Deserialize, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
 pub enum Hip4Entity {
+    /// An outcome.
     Outcome,
+    /// A question grouping outcomes.
     Question,
     #[serde(other)]
+    /// Any other entity, such as a template.
     Other,
 }
 
 impl Hip4Entity {
+    #[must_use]
+    /// The wire name.
     pub const fn as_str(self) -> &'static str {
         match self {
             Self::Outcome => "outcome",
@@ -418,21 +524,32 @@ impl Hip4Entity {
 
 #[derive(Debug, Clone, Deserialize, PartialEq)]
 #[serde(rename_all = "camelCase")]
+/// One entry of a question's `namedOutcomes`.
 pub struct Hip4NamedOutcome {
+    /// The member outcome.
     pub outcome_id: u64,
 }
 
 #[derive(Debug, Clone, Deserialize, PartialEq)]
 #[serde(rename_all = "camelCase")]
+/// How one child outcome of a question settled.
 pub struct Hip4ChildSettle {
+    /// The child outcome.
     pub outcome_id: u64,
     #[serde(default)]
+    /// Its settlement fraction.
     pub settle_fraction: Option<String>,
     #[serde(default)]
+    /// Its settlement details.
     pub details: Option<Value>,
 }
 
 impl Hip4MarketEvent {
+    /// Parse an event, keeping `raw` as [`Hip4MarketEvent::raw`].
+    ///
+    /// # Errors
+    ///
+    /// When `raw` lacks a required field or has one of the wrong type.
     pub fn from_value(raw: Value) -> Result<Self, serde_json::Error> {
         let mut event: Self = serde_json::from_value(raw.clone())?;
         event.raw = raw;
@@ -440,6 +557,7 @@ impl Hip4MarketEvent {
     }
 
     /// The outcome or question id, by `entity`.
+    #[must_use]
     pub fn entity_id(&self) -> Option<u64> {
         match self.entity {
             Hip4Entity::Outcome => self.outcome_id,
@@ -449,11 +567,13 @@ impl Hip4MarketEvent {
     }
 
     /// Whether the event belongs to `venue`. An event without a venue does not.
+    #[must_use]
     pub fn is_venue(&self, venue: &str) -> bool {
         self.venue.as_deref() == Some(venue)
     }
 
     /// Outcome ids a question settle resolves.
+    #[must_use]
     pub fn child_settle_ids(&self) -> Vec<u64> {
         self.child_settles.iter().map(|c| c.outcome_id).collect()
     }
@@ -463,9 +583,12 @@ impl Hip4MarketEvent {
 #[derive(Debug, Clone, Deserialize, Serialize, PartialEq)]
 #[serde(rename_all = "camelCase")]
 pub struct PerpPricesBlock {
+    /// Block height.
     pub height: u64,
+    /// Block time, unix ms.
     pub timestamp: i64,
     #[serde(default)]
+    /// Accepted rounds in this block for subscribed coins.
     pub prices: Vec<PerpPriceRow>,
 }
 
@@ -475,24 +598,35 @@ pub struct PerpPricesBlock {
 #[derive(Debug, Clone, Deserialize, Serialize, PartialEq)]
 #[serde(rename_all = "camelCase")]
 pub struct PerpPricesFrame {
+    /// Per-connection sequence number, gap-free.
     pub seq: u64,
+    /// Cursor to resume from after this frame.
     pub cursor: String,
+    /// The block.
     pub data: PerpPricesBlock,
 }
 
 impl PerpPricesFrame {
+    #[must_use]
+    /// Block height.
     pub fn height(&self) -> u64 {
         self.data.height
     }
 
+    #[must_use]
+    /// Block time, unix ms.
     pub fn timestamp(&self) -> i64 {
         self.data.timestamp
     }
 
+    #[must_use]
+    /// Accepted rounds in this block.
     pub fn prices(&self) -> &[PerpPriceRow] {
         &self.data.prices
     }
 
+    #[must_use]
+    /// Whether the block carried no rounds.
     pub fn is_empty(&self) -> bool {
         self.data.prices.is_empty()
     }
@@ -500,31 +634,44 @@ impl PerpPricesFrame {
 
 #[derive(Debug, Clone, Deserialize, Serialize, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
+/// Greeting on a new session.
 pub struct Connected {
+    /// Server-assigned client id.
     pub client_id: String,
+    /// Session id; pass it back to resume.
     pub session_id: String,
 }
 
 #[derive(Debug, Clone, Deserialize, Serialize, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
+/// Greeting when a session was resumed.
 pub struct Reconnected {
+    /// Server-assigned client id.
     pub client_id: String,
+    /// The resumed session id.
     pub session_id: String,
     #[serde(default)]
+    /// Channels the server restored.
     pub channels: Vec<String>,
     #[serde(default)]
+    /// Subscriptions the server restored.
     pub subscriptions: Vec<String>,
     #[serde(default)]
+    /// Last sequence number sent on the old connection.
     pub last_seq: u64,
 }
 
 #[derive(Debug, Clone, Deserialize, Serialize, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
+/// A non-fatal problem with part of a subscription request.
 pub struct SubscriptionWarning {
+    /// Machine-readable warning code.
     pub code: String,
     #[serde(default)]
+    /// Human-readable message.
     pub message: String,
     #[serde(default)]
+    /// Coins the warning applies to.
     pub coins: Vec<String>,
 }
 
@@ -534,23 +681,31 @@ pub struct SubscriptionWarning {
 #[serde(rename_all = "camelCase")]
 pub struct SubscriptionUpdate {
     #[serde(default)]
+    /// The request's `requestId`, if it had one.
     pub request_id: Option<String>,
     #[serde(default)]
+    /// `subscribe` or `unsubscribe`.
     pub operation: Option<String>,
     #[serde(default)]
+    /// The subscription as the server applied it.
     pub subscription: Option<Value>,
     #[serde(default)]
+    /// Coins now subscribed.
     pub subscribed: Vec<String>,
     #[serde(default)]
+    /// Coins now unsubscribed.
     pub unsubscribed: Vec<String>,
     #[serde(default)]
+    /// Items the server could not apply.
     pub failed: Vec<Value>,
     #[serde(default)]
+    /// Non-fatal problems with the request.
     pub warnings: Vec<SubscriptionWarning>,
 }
 
 impl SubscriptionUpdate {
     /// Coins the server echoed for this request, if it echoed a coin list.
+    #[must_use]
     pub fn echoed_coins(&self) -> Option<Vec<String>> {
         let coins = self.subscription.as_ref()?.get("coins")?.as_array()?;
         Some(
@@ -564,18 +719,25 @@ impl SubscriptionUpdate {
 
 #[derive(Debug, Clone, Deserialize, Serialize, PartialEq)]
 #[serde(rename_all = "camelCase")]
+/// An `error` message from the server. The connection stays open.
 pub struct ServerError {
     #[serde(default)]
+    /// Human-readable message.
     pub message: String,
     #[serde(default)]
+    /// Machine-readable error code.
     pub code: Option<String>,
     #[serde(default)]
+    /// The failing request's `requestId`, if it had one.
     pub request_id: Option<String>,
     #[serde(default)]
+    /// The failing operation.
     pub operation: Option<String>,
     #[serde(default)]
+    /// The failing subscription.
     pub subscription: Option<Value>,
     #[serde(default)]
+    /// Further detail.
     pub details: Option<Value>,
 }
 
@@ -586,20 +748,28 @@ pub struct ServerError {
 #[serde(rename_all = "camelCase")]
 pub struct Replay {
     #[serde(default)]
+    /// Channel the replay belongs to.
     pub channel: String,
     #[serde(default)]
+    /// Cursor to resume from after this chunk.
     pub cursor: Option<String>,
     #[serde(default)]
+    /// Items in this chunk.
     pub count: u64,
     #[serde(default = "one")]
+    /// Chunk number, from 1.
     pub chunk: u64,
     #[serde(default = "one")]
+    /// Chunks in this replay.
     pub total_chunks: u64,
     #[serde(default)]
+    /// The replay cannot cover the whole disconnect.
     pub has_gap: bool,
     #[serde(default)]
+    /// More replay follows.
     pub has_more: bool,
     #[serde(default)]
+    /// Replayed items, channel-specific.
     pub data: Vec<Value>,
 }
 
@@ -614,24 +784,34 @@ fn one() -> u64 {
 #[serde(tag = "type")]
 pub enum ServerMessage {
     #[serde(rename = "connected")]
+    /// Greeting on a new session.
     Connected(Connected),
     #[serde(rename = "reconnected")]
+    /// Greeting on a resumed session.
     Reconnected(Reconnected),
     #[serde(rename = "subscriptionUpdate")]
+    /// Subscribe/unsubscribe ack.
     SubscriptionUpdate(SubscriptionUpdate),
     #[serde(rename = "ping")]
+    /// Server heartbeat; answer with [`pong_payload`].
     Ping,
     #[serde(rename = "pong")]
+    /// Reply to a client heartbeat.
     Pong,
     #[serde(rename = "error")]
+    /// Server-reported error.
     Error(ServerError),
     #[serde(rename = "replay")]
+    /// Replay after a resume.
     Replay(Replay),
     #[serde(rename = "perpPrices")]
+    /// Live `perpPrices` block.
     PerpPrices(PerpPricesFrame),
     #[serde(rename = "hip4MarketEvents")]
+    /// Live `hip4MarketEvents` batch.
     Hip4MarketEvents(Hip4MarketEventsFrame),
     #[serde(other)]
+    /// Any message type this crate does not know.
     Unknown,
 }
 
@@ -642,8 +822,11 @@ mod tests;
 /// `registeredOutcomes` row. Zero-valued when the market never traded.
 #[derive(Debug, Clone, Copy, Default, PartialEq)]
 pub struct OutcomeTradeStats {
+    /// Trades on both sides.
     pub trades: u64,
+    /// Traders on each side, summed: an upper bound.
     pub unique_traders: u64,
+    /// Notional volume on both sides.
     pub volume_notional: f64,
     /// Latest YES-side fill price; `None` when YES never traded.
     pub yes_last_price: Option<f64>,
@@ -659,8 +842,7 @@ pub fn parse_registered_outcome_stats(value: &Value) -> BTreeMap<u64, OutcomeTra
     let rows = value
         .get("outcomes")
         .and_then(Value::as_array)
-        .map(Vec::as_slice)
-        .unwrap_or(&[]);
+        .map_or(&[][..], Vec::as_slice);
     for row in rows {
         let Some(id) = row.get("outcomeId").and_then(Value::as_u64) else {
             continue;
@@ -718,21 +900,32 @@ fn decimal_field(value: &Value) -> Option<f64> {
 /// One venue from `outcomeVenuesOverview`. Extra wire fields are ignored.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct OutcomeVenueOverview {
+    /// Venue name.
     pub venue_name: String,
+    /// Venue master deployer address.
     pub deployer: String,
+    /// Whether the venue is active.
     pub is_active: bool,
+    /// Activation time, unix ms.
     pub activated_at: Option<i64>,
 }
 
 /// Orderbook totals for one outcome side (`yesStats` / `noStats`).
 #[derive(Debug, Clone, Copy, Default, PartialEq)]
 pub struct OutcomeSideStats {
+    /// Trades.
     pub trades: u64,
+    /// Distinct traders.
     pub unique_traders: u64,
+    /// Notional volume.
     pub volume_notional: f64,
+    /// First trade, unix ms; `None` when never traded.
     pub first_trade_ms: Option<i64>,
+    /// Latest trade, unix ms; `None` when never traded.
     pub last_trade_ms: Option<i64>,
+    /// Notional volume over the last 24 hours.
     pub volume_notional_24h: f64,
+    /// Contracts traded over the last 24 hours.
     pub volume_contracts_24h: f64,
     /// Outstanding shares on this side.
     pub open_interest_contracts: f64,
@@ -741,18 +934,29 @@ pub struct OutcomeSideStats {
 /// One row from `registeredOutcomes` / `settledOutcomes` (and the by-id variants).
 #[derive(Debug, Clone, PartialEq)]
 pub struct HydromancerOutcome {
+    /// Outcome id.
     pub outcome_id: u64,
+    /// Market name.
     pub name: String,
+    /// Market description.
     pub description: String,
+    /// Venue that deployed the market.
     pub deployer_venue: Option<String>,
+    /// Deployer address.
     pub deployer_address: Option<String>,
+    /// Deployer fee scale, as a decimal string.
     pub deployer_fee_scale: Option<String>,
+    /// Asset id of the YES side.
     pub yes_asset_id: String,
+    /// Asset id of the NO side.
     pub no_asset_id: String,
+    /// YES-side trading totals.
     pub yes_stats: OutcomeSideStats,
+    /// NO-side trading totals.
     pub no_stats: OutcomeSideStats,
     /// `true` when the wire object carries `settleFraction`.
     pub settled: bool,
+    /// Template the market was created from.
     pub template_id: Option<String>,
     /// Block of the event that registered the outcome; `None` unless both
     /// `time` and `blockNumber` are present.
@@ -764,26 +968,38 @@ pub struct HydromancerOutcome {
 /// `registeredAt` / `settledAt`: where on chain an outcome event landed.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct ChainPosition {
+    /// Block time, unix ms.
     pub time_ms: i64,
+    /// Block number.
     pub block_number: u64,
+    /// Transaction index within the block.
     pub tx_index: Option<u32>,
 }
 
 /// One `candleSnapshot` bucket. Wire names: `s`, `t`, `q`, `v`, `n`, `x`.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Candle {
+    /// Coin.
     pub coin: String,
+    /// Bucket open time, unix ms.
     pub open_ms: i64,
+    /// Quote-currency volume, when reported.
     pub quote_volume: Option<f64>,
+    /// Base volume.
     pub base_volume: f64,
+    /// Trades in the bucket.
     pub trades: u64,
+    /// Whether the bucket is closed.
     pub closed: bool,
 }
 
+#[must_use]
+/// Notional volume across both sides of `outcome`.
 pub fn outcome_volume_notional(outcome: &HydromancerOutcome) -> f64 {
     outcome.yes_stats.volume_notional + outcome.no_stats.volume_notional
 }
 
+/// Venues from an `outcomeVenuesOverview` body. Rows without a name are skipped.
 pub fn parse_outcome_venues_overview(value: &Value) -> Vec<OutcomeVenueOverview> {
     outcome_array(value, "venues")
         .iter()
@@ -791,6 +1007,7 @@ pub fn parse_outcome_venues_overview(value: &Value) -> Vec<OutcomeVenueOverview>
         .collect()
 }
 
+/// Outcome rows from a `registeredOutcomes` / `settledOutcomes` body. Rows without an id are skipped.
 pub fn parse_hydromancer_outcomes(value: &Value) -> Vec<HydromancerOutcome> {
     outcome_array(value, "outcomes")
         .iter()
@@ -798,6 +1015,8 @@ pub fn parse_hydromancer_outcomes(value: &Value) -> Vec<HydromancerOutcome> {
         .collect()
 }
 
+#[must_use]
+/// Buckets from a `candleSnapshot` body. Malformed buckets are skipped.
 pub fn parse_candles(value: &Value) -> Vec<Candle> {
     value
         .as_array()
@@ -844,6 +1063,7 @@ pub(crate) fn questions_by_id_payload(type_name: &str, ids: &[u64]) -> Value {
 }
 
 /// The row of `question`'s first named member in a by-question-id body.
+#[must_use]
 pub fn first_named_member(value: &Value, question: u64) -> Option<HydromancerOutcome> {
     let first = outcome_array(value, "questions")
         .iter()
@@ -881,8 +1101,7 @@ fn outcome_array<'a>(value: &'a Value, key: &str) -> &'a [Value] {
     value
         .get(key)
         .and_then(Value::as_array)
-        .map(Vec::as_slice)
-        .unwrap_or(&[])
+        .map_or(&[][..], Vec::as_slice)
 }
 
 fn parse_outcome_venue(row: &Value) -> Option<OutcomeVenueOverview> {

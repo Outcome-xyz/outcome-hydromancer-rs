@@ -13,7 +13,7 @@ fn failure(status: u16, headers: &[(&'static str, &'static str)], body: &str) ->
     for (name, value) in headers {
         map.insert(*name, HeaderValue::from_static(value));
     }
-    HttpFailure::new(StatusCode::from_u16(status).unwrap(), &map, body.into())
+    HttpFailure::new(StatusCode::from_u16(status).unwrap(), &map, body)
 }
 
 #[test]
@@ -84,9 +84,11 @@ fn retries_stop_at_the_maximum_and_the_budget() {
     let limited = failure(429, &[("retry-after", "10")], "");
     assert_eq!(NO_JITTER.delay(&limited, 3, Duration::ZERO), None);
     assert_eq!(NO_JITTER.delay(&limited, 0, Duration::from_secs(81)), None);
-    assert!(NO_JITTER
-        .delay(&limited, 0, Duration::from_secs(80))
-        .is_some());
+    assert!(
+        NO_JITTER
+            .delay(&limited, 0, Duration::from_secs(80))
+            .is_some()
+    );
 }
 
 #[test]

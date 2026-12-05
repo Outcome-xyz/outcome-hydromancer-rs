@@ -1,14 +1,14 @@
 //! Live contract behind deploy identity: a narrowed `registeredOutcomes`
 //! search returns every row the whole venue would match. Ignored by default;
-//! run with `HYDROMANCER_API_KEY_MAINNET=… cargo test -p out-hydromancer-rs
+//! run with `HYDROMANCER_API_KEY_MAINNET=… cargo test -p outcome-hydromancer-rs
 //! --features client --test live_outcome_identity -- --ignored`.
 #![cfg(feature = "client")]
 
 use std::collections::BTreeSet;
 
-use out_hydromancer_rs::client::Client;
-use out_hydromancer_rs::Network;
-use serde_json::{json, Value};
+use outcome_hydromancer_rs::Network;
+use outcome_hydromancer_rs::client::Client;
+use serde_json::{Value, json};
 
 const VENUE: &str = "out";
 
@@ -95,7 +95,7 @@ fn ids(meta: &Value, list: &str, key: &str) -> BTreeSet<u64> {
 async fn the_identity_pair_search_holds_every_row_carrying_it() {
     let client = client();
     let (outcomes, _) = whole_venue(&client).await;
-    assert!(!outcomes.is_empty());
+    assert_ne!(outcomes, [] as [serde_json::Value; 0]);
     let mut checked = 0;
     for row in &outcomes {
         let description = row["description"].as_str().unwrap();

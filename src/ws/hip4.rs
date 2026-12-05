@@ -9,29 +9,34 @@ use std::collections::VecDeque;
 use std::time::Duration;
 
 use serde_json::Value;
-use tokio::time::error::Elapsed;
 use tokio::time::Instant;
+use tokio::time::error::Elapsed;
 
 use crate::net::ws_connect_url;
 use crate::types::{
-    hip4_market_events_subscribe, pong_payload, Hip4MarketEvent, ServerError, ServerMessage,
-    HIP4_MARKET_EVENTS,
+    HIP4_MARKET_EVENTS, Hip4MarketEvent, ServerError, ServerMessage, hip4_market_events_subscribe,
+    pong_payload,
 };
 use crate::ws::error::{Error, Result};
 use crate::ws::stream::{Connector, Incoming, Transport, TungsteniteConnector};
 use crate::ws::supervisor::backoff_with_jitter;
 
 #[derive(Debug, Clone)]
+/// Timeouts and backoff for [`Hip4Supervisor`].
 pub struct Hip4Config {
+    /// Bound on the TCP + TLS + upgrade handshake.
     pub connect_timeout: Duration,
     /// Wait for `connected`/`reconnected` and for the subscribe ack.
     pub ack_timeout: Duration,
+    /// How often to ping the server once subscribed.
     pub ping_interval: Duration,
     /// No inbound frame this long after a ping means the socket is dead.
     pub pong_timeout: Duration,
     /// A ping or subscribe the socket cannot take this long means it is stuck.
     pub write_timeout: Duration,
+    /// First reconnect delay.
     pub backoff_initial: Duration,
+    /// Longest reconnect delay.
     pub backoff_max: Duration,
 }
 
@@ -50,37 +55,49 @@ impl Default for Hip4Config {
 }
 
 #[derive(Debug, Clone, PartialEq)]
+/// What [`Hip4Supervisor::next`] hands out.
 pub enum Hip4Output {
     /// Subscribed: on a fresh session after the ack (`resumed: false`), or on
     /// a resumed one where the server kept the subscription.
     Live {
+        /// The current session id; store it to resume later.
         session_id: String,
+        /// Whether the server resumed the session.
         resumed: bool,
     },
     /// Events from one live frame or one replay chunk, in server order.
     /// Pass `cursor` to [`Hip4Supervisor::commit`] once they are stored, or
     /// call [`Hip4Supervisor::reconnect`] so the server replays them.
     Events {
+        /// The events that parsed.
         events: Vec<Hip4MarketEvent>,
+        /// Whether they came from replay rather than live.
         replay: bool,
+        /// Cursor after these events.
         cursor: Option<String>,
     },
     /// Events may have been missed: session lost, replay `hasGap`, or a
     /// live `seq` jump.
     Gap {
+        /// Why events may be missing.
         reason: String,
     },
     /// A pong (or any frame) arrived after a ping.
     Alive,
     /// An event the typed shape could not read; the rest of its frame is kept.
     Unusable {
+        /// Why the event did not parse.
         error: String,
+        /// The event as received.
         raw: Value,
     },
+    /// The server reported an error; the connection stays open.
     ServerError(ServerError),
     /// Connection lost or a timeout fired. A reconnect follows after `retry_in`.
     Disconnected {
+        /// Why the connection dropped.
         reason: String,
+        /// Delay before the next connect attempt.
         retry_in: Duration,
     },
 }
@@ -91,6 +108,8 @@ enum Waiting {
     Ack,
 }
 
+/// Keeps one `hip4MarketEvents` subscription alive across disconnects. Call
+/// [`next`](Self::next) in a loop; it reconnects and resumes on its own.
 pub struct Hip4Supervisor<C: Connector> {
     connector: C,
     ws_url: String,
@@ -114,6 +133,8 @@ pub struct Hip4Supervisor<C: Connector> {
 }
 
 impl Hip4Supervisor<TungsteniteConnector> {
+    /// Supervisor over a real socket with default timeouts. `ws_url` is
+    /// [`Network::ws_url`](crate::Network::ws_url).
     pub fn over_network(ws_url: impl Into<String>, key: impl Into<String>) -> Self {
         let config = Hip4Config::default();
         let connector = TungsteniteConnector {
@@ -124,6 +145,7 @@ impl Hip4Supervisor<TungsteniteConnector> {
 }
 
 impl<C: Connector> Hip4Supervisor<C> {
+    /// Supervisor over `connector`, for tests or custom transports.
     pub fn new(
         connector: C,
         ws_url: impl Into<String>,
@@ -154,12 +176,14 @@ impl<C: Connector> Hip4Supervisor<C> {
     /// Resume a stored session: the first connect asks the server to replay
     /// after `cursor`. A server that no longer has the session greets with
     /// `connected`, which surfaces as a [`Hip4Output::Gap`].
+    #[must_use]
     pub fn resuming(mut self, session_id: String, cursor: String) -> Self {
         self.session_id = Some(session_id);
         self.cursor = Some(cursor);
         self
     }
 
+    /// The current session id, once connected.
     pub fn session_id(&self) -> Option<&str> {
         self.session_id.as_deref()
     }
@@ -189,6 +213,11 @@ impl<C: Connector> Hip4Supervisor<C> {
 
     /// Next output. Reconnects and backs off internally; returns
     /// `Err(Error::Closed)` only after [`close`](Self::close).
+    ///
+    /// # Errors
+    ///
+    /// [`Error::Closed`] after [`close`](Self::close). Connection failures are
+    /// reported as [`Hip4Output::Disconnected`], not as errors.
     pub async fn next(&mut self) -> Result<Hip4Output> {
         loop {
             if let Some(output) = self.queue.pop_front() {
@@ -197,12 +226,11 @@ impl<C: Connector> Hip4Supervisor<C> {
             if self.closed {
                 return Err(Error::Closed(Some("closed by caller".into())));
             }
-            if self.stream.is_none() {
+            let deadline = self.deadline();
+            let Some(stream) = self.stream.as_mut() else {
                 self.open_connection().await;
                 continue;
-            }
-            let deadline = self.deadline();
-            let stream = self.stream.as_mut().expect("stream present");
+            };
             match tokio::time::timeout_at(deadline, stream.recv()).await {
                 Ok(Ok(Incoming::Text(text))) => {
                     self.saw_frame();
@@ -213,7 +241,7 @@ impl<C: Connector> Hip4Supervisor<C> {
                     self.queue.push_back(Hip4Output::Alive);
                 }
                 Ok(Ok(Incoming::Closed(reason))) => {
-                    self.drop_connection(Error::Closed(reason).to_string())
+                    self.drop_connection(Error::Closed(reason).to_string());
                 }
                 Ok(Err(error)) => self.drop_connection(error.to_string()),
                 Err(_elapsed) => self.on_deadline().await,
@@ -221,6 +249,12 @@ impl<C: Connector> Hip4Supervisor<C> {
         }
     }
 
+    /// Close the socket; later [`next`](Self::next) calls return
+    /// [`Error::Closed`].
+    ///
+    /// # Errors
+    ///
+    /// [`Error::Transport`] when the close frame cannot be sent.
     pub async fn close(&mut self) -> Result<()> {
         self.closed = true;
         if let Some(mut stream) = self.stream.take() {
@@ -246,14 +280,14 @@ impl<C: Connector> Hip4Supervisor<C> {
 
     async fn on_deadline(&mut self) {
         let now = Instant::now();
-        if let Some((what, at)) = self.waiting {
-            if now >= at {
-                let what = match what {
-                    Waiting::Hello => "server greeting",
-                    Waiting::Ack => "subscription ack",
-                };
-                return self.drop_connection(format!("timed out waiting for {what}"));
-            }
+        if let Some((what, at)) = self.waiting
+            && now >= at
+        {
+            let what = match what {
+                Waiting::Hello => "server greeting",
+                Waiting::Ack => "subscription ack",
+            };
+            return self.drop_connection(format!("timed out waiting for {what}"));
         }
         if self.pong_deadline.is_some_and(|at| now >= at) {
             let after = self.config.pong_timeout.as_secs();
@@ -263,9 +297,10 @@ impl<C: Connector> Hip4Supervisor<C> {
             self.next_ping = now + self.config.ping_interval;
             self.pong_deadline = Some(now + self.config.pong_timeout);
             let write_timeout = self.config.write_timeout;
-            let stream = self.stream.as_mut().expect("stream present");
-            let pinged = tokio::time::timeout(write_timeout, stream.ping()).await;
-            self.check_write(pinged);
+            if let Some(stream) = self.stream.as_mut() {
+                let pinged = tokio::time::timeout(write_timeout, stream.ping()).await;
+                self.check_write(pinged);
+            }
         }
     }
 
@@ -320,9 +355,8 @@ impl<C: Connector> Hip4Supervisor<C> {
     fn backoff(&self) -> Duration {
         let nanos = std::time::SystemTime::now()
             .duration_since(std::time::UNIX_EPOCH)
-            .map(|d| d.subsec_nanos())
-            .unwrap_or(0);
-        let factor = 0.75 + (nanos % 1000) as f64 / 2000.0;
+            .map_or(0, |d| d.subsec_nanos());
+        let factor = 0.75 + f64::from(nanos % 1000) / 2000.0;
         backoff_with_jitter(
             self.config.backoff_initial,
             self.config.backoff_max,
@@ -419,12 +453,12 @@ impl<C: Connector> Hip4Supervisor<C> {
                 self.push_events(items, true, replay.cursor);
             }
             ServerMessage::Hip4MarketEvents(frame) => {
-                if let (Some(expected), Some(seq)) = (self.next_seq, frame.seq) {
-                    if seq != expected {
-                        self.queue.push_back(Hip4Output::Gap {
-                            reason: format!("seq {seq}, expected {expected}"),
-                        });
-                    }
+                if let (Some(expected), Some(seq)) = (self.next_seq, frame.seq)
+                    && seq != expected
+                {
+                    self.queue.push_back(Hip4Output::Gap {
+                        reason: format!("seq {seq}, expected {expected}"),
+                    });
                 }
                 if let Some(seq) = frame.seq {
                     self.next_seq = Some(seq + 1);
