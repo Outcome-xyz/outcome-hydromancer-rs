@@ -1,8 +1,9 @@
-use crate::types::CoinSetError;
+use crate::messages::CoinSetError;
 
 /// Transport and protocol failures. Server-sent `error` messages are not
 /// errors here; they surface as events so the stream keeps running.
 #[derive(Debug, thiserror::Error)]
+#[non_exhaustive]
 pub enum Error {
     #[error("WebSocket: {0}")]
     /// The socket failed.

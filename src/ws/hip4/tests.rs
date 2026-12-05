@@ -469,7 +469,7 @@ async fn a_new_session_after_a_drop_reports_a_gap_and_resubscribes() {
     assert_eq!(
         out[2],
         Hip4Output::Gap {
-            reason: "session lost".into()
+            reason: Hip4GapReason::SessionLost
         }
     );
     assert_eq!(
@@ -523,7 +523,7 @@ async fn a_stored_session_the_server_lost_is_a_gap() {
     assert_eq!(
         out[0],
         Hip4Output::Gap {
-            reason: "session lost".into()
+            reason: Hip4GapReason::SessionLost
         }
     );
     assert!(matches!(out[1], Hip4Output::Live { resumed: false, .. }));
@@ -548,7 +548,10 @@ async fn a_seq_jump_is_a_gap() {
     assert_eq!(
         out[2],
         Hip4Output::Gap {
-            reason: "seq 3, expected 2".into()
+            reason: Hip4GapReason::SeqJump {
+                expected: 2,
+                got: 3
+            }
         }
     );
     assert_eq!(ids(&out[3]), vec![2]);
@@ -597,7 +600,7 @@ async fn replay_chunks_are_events_and_has_gap_is_reported() {
     assert_eq!(
         out[3],
         Hip4Output::Gap {
-            reason: "replay hasGap".into()
+            reason: Hip4GapReason::ReplayGap
         }
     );
     assert!(matches!(&out[4], Hip4Output::Events { replay: true, .. }));

@@ -1,0 +1,53 @@
+name: Live checks
+
+# Runs the ignored live tests against Hydromancer mainnet, so a change in
+# Hydromancer's response shapes is caught here before a user hits it. The
+# typed models fail on a shape they do not know rather than skip it.
+#
+# Weekly and on demand only, never on pull requests: it needs the API key and
+# depends on Hydromancer being up, so it must not block merges. A failure on the
+# schedule notifies the maintainer who last changed this file.
+#
+# Needs the repository secret HYDROMANCER_API_KEY_MAINNET; the testnet test runs
+# only when HYDROMANCER_API_KEY_TESTNET is also set.
+
+on:
+  schedule:
+    - cron: '17 6 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+concurrency:
+  group: live-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  live:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      CARGO_INCREMENTAL: 0
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: rustup toolchain install
+      - uses: taiki-e/install-action@43dc658ea8a4fa76c68a84c0acd17c34169b6e2a # v2.90.12
+        with:
+          tool: just
+      - name: Install zsh
+        run: zsh --version || (sudo apt-get update && sudo apt-get install -y zsh)
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          save-if: false
+      - name: just live
+        env:
+          HYDROMANCER_API_KEY_MAINNET: ${{ secrets.HYDROMANCER_API_KEY_MAINNET }}
+          HYDROMANCER_API_KEY_TESTNET: ${{ secrets.HYDROMANCER_API_KEY_TESTNET }}
+        run: just live

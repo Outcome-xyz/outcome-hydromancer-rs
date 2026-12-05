@@ -16,7 +16,7 @@ use tokio::net::TcpStream;
 use tokio_tungstenite::tungstenite::Message;
 use tokio_tungstenite::{MaybeTlsStream, WebSocketStream};
 
-use crate::types::{PerpPricesSubscribe, PerpPricesUnsubscribe, ServerMessage, pong_payload};
+use crate::messages::{PerpPricesSubscribe, PerpPricesUnsubscribe, ServerMessage, pong_payload};
 use crate::ws::error::{Error, Result};
 use crate::ws::protocol::{Event, Tracker};
 
@@ -99,6 +99,7 @@ impl Transport for TungsteniteTransport {
 
 /// Connects with `tokio-tungstenite` over rustls.
 #[derive(Debug, Clone)]
+#[non_exhaustive]
 pub struct TungsteniteConnector {
     /// Bound on the TCP + TLS + upgrade handshake.
     pub connect_timeout: Duration,
@@ -148,26 +149,7 @@ pub struct PerpPricesStream<T: Transport> {
     queue: VecDeque<Event>,
 }
 
-impl PerpPricesStream<TungsteniteTransport> {
-    /// Open a single connection. The first [`next`](Self::next) yields
-    /// `Connected` (or `Reconnected` when the URL resumes a session).
-    ///
-    /// # Errors
-    ///
-    /// [`Error::Transport`] when the connection fails, [`Error::Timeout`]
-    /// when it does not open within 10 s.
-    pub async fn connect(connect_url: &str) -> Result<Self> {
-        let transport = TungsteniteConnector::default().connect(connect_url).await?;
-        Ok(Self::new(transport))
-    }
-}
-
 impl<T: Transport> PerpPricesStream<T> {
-    /// Wrap a connected transport with fresh session state.
-    pub fn new(transport: T) -> Self {
-        Self::with_tracker(transport, Tracker::new())
-    }
-
     /// Resume with state from a previous connection so cursor and dedup
     /// history survive a reconnect.
     pub fn with_tracker(transport: T, tracker: Tracker) -> Self {
@@ -186,12 +168,6 @@ impl<T: Transport> PerpPricesStream<T> {
     /// The session state.
     pub fn tracker(&self) -> &Tracker {
         &self.tracker
-    }
-
-    /// The session state, mutably, for REST gap fills through
-    /// [`Tracker::accept_rows`].
-    pub fn tracker_mut(&mut self) -> &mut Tracker {
-        &mut self.tracker
     }
 
     /// Send a subscribe request.

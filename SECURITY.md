@@ -16,6 +16,8 @@ Include the crate version, the enabled features, the expected and observed behav
 
 Run all three locally with `just security`. Dependabot proposes Cargo and GitHub Actions updates weekly. Workflows pin each action to a commit SHA and grant read-only permissions, except the release job, which can create the release and request a crates.io publishing token.
 
+The weekly [live checks](.github/workflows/live.yml) read the `HYDROMANCER_API_KEY_MAINNET` repository secret. They run only on the schedule or a manual dispatch, never on pull requests, so code from a pull request cannot reach the key. Use a read-only key with its own rate budget there.
+
 An application that depends on this crate resolves its own lockfile, so scan that lockfile as well.
 
 ## Using the crate safely

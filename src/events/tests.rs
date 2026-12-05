@@ -1,4 +1,5 @@
 use super::*;
+use crate::messages::ServerMessage;
 use serde_json::json;
 
 #[test]

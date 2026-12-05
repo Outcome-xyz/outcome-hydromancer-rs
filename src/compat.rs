@@ -1,5 +1,8 @@
-//! Hyperliquid-shaped bodies rendered from Hydromancer rows, so a caller of
+//! Hyperliquid-shaped bodies rendered from Hydromancer rows (the
+//! `hyperliquid-compat` feature), so a caller of Hyperliquid's
 //! `outcomeMeta` / `settledOutcome` can be served by Hydromancer unchanged.
+//! The functions take raw response bodies; the clients' `outcome_meta`,
+//! `outcome_meta_matching` and `settled_outcome` fetch and render them.
 //! Only rows of the requested venue are rendered; an outcome without a venue
 //! belongs to none. A row Hyperliquid's shape cannot hold (no side specs, quote token or
 //! fallback) is left out rather than rendered with `null`s: one such row
@@ -44,7 +47,11 @@ pub fn complete_outcome_meta(
 /// was left out, or a row has no registration time. A question goes by its
 /// first named member's time, and its members go with it. No `deployers`.
 #[must_use]
-pub fn identity_meta(venue: &str, pages: &[Value], registered_since: Option<i64>) -> Option<Value> {
+pub fn outcome_meta_since(
+    venue: &str,
+    pages: &[Value],
+    registered_since: Option<i64>,
+) -> Option<Value> {
     let (mut outcomes, mut questions, dropped) = render_rows(venue, pages);
     if dropped > 0 {
         return None;

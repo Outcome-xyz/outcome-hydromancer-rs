@@ -1,28 +1,22 @@
 //! Hydromancer WebSocket: the `perpPrices` and `hip4MarketEvents` channels
-//! plus the session protocol around them (heartbeat, cursor, replay,
-//! reconnect). `hip4MarketEvents` has its own supervisor in [`hip4`].
+//! with the session protocol around them (heartbeat, cursor, replay,
+//! reconnect).
 //!
-//! Layers, lowest first:
-//! - [`crate::types`]: wire shapes ([`ServerMessage`], [`PerpPricesFrame`], …).
-//! - [`protocol::Tracker`]: pure per-connection state machine.
-//! - [`stream::PerpPricesStream`]: one socket, heartbeats answered.
-//! - [`Supervisor`]: reconnect loop, session resume, gap fill.
+//! [`Supervisor`] keeps a `perpPrices` subscription alive and recovers what
+//! a disconnect missed; [`Hip4Supervisor`] does the same for
+//! `hip4MarketEvents`. Call `next` in a loop on either. The wire messages are
+//! in [`crate::messages`] and [`crate::events`].
 //!
-//! Most callers want [`Supervisor`]; the lower layers are public for tests
-//! and for callers with their own connection management.
-//!
-//! [`ServerMessage`]: crate::types::ServerMessage
-//! [`PerpPricesFrame`]: crate::types::PerpPricesFrame
+//! [`Connector`] and [`Transport`] abstract the socket, so a supervisor can
+//! run over another WebSocket library or a scripted fake in tests.
 
-/// WebSocket errors.
-pub mod error;
-pub mod hip4;
-pub mod protocol;
-pub mod stream;
-pub mod supervisor;
+mod error;
+mod hip4;
+mod protocol;
+mod stream;
+mod supervisor;
 
 pub use error::{Error, Result};
-pub use hip4::{Hip4Config, Hip4Output, Hip4Supervisor};
-pub use protocol::{Event, ReplayChunk, Tracker};
-pub use stream::{Connector, Incoming, PerpPricesStream, Transport, TungsteniteConnector};
-pub use supervisor::{Config, GapFiller, NoGapFill, Output, Supervisor};
+pub use hip4::{Hip4Config, Hip4GapReason, Hip4Output, Hip4Supervisor};
+pub use stream::{Connector, Incoming, Transport, TungsteniteConnector, TungsteniteTransport};
+pub use supervisor::{Config, FillError, GapFiller, GapReason, NoGapFill, Output, Supervisor};

@@ -201,49 +201,49 @@ fn outcome_ids_of(meta: &Value) -> Vec<u64> {
 /// Greptile on #276: a twin left out for a missing display field would
 /// make ours look unique. Identity refuses such a read instead.
 #[test]
-fn identity_meta_refuses_a_read_that_left_a_row_out() {
+fn meta_since_refuses_a_read_that_left_a_row_out() {
     let mut twin = registered(2, 100);
     twin.as_object_mut().unwrap().remove("sideSpecs");
     let page = json!({"outcomes": [registered(1, 100), twin], "questions": []});
     assert_eq!(
-        identity_meta("out", std::slice::from_ref(&page), None),
+        outcome_meta_since("out", std::slice::from_ref(&page), None),
         None
     );
-    assert_eq!(identity_meta("out", &[page], Some(0)), None);
+    assert_eq!(outcome_meta_since("out", &[page], Some(0)), None);
     let question = json!({"outcomes": [registered(1, 100)],
         "questions": [{"questionId": 9, "deployerVenue": "out", "namedOutcomes": [1]}]});
-    assert_eq!(identity_meta("out", &[question], None), None);
+    assert_eq!(outcome_meta_since("out", &[question], None), None);
 }
 
 #[test]
-fn identity_meta_drops_rows_registered_before_the_send() {
+fn meta_since_drops_rows_registered_earlier() {
     let page = json!({"outcomes": [registered(1, 99), registered(2, 100), registered(3, 101)],
         "questions": []});
-    let meta = identity_meta("out", std::slice::from_ref(&page), Some(100)).unwrap();
+    let meta = outcome_meta_since("out", std::slice::from_ref(&page), Some(100)).unwrap();
     assert_eq!(outcome_ids_of(&meta), vec![2, 3]);
     assert_eq!(
-        outcome_ids_of(&identity_meta("out", &[page], None).unwrap()),
+        outcome_ids_of(&outcome_meta_since("out", &[page], None).unwrap()),
         vec![1, 2, 3]
     );
 }
 
 /// An undated row cannot be ruled in or out: the read is refused.
 #[test]
-fn identity_meta_refuses_an_undated_row_when_filtering() {
+fn meta_since_refuses_an_undated_row_when_filtering() {
     let mut undated = registered(2, 0);
     undated.as_object_mut().unwrap().remove("registeredAt");
     let page = json!({"outcomes": [registered(1, 100), undated], "questions": []});
     assert_eq!(
-        identity_meta("out", std::slice::from_ref(&page), Some(50)),
+        outcome_meta_since("out", std::slice::from_ref(&page), Some(50)),
         None
     );
-    assert!(identity_meta("out", &[page], None).is_some());
+    assert!(outcome_meta_since("out", &[page], None).is_some());
 }
 
 /// A question is dated by its first named member and leaves with all
 /// its members; the question row itself carries no time.
 #[test]
-fn identity_meta_dates_a_question_by_its_first_named_member() {
+fn meta_since_dates_a_question_by_its_first_named_member() {
     let question = |id: u64, fallback: u64, named: [u64; 2]| {
         json!({"questionId": id, "deployerVenue": "out", "name": "q", "description": "d",
                "fallbackOutcome": fallback, "namedOutcomes": named, "settledNamedOutcomes": []})
@@ -253,7 +253,7 @@ fn identity_meta_dates_a_question_by_its_first_named_member() {
                      registered(20, 150), registered(21, 150), registered(22, 150)],
         "questions": [question(1, 10, [11, 12]), question(2, 20, [21, 22])]
     });
-    let meta = identity_meta("out", &[page], Some(100)).unwrap();
+    let meta = outcome_meta_since("out", &[page], Some(100)).unwrap();
     assert_eq!(outcome_ids_of(&meta), vec![20, 21, 22]);
     let questions: Vec<u64> = meta["questions"]
         .as_array()

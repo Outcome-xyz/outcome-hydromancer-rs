@@ -1,7 +1,11 @@
 set shell := ["zsh", "-cu"]
 
 # Every recipe runs offline against committed fixtures and local mock
-# servers, except `live`, which reads Hydromancer with your API keys.
+# servers, except `live` and the `mainnet` module, which read Hydromancer
+# with your API keys. Nothing in this repository writes or signs.
+
+# Read-only demos against Hydromancer mainnet.
+mod mainnet
 
 # List the recipes.
 default:
@@ -23,7 +27,7 @@ features:
     set -euo pipefail
     cargo clippy --locked --all-targets --no-default-features -- -D warnings
     cargo test --locked --no-default-features
-    for feature in client blocking ws; do
+    for feature in client blocking ws hyperliquid-compat client,hyperliquid-compat blocking,hyperliquid-compat; do
       cargo clippy --locked --all-targets --no-default-features --features "$feature" -- -D warnings
       RUSTDOCFLAGS="-D warnings" cargo doc --locked --no-deps --no-default-features --features "$feature"
     done
@@ -60,9 +64,15 @@ fix:
     cargo fmt --all
     cargo clippy --fix --allow-dirty --all-targets --all-features
 
-# Run the live tests (read-only, about 4 minutes): needs HYDROMANCER_API_KEY_MAINNET, plus HYDROMANCER_API_KEY_TESTNET for one test.
+# The testnet test runs only when HYDROMANCER_API_KEY_TESTNET is set.
+# Run the live tests (read-only, about 4 minutes; needs HYDROMANCER_API_KEY_MAINNET).
 live:
-    cargo test --locked --all-features -- --ignored
+    #!/usr/bin/env zsh
+    set -euo pipefail
+    [[ -n "${HYDROMANCER_API_KEY_MAINNET:-}" ]] || { print -u2 "missing  HYDROMANCER_API_KEY_MAINNET"; exit 1; }
+    skip=()
+    [[ -n "${HYDROMANCER_API_KEY_TESTNET:-}" ]] || skip=(--skip testnet)
+    cargo test --locked --all-features -- --ignored "${skip[@]}"
 
 # Verify the tools the recipes above need.
 doctor:

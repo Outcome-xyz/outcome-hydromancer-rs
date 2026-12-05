@@ -30,7 +30,8 @@ unreadable_literal = "allow"
 [features]
 default = []
 client = ["dep:reqwest", "dep:thiserror", "dep:tokio", "dep:tracing"]
-blocking = ["dep:reqwest", "reqwest/blocking", "dep:thiserror"]
+blocking = ["dep:reqwest", "reqwest/blocking", "dep:thiserror", "dep:tracing"]
+hyperliquid-compat = []
 ws = ["dep:tokio-tungstenite", "dep:tokio", "dep:futures-util", "dep:thiserror", "dep:rustls", "dep:webpki-roots"]
 
 [dependencies]
@@ -39,7 +40,7 @@ serde_json = "1"
 reqwest = { version = "0.12", default-features = false, features = ["json", "rustls-tls"], optional = true }
 thiserror = { version = "2", optional = true }
 tracing = { version = "0.1", optional = true }
-tokio = { version = "1", features = ["net", "time", "sync", "macros", "rt"], optional = true }
+tokio = { version = "1", features = ["net", "time"], optional = true }
 tokio-tungstenite = { version = "0.30", default-features = false, features = ["connect", "rustls-tls-webpki-roots"], optional = true }
 # A host process may link more than one rustls crypto provider (aws-lc-rs and
 # ring are common); rustls then refuses to guess, so the socket names ring.
@@ -58,4 +59,12 @@ required-features = ["client"]
 
 [[example]]
 name = "stream_prices"
+required-features = ["ws"]
+
+[[example]]
+name = "outcomes"
+required-features = ["client"]
+
+[[example]]
+name = "hip4_events"
 required-features = ["ws"]

@@ -1,13 +1,12 @@
-//! Live contract behind deploy identity: a narrowed `registeredOutcomes`
-//! search returns every row the whole venue would match. Ignored by default;
+//! Live contract behind `outcome_meta_matching`: a narrowed
+//! `registeredOutcomes` search returns every row the whole venue would match. Ignored by default;
 //! run with `HYDROMANCER_API_KEY_MAINNET=… cargo test -p outcome-hydromancer-rs
-//! --features client --test live_outcome_identity -- --ignored`.
-#![cfg(feature = "client")]
+//! --features client,hyperliquid-compat --test live_outcome_meta_matching -- --ignored`.
+#![cfg(all(feature = "client", feature = "hyperliquid-compat"))]
 
 use std::collections::BTreeSet;
 
-use outcome_hydromancer_rs::Network;
-use outcome_hydromancer_rs::client::Client;
+use outcome_hydromancer_rs::{Client, Network};
 use serde_json::{Value, json};
 
 const VENUE: &str = "out";
@@ -26,7 +25,7 @@ async fn whole_venue(client: &Client) -> (Vec<Value>, Vec<Value>) {
         if let Some(cursor) = &cursor {
             payload["cursor"] = json!(cursor);
         }
-        let page = client.info(payload).await.unwrap();
+        let page = client.info(&payload).await.unwrap();
         outcomes.extend(page["outcomes"].as_array().unwrap().iter().cloned());
         questions.extend(page["questions"].as_array().unwrap().iter().cloned());
         if page["hasMore"] != json!(true) {
@@ -43,8 +42,8 @@ fn pairs(description: &str) -> Vec<&str> {
         .collect()
 }
 
-/// The pair deploy identity searches for: the longest (as
-/// `coordinator::identity_search`, over the same sorted pairs).
+/// The longest `key:value` pair of a description: the most selective
+/// search term for one market.
 fn longest(description: &str) -> Option<&str> {
     let mut all = pairs(description);
     all.sort_unstable();
@@ -52,8 +51,8 @@ fn longest(description: &str) -> Option<&str> {
         .max_by(|a, b| a.len().cmp(&b.len()).then_with(|| b.cmp(a)))
 }
 
-/// The word question identity searches for: the longest whitespace-free
-/// word of the child's values (as `coordinator::question_identity_search`).
+/// The longest whitespace-free word of a description's values: the most
+/// selective search term for a question's member.
 fn longest_word(description: &str) -> Option<&str> {
     let mut words: Vec<&str> = pairs(description)
         .into_iter()
@@ -92,7 +91,7 @@ fn ids(meta: &Value, list: &str, key: &str) -> BTreeSet<u64> {
 
 #[tokio::test]
 #[ignore = "needs HYDROMANCER_API_KEY_MAINNET and network"]
-async fn the_identity_pair_search_holds_every_row_carrying_it() {
+async fn a_pair_search_holds_every_row_carrying_it() {
     let client = client();
     let (outcomes, _) = whole_venue(&client).await;
     assert_ne!(outcomes, [] as [serde_json::Value; 0]);

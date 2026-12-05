@@ -7,7 +7,7 @@ use std::io::{Read, Write};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
-use outcome_hydromancer_rs::client::{Client, RateLimitRetry};
+use outcome_hydromancer_rs::{Client, RateLimitRetry};
 use serde_json::{Value, json};
 
 #[derive(Clone, Default)]
@@ -68,7 +68,7 @@ async fn a_server_error_is_not_retried_and_logs_an_error() {
 
     assert!(
         client
-            .info(json!({"type": "perpPriceHistoryByTime"}))
+            .info(&json!({"type": "perpPriceHistoryByTime"}))
             .await
             .is_err()
     );

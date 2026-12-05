@@ -11,9 +11,9 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
+use outcome_hydromancer_rs::Client;
 use outcome_hydromancer_rs::Network;
-use outcome_hydromancer_rs::client::Client;
-use outcome_hydromancer_rs::types::{PerpPriceHistoryRequest, PerpPriceRow};
+use outcome_hydromancer_rs::prices::{PerpPriceHistoryRequest, PerpPriceRow};
 use outcome_hydromancer_rs::ws::{
     Config, Connector, Error, Incoming, Output, Supervisor, Transport, TungsteniteConnector,
 };
@@ -148,7 +148,7 @@ async fn rest_row_for(rest: &Client, row: &PerpPriceRow) -> PerpPriceRow {
     // REST may lag the stream by a moment.
     for _ in 0..5 {
         let request = PerpPriceHistoryRequest::new(&row.coin, row.time - 1).end_time(row.time + 1);
-        let rows = rest.perp_price_history(&request).await.unwrap();
+        let rows = rest.perp_price_history(&request).await.unwrap().rows;
         if let Some(found) = rows
             .into_iter()
             .find(|r| r.block_number == row.block_number)

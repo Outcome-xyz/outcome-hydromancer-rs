@@ -10,17 +10,19 @@ use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 use tokio::time::Instant;
 
-use crate::net::ws_connect_url;
-use crate::types::{
-    CoinSetError, PerpPriceRow, PerpPricesFrame, PerpPricesSubscribe, PerpPricesUnsubscribe,
-    ServerError, SubscriptionWarning,
+use crate::messages::{
+    CoinSetError, PerpPricesFrame, PerpPricesSubscribe, PerpPricesUnsubscribe, ServerError,
+    SubscriptionWarning,
 };
+use crate::network::ws_connect_url;
+use crate::prices::PerpPriceRow;
 use crate::ws::error::{Error, Result};
 use crate::ws::protocol::{Event, Tracker, cursor_timestamp_ms};
 use crate::ws::stream::{Connector, PerpPricesStream, TungsteniteConnector};
 
 #[derive(Debug, Clone)]
 /// Timeouts, backoff and gap-fill bounds for [`Supervisor`].
+#[non_exhaustive]
 pub struct Config {
     /// Bound on the TCP+TLS+upgrade handshake.
     pub connect_timeout: Duration,
@@ -48,20 +50,26 @@ impl Default for Config {
     }
 }
 
+/// Why a [`GapFiller`] failed.
+pub type FillError = Box<dyn std::error::Error + Send + Sync>;
+
 /// Fills a replay gap from the REST history endpoint. Rows outside
 /// `(from_ms, until_ms)` are discarded by the supervisor.
 pub trait GapFiller: Send {
     /// Accepted rounds of `coin` between `from_ms` and `until_ms`, unix ms.
-    /// An `Err` is reported as [`Output::Gap`] with its message.
+    /// An `Err` is reported as [`Output::Gap`] with
+    /// [`GapReason::FillFailed`].
     fn fill(
         &self,
         coin: &str,
         from_ms: i64,
         until_ms: i64,
-    ) -> impl Future<Output = std::result::Result<Vec<PerpPriceRow>, String>> + Send;
+    ) -> impl Future<Output = std::result::Result<Vec<PerpPriceRow>, FillError>> + Send;
 }
 
-/// Placeholder for supervisors without REST access.
+/// The filler of a supervisor without REST access: every gap is reported as
+/// [`GapReason::NoFiller`].
+#[derive(Debug, Clone, Copy, Default)]
 pub struct NoGapFill;
 
 impl GapFiller for NoGapFill {
@@ -70,28 +78,64 @@ impl GapFiller for NoGapFill {
         _coin: &str,
         _from_ms: i64,
         _until_ms: i64,
-    ) -> impl Future<Output = std::result::Result<Vec<PerpPriceRow>, String>> + Send {
+    ) -> impl Future<Output = std::result::Result<Vec<PerpPriceRow>, FillError>> + Send {
         std::future::ready(Err("no gap filler configured".into()))
     }
 }
 
 #[cfg(feature = "client")]
-impl GapFiller for crate::client::Client {
+impl GapFiller for crate::Client {
     async fn fill(
         &self,
         coin: &str,
         from_ms: i64,
         until_ms: i64,
-    ) -> std::result::Result<Vec<PerpPriceRow>, String> {
-        let request = crate::types::PerpPriceHistoryRequest::new(coin, from_ms).end_time(until_ms);
-        self.perp_price_history(&request)
-            .await
-            .map_err(|e| e.to_string())
+    ) -> std::result::Result<Vec<PerpPriceRow>, FillError> {
+        let request = crate::prices::PerpPriceHistoryRequest::new(coin, from_ms).end_time(until_ms);
+        Ok(self.perp_price_history(&request).await?.rows)
+    }
+}
+
+/// Why an [`Output::Gap`] was not filled.
+#[derive(Debug, Clone, PartialEq, Eq)]
+#[non_exhaustive]
+pub enum GapReason {
+    /// The supervisor has no [`GapFiller`].
+    NoFiller,
+    /// No cursor was delivered before the hole, so its start is unknown.
+    NoCursor,
+    /// The hole is wider than [`Config::gap_fill_window`].
+    TooWide {
+        /// The hole's width, ms.
+        gap_ms: i64,
+        /// The configured window, ms.
+        window_ms: i64,
+    },
+    /// The filler failed for one coin.
+    FillFailed {
+        /// The coin that failed.
+        coin: String,
+        /// The filler's error message.
+        error: String,
+    },
+}
+
+impl std::fmt::Display for GapReason {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Self::NoFiller => write!(f, "no gap filler configured"),
+            Self::NoCursor => write!(f, "no prior cursor to fill from"),
+            Self::TooWide { gap_ms, window_ms } => {
+                write!(f, "gap of {gap_ms}ms exceeds fill window of {window_ms}ms")
+            }
+            Self::FillFailed { coin, error } => write!(f, "REST fill failed for {coin}: {error}"),
+        }
     }
 }
 
 #[derive(Debug, Clone, PartialEq)]
 /// What [`Supervisor::next`] hands out.
+#[non_exhaustive]
 pub enum Output {
     /// Live block, replay duplicates removed.
     Prices(PerpPricesFrame),
@@ -120,7 +164,7 @@ pub enum Output {
         /// End of the hole, when known, unix ms.
         until_ms: Option<i64>,
         /// Why it was not filled.
-        reason: String,
+        reason: GapReason,
     },
     /// Fresh session; the supervisor has already sent the subscribe.
     Connected {
@@ -204,7 +248,7 @@ pub struct Supervisor<C: Connector, G: GapFiller = NoGapFill> {
 impl Supervisor<TungsteniteConnector, NoGapFill> {
     /// Real-network supervisor without REST gap fill. `ws_url` is
     /// [`Network::ws_url`](crate::Network::ws_url) or
-    /// [`ws_url_from_api_base`](crate::net::ws_url_from_api_base).
+    /// [`ws_url_from_api_base`](crate::network::ws_url_from_api_base).
     ///
     /// # Errors
     ///
@@ -650,7 +694,7 @@ impl<C: Connector, G: GapFiller> Supervisor<C, G> {
             self.queue.push_back(Output::Gap {
                 after_cursor,
                 until_ms,
-                reason: "no gap filler configured".into(),
+                reason: GapReason::NoFiller,
             });
             return;
         };
@@ -658,7 +702,7 @@ impl<C: Connector, G: GapFiller> Supervisor<C, G> {
             self.queue.push_back(Output::Gap {
                 after_cursor,
                 until_ms,
-                reason: "no prior cursor to fill from".into(),
+                reason: GapReason::NoCursor,
             });
             return;
         };
@@ -668,10 +712,10 @@ impl<C: Connector, G: GapFiller> Supervisor<C, G> {
             self.queue.push_back(Output::Gap {
                 after_cursor,
                 until_ms: Some(until_ms),
-                reason: format!(
-                    "gap of {}ms exceeds fill window of {window_ms}ms",
-                    until_ms - from_ms
-                ),
+                reason: GapReason::TooWide {
+                    gap_ms: until_ms - from_ms,
+                    window_ms,
+                },
             });
             return;
         }
@@ -684,11 +728,14 @@ impl<C: Connector, G: GapFiller> Supervisor<C, G> {
                         .into_iter()
                         .filter(|row| row.time > from_ms && row.time < until_ms),
                 ),
-                Err(reason) => {
+                Err(error) => {
                     self.queue.push_back(Output::Gap {
                         after_cursor,
                         until_ms: Some(until_ms),
-                        reason: format!("REST fill failed for {coin}: {reason}"),
+                        reason: GapReason::FillFailed {
+                            coin: coin.clone(),
+                            error: error.to_string(),
+                        },
                     });
                     return;
                 }

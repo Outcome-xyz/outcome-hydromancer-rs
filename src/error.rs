@@ -1,12 +1,12 @@
 //! Errors from the HTTP clients (the `client` and `blocking` features).
 
-/// Why an info request failed. Each variant is a distinct cause a caller can
+/// Why an info read failed. Each variant is a distinct cause a caller can
 /// branch on; the message carries the detail for logs.
 #[derive(Debug, thiserror::Error)]
 #[non_exhaustive]
 pub enum Error {
-    /// The request was rejected before it was sent: an empty or oversized id
-    /// list, an out-of-range limit, an empty API key.
+    /// The request was rejected before it was sent: an empty API key, an
+    /// out-of-range limit, an empty or inverted time range.
     #[error("invalid request: {0}")]
     InvalidRequest(String),
 
@@ -22,7 +22,19 @@ pub enum Error {
         body: String,
     },
 
-    /// A 2xx response that does not have the documented shape.
+    /// The request did not finish within the client's timeout.
+    #[error("request timed out")]
+    Timeout,
+
+    /// The response body was larger than the client's limit.
+    #[error("response larger than {limit} bytes")]
+    ResponseTooLarge {
+        /// The limit, in bytes.
+        limit: u64,
+    },
+
+    /// A 2xx response that contradicts the request, such as rows for another
+    /// coin or a repeated pagination cursor.
     #[error("unexpected response: {0}")]
     UnexpectedResponse(String),
 
@@ -32,13 +44,23 @@ pub enum Error {
     #[error("incomplete result: {0}")]
     Incomplete(String),
 
-    /// A response body that is not the JSON the endpoint documents.
+    /// A response body that is not the JSON shape the endpoint documents.
     #[error("JSON: {0}")]
     Json(#[from] serde_json::Error),
 
     /// The request could not be sent or its response read.
     #[error("HTTP: {0}")]
-    Http(#[from] reqwest::Error),
+    Http(reqwest::Error),
+}
+
+impl From<reqwest::Error> for Error {
+    fn from(error: reqwest::Error) -> Self {
+        if error.is_timeout() {
+            Self::Timeout
+        } else {
+            Self::Http(error)
+        }
+    }
 }
 
 fn correlation(id: Option<&str>) -> String {

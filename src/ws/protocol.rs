@@ -7,10 +7,10 @@ use std::collections::BTreeMap;
 
 use serde_json::Value;
 
-use crate::types::{
-    PerpPriceRow, PerpPricesBlock, PerpPricesFrame, Replay, ServerError, ServerMessage,
-    SubscriptionUpdate,
+use crate::messages::{
+    PerpPricesBlock, PerpPricesFrame, Replay, ServerError, ServerMessage, SubscriptionUpdate,
 };
+use crate::prices::PerpPriceRow;
 use crate::ws::error::{Error, Result};
 
 /// The channel name this tracker follows. Replay chunks for other channels
@@ -93,6 +93,7 @@ impl Tracker {
     }
 
     #[must_use]
+    #[cfg(test)]
     /// The current session id.
     pub fn session_id(&self) -> Option<&str> {
         self.session_id.as_deref()

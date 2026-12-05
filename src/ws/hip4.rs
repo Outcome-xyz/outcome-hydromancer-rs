@@ -12,17 +12,16 @@ use serde_json::Value;
 use tokio::time::Instant;
 use tokio::time::error::Elapsed;
 
-use crate::net::ws_connect_url;
-use crate::types::{
-    HIP4_MARKET_EVENTS, Hip4MarketEvent, ServerError, ServerMessage, hip4_market_events_subscribe,
-    pong_payload,
-};
+use crate::events::{HIP4_MARKET_EVENTS, Hip4MarketEvent, hip4_market_events_subscribe};
+use crate::messages::{ServerError, ServerMessage, pong_payload};
+use crate::network::ws_connect_url;
 use crate::ws::error::{Error, Result};
 use crate::ws::stream::{Connector, Incoming, Transport, TungsteniteConnector};
 use crate::ws::supervisor::backoff_with_jitter;
 
 #[derive(Debug, Clone)]
 /// Timeouts and backoff for [`Hip4Supervisor`].
+#[non_exhaustive]
 pub struct Hip4Config {
     /// Bound on the TCP + TLS + upgrade handshake.
     pub connect_timeout: Duration,
@@ -56,6 +55,7 @@ impl Default for Hip4Config {
 
 #[derive(Debug, Clone, PartialEq)]
 /// What [`Hip4Supervisor::next`] hands out.
+#[non_exhaustive]
 pub enum Hip4Output {
     /// Subscribed: on a fresh session after the ack (`resumed: false`), or on
     /// a resumed one where the server kept the subscription.
@@ -76,11 +76,10 @@ pub enum Hip4Output {
         /// Cursor after these events.
         cursor: Option<String>,
     },
-    /// Events may have been missed: session lost, replay `hasGap`, or a
-    /// live `seq` jump.
+    /// Events may have been missed. Catch up from REST if they matter.
     Gap {
         /// Why events may be missing.
-        reason: String,
+        reason: Hip4GapReason,
     },
     /// A pong (or any frame) arrived after a ping.
     Alive,
@@ -100,6 +99,33 @@ pub enum Hip4Output {
         /// Delay before the next connect attempt.
         retry_in: Duration,
     },
+}
+
+/// Why a [`Hip4Output::Gap`] was reported.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[non_exhaustive]
+pub enum Hip4GapReason {
+    /// The server did not resume the session, so nothing was replayed.
+    SessionLost,
+    /// The server's replay could not cover the whole disconnect.
+    ReplayGap,
+    /// A live frame's sequence number skipped ahead.
+    SeqJump {
+        /// The sequence number expected next.
+        expected: u64,
+        /// The sequence number received.
+        got: u64,
+    },
+}
+
+impl std::fmt::Display for Hip4GapReason {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Self::SessionLost => write!(f, "session lost"),
+            Self::ReplayGap => write!(f, "replay hasGap"),
+            Self::SeqJump { expected, got } => write!(f, "seq {got}, expected {expected}"),
+        }
+    }
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -405,7 +431,7 @@ impl<C: Connector> Hip4Supervisor<C> {
             ServerMessage::Connected(connected) => {
                 if self.session_id.is_some() {
                     self.queue.push_back(Hip4Output::Gap {
-                        reason: "session lost".into(),
+                        reason: Hip4GapReason::SessionLost,
                     });
                 }
                 self.session_id = Some(connected.session_id);
@@ -445,7 +471,7 @@ impl<C: Connector> Hip4Supervisor<C> {
                 }
                 if replay.has_gap && replay.chunk == 1 {
                     self.queue.push_back(Hip4Output::Gap {
-                        reason: "replay hasGap".into(),
+                        reason: Hip4GapReason::ReplayGap,
                     });
                 }
                 self.replay_open = replay.chunk < replay.total_chunks || replay.has_more;
@@ -457,7 +483,7 @@ impl<C: Connector> Hip4Supervisor<C> {
                     && seq != expected
                 {
                     self.queue.push_back(Hip4Output::Gap {
-                        reason: format!("seq {seq}, expected {expected}"),
+                        reason: Hip4GapReason::SeqJump { expected, got: seq },
                     });
                 }
                 if let Some(seq) = frame.seq {

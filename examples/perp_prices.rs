@@ -8,9 +8,8 @@
 
 use std::time::{SystemTime, UNIX_EPOCH};
 
-use outcome_hydromancer_rs::Network;
-use outcome_hydromancer_rs::client::Client;
-use outcome_hydromancer_rs::types::PerpPriceHistoryRequest;
+use outcome_hydromancer_rs::prices::PerpPriceHistoryRequest;
+use outcome_hydromancer_rs::{Client, Network};
 
 #[tokio::main(flavor = "current_thread")]
 async fn main() -> Result<(), Box<dyn std::error::Error>> {
@@ -20,7 +19,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     let client = Client::new(Network::Mainnet, key)?;
     let end = i64::try_from(SystemTime::now().duration_since(UNIX_EPOCH)?.as_millis())?;
     let request = PerpPriceHistoryRequest::new(coin, end - 60_000).end_time(end);
-    let history = client.perp_price_history_with_height(&request).await?;
+    let history = client.perp_price_history(&request).await?;
 
     for row in &history.rows {
         let oracle = row.oracle_px.as_deref().unwrap_or("-");

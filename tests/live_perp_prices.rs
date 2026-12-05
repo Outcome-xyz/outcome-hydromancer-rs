@@ -4,9 +4,8 @@
 
 use std::time::{SystemTime, UNIX_EPOCH};
 
-use outcome_hydromancer_rs::Network;
-use outcome_hydromancer_rs::client::Client;
-use outcome_hydromancer_rs::types::PerpPriceHistoryRequest;
+use outcome_hydromancer_rs::prices::{PerpPriceHistoryRequest, PerpPriceRow};
+use outcome_hydromancer_rs::{Client, Network};
 
 fn client() -> Option<Client> {
     let key = std::env::var("HYDROMANCER_API_KEY_MAINNET").ok()?;
@@ -30,7 +29,7 @@ async fn native_btc_rounds_are_recent_and_complete() {
     };
     let end = now_ms();
     let request = PerpPriceHistoryRequest::new("BTC", end - 30_000).end_time(end);
-    let rows = client.perp_price_history(&request).await.unwrap();
+    let rows = client.perp_price_history(&request).await.unwrap().rows;
 
     assert!(!rows.is_empty(), "no BTC rounds in the last 30s");
     for row in &rows {
@@ -56,7 +55,7 @@ async fn hip3_xyz_aaoi_rounds_carry_update_class() {
     };
     let end = now_ms();
     let request = PerpPriceHistoryRequest::new("xyz:AAOI", end - 30_000).end_time(end);
-    let rows = client.perp_price_history(&request).await.unwrap();
+    let rows = client.perp_price_history(&request).await.unwrap().rows;
 
     assert!(!rows.is_empty(), "no xyz:AAOI rounds in the last 30s");
     for row in &rows {
@@ -89,8 +88,8 @@ async fn explicit_dex_filter_matches_prefixed_coin() {
     let request = PerpPriceHistoryRequest::new("xyz:AAOI", end - 30_000)
         .end_time(end)
         .dex("xyz");
-    let rows = client.perp_price_history(&request).await.unwrap();
-    assert_ne!(rows, [] as [outcome_hydromancer_rs::types::PerpPriceRow; 0]);
+    let rows = client.perp_price_history(&request).await.unwrap().rows;
+    assert_ne!(rows, [] as [PerpPriceRow; 0]);
     assert!(rows.iter().all(|row| row.dex == "xyz"));
 }
 
@@ -102,10 +101,7 @@ async fn include_height_proves_a_window_that_just_closed() {
     };
     let end = now_ms();
     let request = PerpPriceHistoryRequest::new("BTC", end - 30_000).end_time(end);
-    let history = client
-        .perp_price_history_with_height(&request)
-        .await
-        .unwrap();
+    let history = client.perp_price_history(&request).await.unwrap();
 
     let observed = history
         .observed_through_ms
@@ -136,10 +132,7 @@ async fn include_height_covers_a_past_window_on_native_and_hip3() {
         if let Some((dex, _)) = coin.split_once(':') {
             request = request.dex(dex);
         }
-        let history = client
-            .perp_price_history_with_height(&request)
-            .await
-            .unwrap();
+        let history = client.perp_price_history(&request).await.unwrap();
         let observed = history.observed_through_ms.expect("timestamp present");
         assert!(observed >= end, "{coin}: processed {observed} < end {end}");
         assert!(!history.rows.is_empty(), "{coin}: no rounds");
@@ -162,19 +155,16 @@ async fn a_full_page_reports_its_last_row_and_a_short_page_the_tip() {
     };
     let now = now_ms();
     let start = now - 86_400_000;
-    let full = PerpPriceHistoryRequest::new("BTC", start)
-        .end_time(start + 3_600_000)
-        .limit(10)
-        .include_height();
-    let page = client.info(full.payload()).await.unwrap();
+    let full = serde_json::json!({"type": "perpPriceHistoryByTime", "coin": "BTC",
+        "startTime": start, "endTime": start + 3_600_000, "limit": 10, "includeHeight": true});
+    let page = client.info(&full).await.unwrap();
     let prices = page["prices"].as_array().unwrap();
     assert_eq!(prices.len(), 10);
     assert_eq!(page["timestamp"], prices[9]["time"], "full page: cursor");
 
-    let short = PerpPriceHistoryRequest::new("BTC", start)
-        .end_time(start + 30_000)
-        .include_height();
-    let page = client.info(short.payload()).await.unwrap();
+    let short = serde_json::json!({"type": "perpPriceHistoryByTime", "coin": "BTC",
+        "startTime": start, "endTime": start + 30_000, "includeHeight": true});
+    let page = client.info(&short).await.unwrap();
     let prices = page["prices"].as_array().unwrap();
     assert!(prices.len() < 2000, "short page: {} rows", prices.len());
     let last = prices.last().and_then(|row| row["time"].as_i64()).unwrap();
@@ -198,10 +188,7 @@ async fn a_subdivided_twelve_hour_range_is_observed_through_its_end() {
     let start = 1_790_813_771_271;
     let end = start + 12 * 3_600_000;
     let request = PerpPriceHistoryRequest::new("BTC", start).end_time(end);
-    let history = client
-        .perp_price_history_with_height(&request)
-        .await
-        .unwrap();
+    let history = client.perp_price_history(&request).await.unwrap();
     let observed = history.observed_through_ms.expect("timestamp present");
     assert!(observed >= end, "processed {observed} < end {end}");
     assert!(history.rows.len() > 2000, "{} rows", history.rows.len());

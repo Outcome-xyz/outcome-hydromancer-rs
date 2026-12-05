@@ -3,6 +3,7 @@ use std::sync::{Arc, Mutex};
 use serde_json::{Value, json};
 
 use super::*;
+use crate::prices::PerpPriceRow;
 use crate::ws::stream::{Incoming, Transport};
 
 type Script = VecDeque<Incoming>;
@@ -69,12 +70,12 @@ impl GapFiller for FakeFiller {
         coin: &str,
         from_ms: i64,
         until_ms: i64,
-    ) -> impl Future<Output = std::result::Result<Vec<PerpPriceRow>, String>> + Send {
+    ) -> impl Future<Output = std::result::Result<Vec<PerpPriceRow>, FillError>> + Send {
         self.calls
             .lock()
             .unwrap()
             .push((coin.to_string(), from_ms, until_ms));
-        std::future::ready(self.result.clone())
+        std::future::ready(self.result.clone().map_err(Into::into))
     }
 }
 
@@ -368,7 +369,7 @@ async fn gap_without_filler_or_beyond_window_is_reported() {
     let out = take(&mut s, 6).await;
     assert!(
         matches!(&out[5], Output::Gap { after_cursor: Some(c), until_ms: Some(u), reason }
-            if c == "10:1788000000010" && *u == T0 + 50 && reason.contains("no gap filler"))
+            if c == "10:1788000000010" && *u == T0 + 50 && *reason == GapReason::NoFiller)
     );
 
     let (s, _, _) = supervisor(scripts(), &["BTC"]);
@@ -379,9 +380,13 @@ async fn gap_without_filler_or_beyond_window_is_reported() {
     let mut s = s.with_gap_filler(filler);
     s.config.gap_fill_window = Duration::from_millis(1);
     let out = take(&mut s, 6).await;
-    assert!(
-        matches!(&out[5], Output::Gap { reason, .. } if reason.contains("exceeds fill window"))
-    );
+    assert!(matches!(
+        &out[5],
+        Output::Gap {
+            reason: GapReason::TooWide { window_ms: 1, .. },
+            ..
+        }
+    ));
 }
 
 #[tokio::test]
@@ -408,7 +413,10 @@ async fn rest_failure_during_fill_is_a_gap_not_silence() {
     };
     let mut s = s.with_gap_filler(filler);
     let out = take(&mut s, 6).await;
-    assert!(matches!(&out[5], Output::Gap { reason, .. } if reason.contains("HTTP 500")));
+    assert!(matches!(
+        &out[5],
+        Output::Gap { reason: GapReason::FillFailed { coin, error }, .. } if coin == "BTC" && error == "HTTP 500"
+    ));
 }
 
 #[tokio::test]
