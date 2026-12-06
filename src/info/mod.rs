@@ -64,6 +64,13 @@ pub(crate) struct Settings {
     pub(crate) response_limit: u64,
 }
 
+/// The key from [`network::API_KEY_ENV`](crate::network::API_KEY_ENV), for
+/// the clients' `from_env`.
+pub(crate) fn key_from_env() -> Result<String> {
+    crate::network::api_key_from_env()
+        .ok_or_else(|| Error::InvalidRequest(format!("{} is not set", crate::network::API_KEY_ENV)))
+}
+
 impl Settings {
     pub(crate) fn new(api_base: &str, key: String) -> Result<Self> {
         if key.trim().is_empty() {

@@ -6,7 +6,7 @@ use outcome_hydromancer_rs::{BlockingClient, Client, Network};
 use crate::common::{mainnet_key, now_ms};
 
 #[tokio::test]
-#[ignore = "needs HYDROMANCER_API_KEY_MAINNET and network"]
+#[ignore = "needs HYDROMANCER_API_KEY and network"]
 async fn venues_and_every_registered_outcome_decode() {
     let client = Client::new(Network::Mainnet, mainnet_key()).unwrap();
     let venues = client.outcome_venues().await.unwrap();
@@ -35,7 +35,7 @@ async fn venues_and_every_registered_outcome_decode() {
 }
 
 #[tokio::test]
-#[ignore = "needs HYDROMANCER_API_KEY_MAINNET and network"]
+#[ignore = "needs HYDROMANCER_API_KEY and network"]
 async fn settled_pages_by_id_reads_and_candles_decode() {
     let client = Client::new(Network::Mainnet, mainnet_key()).unwrap();
     let page = client.settled_outcomes(None, 100).await.unwrap();
@@ -79,7 +79,7 @@ async fn settled_pages_by_id_reads_and_candles_decode() {
 }
 
 #[test]
-#[ignore = "needs HYDROMANCER_API_KEY_MAINNET and network"]
+#[ignore = "needs HYDROMANCER_API_KEY and network"]
 fn the_blocking_client_reads_the_same_shapes() {
     let client = BlockingClient::new(Network::Mainnet, mainnet_key()).unwrap();
     assert_ne!(client.outcome_venues().unwrap().len(), 0);

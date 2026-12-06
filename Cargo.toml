@@ -58,17 +58,17 @@ tracing = "0.1"
 tracing-subscriber = { version = "0.3", features = ["json"] }
 
 [[example]]
-name = "perp_prices"
+name = "price_history"
 required-features = ["client"]
 
 [[example]]
-name = "stream_prices"
+name = "price_stream"
 required-features = ["ws"]
 
 [[example]]
-name = "outcomes"
+name = "outcome_markets"
 required-features = ["client"]
 
 [[example]]
-name = "hip4_events"
+name = "outcome_events"
 required-features = ["ws"]

@@ -56,8 +56,7 @@ use outcome_hydromancer_rs::{Client, Network};
 
 #[tokio::main]
 async fn main() -> Result<(), Box<dyn std::error::Error>> {
-    let key = std::env::var("HYDROMANCER_API_KEY")?;
-    let client = Client::new(Network::Mainnet, key)?;
+    let client = Client::from_env(Network::Mainnet)?; // reads HYDROMANCER_API_KEY
 
     for venue in client.outcome_venues().await? {
         println!("venue {} (active: {})", venue.name, venue.is_active);
@@ -80,10 +79,10 @@ From a checkout, with `HYDROMANCER_API_KEY` set, each `just` command runs one ex
 
 | Example | Command | What it shows |
 | --- | --- | --- |
-| [perp_prices](examples/perp_prices.rs) | `just mainnet::prices xyz:GOLD` | The last minute of accepted oracle rounds for one perp |
-| [stream_prices](examples/stream_prices.rs) | `just mainnet::stream BTC ETH` | Live rounds, resuming after disconnects |
-| [outcomes](examples/outcomes.rs) | `just mainnet::outcomes out` | A venue's open markets and questions |
-| [hip4_events](examples/hip4_events.rs) | `just mainnet::events out` | Live market registrations and settlements |
+| [price_history](examples/price_history.rs) | `just mainnet::price-history xyz:GOLD` | The last minute of accepted oracle rounds for one perp |
+| [price_stream](examples/price_stream.rs) | `just mainnet::price-stream BTC ETH` | Live rounds, resuming after disconnects |
+| [outcome_markets](examples/outcome_markets.rs) | `just mainnet::outcome-markets out` | A venue's open markets and questions |
+| [outcome_events](examples/outcome_events.rs) | `just mainnet::outcome-events out` | Live market registrations and settlements |
 
 HIP-3 perps carry their dex prefix (`xyz:GOLD`).
 
@@ -111,7 +110,7 @@ For setup, the test layout and pull requests, see the [contributing guide](CONTR
 ```sh
 just test     # unit, integration and doc tests, offline
 just ci       # everything CI runs
-just live     # read-only checks against mainnet; needs HYDROMANCER_API_KEY_MAINNET
+just live     # read-only checks against mainnet; needs HYDROMANCER_API_KEY
 just doctor   # check the tools the recipes need
 ```
 

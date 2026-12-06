@@ -41,6 +41,19 @@ impl Network {
     }
 }
 
+/// The environment variable that holds the Hydromancer API key, by convention.
+/// [`api_key_from_env`] reads it, and so does `from_env` on both clients.
+pub const API_KEY_ENV: &str = "HYDROMANCER_API_KEY";
+
+/// The API key in [`API_KEY_ENV`], or `None` when it is unset, blank or not
+/// UTF-8.
+#[must_use]
+pub fn api_key_from_env() -> Option<String> {
+    std::env::var(API_KEY_ENV)
+        .ok()
+        .filter(|key| !key.trim().is_empty())
+}
+
 /// Derive the WebSocket endpoint from an HTTP API base, so a deployment that
 /// pins `hydromancer_url` needs no second setting.
 #[must_use]

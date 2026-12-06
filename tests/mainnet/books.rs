@@ -28,7 +28,7 @@ async fn next_message<T: Transport>(socket: &mut T) -> ServerMessage {
 }
 
 #[tokio::test]
-#[ignore = "needs HYDROMANCER_API_KEY_MAINNET and network"]
+#[ignore = "needs HYDROMANCER_API_KEY and network"]
 async fn l2book_frames_decode_and_the_unsubscribe_matches() {
     let url = ws_connect_url(&Network::Mainnet.ws_url(), &mainnet_key(), None, None);
     let mut socket = TungsteniteConnector::default().connect(&url).await.unwrap();

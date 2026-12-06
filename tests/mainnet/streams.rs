@@ -33,7 +33,7 @@ async fn rest_row_for(rest: &Client, row: &PerpPriceRow) -> PerpPriceRow {
 }
 
 #[tokio::test]
-#[ignore = "needs HYDROMANCER_API_KEY_MAINNET and network"]
+#[ignore = "needs HYDROMANCER_API_KEY and network"]
 async fn streams_native_and_hip3_rows_identical_to_rest() {
     let key = mainnet_key();
     let rest = Client::new(Network::Mainnet, key.clone()).unwrap();
@@ -103,7 +103,7 @@ async fn streams_native_and_hip3_rows_identical_to_rest() {
 }
 
 #[tokio::test]
-#[ignore = "needs HYDROMANCER_API_KEY_MAINNET and network; ~7s"]
+#[ignore = "needs HYDROMANCER_API_KEY and network; ~7s"]
 async fn reconnect_resumes_session_with_replay() {
     let key = mainnet_key();
     let (mut supervisor, controls) = probed_supervisor(Network::Mainnet, key, &["BTC"]);
@@ -195,7 +195,7 @@ async fn reconnect_resumes_session_with_replay() {
 }
 
 #[tokio::test]
-#[ignore = "needs HYDROMANCER_API_KEY_MAINNET and network; runs ~200s"]
+#[ignore = "needs HYDROMANCER_API_KEY and network; runs ~200s"]
 async fn heartbeat_keeps_connection_alive() {
     let key = mainnet_key();
     let secs: u64 = std::env::var("HYDROMANCER_WS_HEARTBEAT_SECS")

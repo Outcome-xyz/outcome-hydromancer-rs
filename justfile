@@ -66,11 +66,11 @@ fix:
     cargo clippy --fix --allow-dirty --all-targets --all-features
 
 # The testnet test runs only when HYDROMANCER_API_KEY_TESTNET is set.
-# Run the live tests (read-only, about 4 minutes; needs HYDROMANCER_API_KEY_MAINNET).
+# Run the live tests (read-only, about 4 minutes; needs HYDROMANCER_API_KEY).
 live:
     #!/usr/bin/env zsh
     set -euo pipefail
-    [[ -n "${HYDROMANCER_API_KEY_MAINNET:-}" ]] || { print -u2 "missing  HYDROMANCER_API_KEY_MAINNET"; exit 1; }
+    [[ -n "${HYDROMANCER_API_KEY:-}" ]] || { print -u2 "missing  HYDROMANCER_API_KEY"; exit 1; }
     cargo test --locked --all-features --test mainnet -- --ignored
     if [[ -n "${HYDROMANCER_API_KEY_TESTNET:-}" ]]; then
       cargo test --locked --all-features --test testnet -- --ignored

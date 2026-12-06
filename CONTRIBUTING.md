@@ -13,8 +13,8 @@ Install `rustup`, [`just`](https://just.systems) and `zsh`, then run `just docto
 | `just test` | Unit, integration and doc tests. Offline: committed fixtures and local mock servers. |
 | `just ci` | Everything CI runs: formatting, Clippy, docs, each feature alone, the minimum Rust version, `cargo-deny` and a packaging dry run. |
 | `just security` | `cargo-deny`, `cargo audit` and a Gitleaks scan of the history. |
-| `just live` | The ignored live tests. Read-only, about 4 minutes; needs `HYDROMANCER_API_KEY_MAINNET`. The testnet test runs only when `HYDROMANCER_API_KEY_TESTNET` is set. Local only: CI holds no API key. |
-| `just mainnet::…` | Read-only demos against mainnet (`prices`, `stream`, `outcomes`, `events`); need `HYDROMANCER_API_KEY`. |
+| `just live` | The ignored live tests. Read-only, about 4 minutes; needs `HYDROMANCER_API_KEY`. The testnet test runs only when `HYDROMANCER_API_KEY_TESTNET` is set. Local only: CI holds no API key. |
+| `just mainnet::…` | Read-only demos against mainnet (`price-history`, `price-stream`, `outcome-markets`, `outcome-events`); need `HYDROMANCER_API_KEY`. |
 
 `just publish-check` packages the crate, so it fails on uncommitted changes. Commit first, or run `cargo publish --dry-run --allow-dirty`.
 

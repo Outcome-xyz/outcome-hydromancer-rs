@@ -11,7 +11,7 @@ fn client() -> Client {
 }
 
 #[tokio::test]
-#[ignore = "needs HYDROMANCER_API_KEY_MAINNET and network"]
+#[ignore = "needs HYDROMANCER_API_KEY and network"]
 async fn native_btc_rounds_are_recent_and_complete() {
     let client = client();
     let end = now_ms();
@@ -35,7 +35,7 @@ async fn native_btc_rounds_are_recent_and_complete() {
 }
 
 #[tokio::test]
-#[ignore = "needs HYDROMANCER_API_KEY_MAINNET and network"]
+#[ignore = "needs HYDROMANCER_API_KEY and network"]
 async fn hip3_xyz_aaoi_rounds_carry_update_class() {
     let client = client();
     let end = now_ms();
@@ -64,7 +64,7 @@ async fn hip3_xyz_aaoi_rounds_carry_update_class() {
 }
 
 #[tokio::test]
-#[ignore = "needs HYDROMANCER_API_KEY_MAINNET and network"]
+#[ignore = "needs HYDROMANCER_API_KEY and network"]
 async fn explicit_dex_filter_matches_prefixed_coin() {
     let client = client();
     let end = now_ms();
@@ -77,7 +77,7 @@ async fn explicit_dex_filter_matches_prefixed_coin() {
 }
 
 #[tokio::test]
-#[ignore = "needs HYDROMANCER_API_KEY_MAINNET and network"]
+#[ignore = "needs HYDROMANCER_API_KEY and network"]
 async fn include_height_proves_a_window_that_just_closed() {
     let client = client();
     let end = now_ms();
@@ -101,7 +101,7 @@ async fn include_height_proves_a_window_that_just_closed() {
 }
 
 #[tokio::test]
-#[ignore = "needs HYDROMANCER_API_KEY_MAINNET and network"]
+#[ignore = "needs HYDROMANCER_API_KEY and network"]
 async fn include_height_covers_a_past_window_on_native_and_hip3() {
     let client = client();
     let now = now_ms();
@@ -127,7 +127,7 @@ async fn include_height_covers_a_past_window_on_native_and_hip3() {
 /// The vendor behaviour `observed_through_ms` relies on: a full page reports
 /// its last row, a cursor; a short page reports the indexed tip.
 #[tokio::test]
-#[ignore = "needs HYDROMANCER_API_KEY_MAINNET and network"]
+#[ignore = "needs HYDROMANCER_API_KEY and network"]
 async fn a_full_page_reports_its_last_row_and_a_short_page_the_tip() {
     let client = client();
     let now = now_ms();
@@ -157,7 +157,7 @@ async fn a_full_page_reports_its_last_row_and_a_short_page_the_tip() {
 /// Outcome 7173's first full-life NO slice: 12 h, about 14k rows, split into
 /// many pages. Must be proven through its end.
 #[tokio::test]
-#[ignore = "needs HYDROMANCER_API_KEY_MAINNET and network"]
+#[ignore = "needs HYDROMANCER_API_KEY and network"]
 async fn a_subdivided_twelve_hour_range_is_observed_through_its_end() {
     let client = client();
     let start = 1_790_813_771_271;

@@ -40,6 +40,7 @@ The crate is renamed and restructured for a public release. Earlier versions wer
 - `BlockingClient` has every `Client` method and the same 429 retry.
 - `oracle_price_history` for `oraclePriceHistoryByTime`, split like `perp_price_history`.
 - `with_timeout` (default 20 s) and `with_response_limit` (default 8 MiB) on both clients.
+- `network::API_KEY_ENV` (`HYDROMANCER_API_KEY`), `network::api_key_from_env`, and `from_env` on both clients.
 - `candle_snapshot` returns open, high, low and close.
 - `l2Book` order-book types: `books::{L2Book, BookLevel, BookDepth, L2BookSubscription}` and `ServerMessage::L2Book(L2BookFrame)`, checked against a recorded mainnet session. `L2BookSubscription::unsubscribe` repeats the subscribed depth, which Hydromancer needs to match it.
 
@@ -49,3 +50,4 @@ The crate is renamed and restructured for a public release. Earlier versions wer
 - An empty id list for a by-id read returns an empty result instead of an error.
 - The rendered `settledOutcome` always carries `details`, empty when Hydromancer has no text, so `outcome-hip4` can read it.
 - Edition 2024; the minimum Rust version is 1.88.
+- The live tests read `HYDROMANCER_API_KEY`, like the examples (was `HYDROMANCER_API_KEY_MAINNET`). The examples are renamed by data and transport: `price_history`, `price_stream`, `outcome_markets`, `outcome_events`.
