@@ -49,6 +49,6 @@ The crate is renamed and restructured for a public release. Earlier versions wer
 - The registered-outcomes walk sends `"kind": "all"`, so it can return rows the 0.2 walk did not.
 - An empty id list for a by-id read returns an empty result instead of an error.
 - The rendered `settledOutcome` always carries `details`, empty when Hydromancer has no text, so `outcome-hip4` can read it.
-- Edition 2024; the minimum Rust version is 1.88.
+- Edition 2024; the minimum Rust version is 1.94.1, as in `outcome-hyperliquid-rs`.
 - **Post-quantum TLS.** HTTP and WebSocket share one rustls config over aws-lc-rs that offers the hybrid key exchange `X25519MLKEM768` first (was *ring*, classical only); Hydromancer mainnet and testnet negotiate it. Building needs a C compiler for `aws-lc-sys`.
 - The live tests read `HYDROMANCER_API_KEY`, like the examples (was `HYDROMANCER_API_KEY_MAINNET`). The examples are renamed by data and transport: `price_history`, `price_stream`, `outcome_markets`, `outcome_events`.
