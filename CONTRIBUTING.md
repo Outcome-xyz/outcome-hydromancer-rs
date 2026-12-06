@@ -1,4 +1,4 @@
-# Contributing
+# Contributing to outcome-hydromancer-rs
 
 Bug reports, documentation fixes and pull requests are welcome. In a bug report, include the crate version, the enabled features, and a minimal example with the expected and observed behavior. Keep API keys out of reports, logs and test fixtures.
 
@@ -22,7 +22,7 @@ Install `rustup`, [`just`](https://just.systems) and `zsh`, then run `just docto
 
 Hydromancer's documentation does not always match what the API returns. When you change a wire type, add or update a fixture under `tests/fixtures/` with the response you observed, and note the network and date beside the type. Unit and integration tests load fixtures by name with `fixture` / `fixture_json` from `tests/common/fixtures.rs`.
 
-`tests/hyperliquid_compat.rs` decodes the rendered `outcomeMeta` with [`outcome-hip4`](https://crates.io/crates/outcome-hip4), the reader Hyperliquid clients use, and compares it with Hyperliquid's own response. It is a dev-dependency only.
+`tests/hyperliquid_compat.rs` decodes the rendered `outcomeMeta` and `settledOutcome` with [`outcome-hip4`](https://crates.io/crates/outcome-hip4), the reader Hyperliquid clients use, and compares them with Hyperliquid's own responses. Run it after any change to `compat`. `outcome-hip4` is a dev-dependency only.
 
 ## Test layout
 
@@ -39,4 +39,4 @@ The minimum Rust version (1.88) applies to the library. `just msrv` checks the l
 
 ## Open a pull request
 
-Target `main` and keep the diff to one change. Describe the effect a caller will see and list the checks you ran. For a bug fix, add a regression test when practical. For a change to a public API or a feature flag, update its rustdoc and the README.
+Target `main` and keep the diff to one change. Describe the effect a caller will see and list the checks you ran. For a bug fix, add a regression test when practical. For a change to a public API or a feature flag, update its rustdoc and the README, and add an entry to the [changelog](CHANGELOG.md); for a breaking change, say how to migrate.

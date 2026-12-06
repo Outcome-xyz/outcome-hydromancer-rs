@@ -12,11 +12,11 @@ Include the crate version, the enabled features, the expected and observed behav
 | --- | --- | --- |
 | `cargo audit` | `Cargo.lock` against RustSec. A vulnerability fails the job; informational advisories print as warnings. | Pull requests, pushes to `main`, weekly, and before a release |
 | Gitleaks | The Git history for committed credentials, with matches redacted. | Same as `cargo audit` |
-| `just deny` | Advisories (including unsound, unmaintained and yanked crates), licences, wildcard versions and dependency sources against [deny.toml](deny.toml). | Every CI run |
+| `just deny` | Advisories (including unsound, unmaintained and yanked crates), licences, wildcard versions and dependency sources against [deny.toml](deny.toml). Each exception there states its reason and when to remove it. | Every CI run |
 
-Run all three locally with `just security`. Dependabot proposes Cargo and GitHub Actions updates weekly. Workflows pin each action to a commit SHA and grant read-only permissions, except the release job, which can create the release and request a crates.io publishing token.
+Run all three locally with `just security`; it needs `cargo-deny`, `cargo-audit` and `gitleaks` on your path, and `just doctor` reports which are missing. Dependabot proposes Cargo and GitHub Actions updates weekly. Workflows pin each action to a commit SHA and grant read-only permissions, except the release job, which can create the release and request a crates.io publishing token.
 
-The weekly [live checks](.github/workflows/live.yml) read the `HYDROMANCER_API_KEY_MAINNET` repository secret. They run only on the schedule or a manual dispatch, never on pull requests, so code from a pull request cannot reach the key. Use a read-only key with its own rate budget there.
+The weekly [live checks](.github/workflows/live.yml) read the `HYDROMANCER_API_KEY_MAINNET` repository secret. Pull requests, including those from forks, never receive it. Anyone with write access can still run the workflow by hand on their own branch, and that branch's code then sees the key. To limit the key to `main`, store it in a GitHub environment that allows only `main` and name that environment in the workflow. Give the checks a dedicated key with its own rate budget.
 
 An application that depends on this crate resolves its own lockfile, so scan that lockfile as well.
 

@@ -1,22 +1,28 @@
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/Outcome-xyz/hip4/2b08a86c1c84cedb609056e0a38925f46b2be0f5/assets/outcome-icon-light.svg">
+  <img src="https://raw.githubusercontent.com/Outcome-xyz/hip4/2b08a86c1c84cedb609056e0a38925f46b2be0f5/assets/outcome-icon-dark.svg" alt="Outcome" width="32" height="32">
+</picture>
+
 # outcome-hydromancer-rs
 
-[![CI](https://github.com/Outcome-xyz/outcome-hydromancer-rs/actions/workflows/ci.yml/badge.svg?branch=main&event=push)](https://github.com/Outcome-xyz/outcome-hydromancer-rs/actions/workflows/ci.yml?query=branch%3Amain+event%3Apush)
-[![Security scans](https://github.com/Outcome-xyz/outcome-hydromancer-rs/actions/workflows/security.yml/badge.svg?branch=main)](https://github.com/Outcome-xyz/outcome-hydromancer-rs/actions/workflows/security.yml?query=branch%3Amain)
-[![MSRV 1.88](https://img.shields.io/badge/MSRV-1.88-blue)](Cargo.toml)
+[![CI status on main](https://github.com/Outcome-xyz/outcome-hydromancer-rs/actions/workflows/ci.yml/badge.svg?branch=main&event=push)](https://github.com/Outcome-xyz/outcome-hydromancer-rs/actions/workflows/ci.yml?query=branch%3Amain+event%3Apush)
+[![Security scans on main](https://github.com/Outcome-xyz/outcome-hydromancer-rs/actions/workflows/security.yml/badge.svg?branch=main)](https://github.com/Outcome-xyz/outcome-hydromancer-rs/actions/workflows/security.yml?query=branch%3Amain)
+[![Minimum Rust version 1.88](https://img.shields.io/badge/MSRV-1.88-blue)](Cargo.toml)
 [![MIT license](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
 
-**A Rust client for the [Hydromancer](https://hydromancer.xyz) API, developed by [Outcome Labs](https://outcome.xyz).**
-It reads Hyperliquid oracle price history and HIP-4 outcome markets, and streams prices and market events over WebSockets that resume after a disconnect.
+Rust client for the [Hydromancer](https://hydromancer.xyz) API, developed by [Outcome Labs](https://outcome.xyz).\
+Read Hyperliquid oracle price history and [HIP-4 outcome markets](https://hyperliquid.gitbook.io/hyperliquid-docs/hyperliquid-improvement-proposals-hips/hip-4-outcome-markets).\
+Stream prices and market events over WebSockets that resume after a disconnect.
 
-Example: ask for every accepted BTC oracle round in the last hour. If one response fills its 2,000-row page, the client splits the range and fetches each half. You get every round in the hour, or an error saying completeness could not be proven.
+Example: ask for every accepted BTC oracle round in the last hour. If a response fills its 2,000-row page, the client splits the range and fetches each half. You get every round in the hour, or an error saying completeness could not be proven.
 
-**What it promises:**
+## What it promises
 
 - **Complete history or an error.** Price history is split until every page is short, within at most 64 requests and 24 levels of splitting. Past those bounds the call fails with `Error::Incomplete` instead of returning a partial range.
 - **Retries only rate limits.** Both clients retry HTTP 429 up to 3 times within 90 seconds, following `Retry-After` when given. Every other failure returns at once.
 - **Bounded requests.** Each request has a 20-second timeout and an 8 MiB body limit; `with_timeout` and `with_response_limit` change them.
-- **Typed rows, decimals as text.** Responses decode into typed rows. Prices and volumes stay decimal strings, so you choose the arithmetic, and fields the crate does not know are kept in `extra`. A row that breaks the documented shape fails the read instead of being skipped.
-- **Gaps are reported.** The `perpPrices` supervisor resumes the session from its last cursor and drops rows that replay and live frames both deliver. A hole that cannot be filled surfaces as `Output::Gap` or `Output::SessionLost`.
+- **Typed rows, decimals as text.** Prices and volumes stay decimal strings, so you choose the arithmetic. Fields the crate does not know are kept in `extra`. A row that breaks the documented shape fails the read instead of being skipped.
+- **Gaps are reported.** The `perpPrices` supervisor resumes the session from its last cursor and drops rows that replay and live frames both deliver. A hole it cannot fill surfaces as `Output::Gap` or `Output::SessionLost`.
 - **Read-only.** Every request reads data; nothing is signed. A Hydromancer API key is the only credential.
 
 ## Features
@@ -32,35 +38,54 @@ The default build has the wire types and the `Network` URL table. Enable a featu
 
 Both clients have the same methods: price history (`perp_price_history`, `oracle_price_history`), outcomes and questions (`registered_outcomes`, `all_registered_outcomes`, `settled_outcomes`, `registered_outcomes_by_id`, `settled_outcomes_by_id`), venues (`outcome_venues`), candles (`candle_snapshot`), and `info` for any other `/info` request.
 
-```toml
-[dependencies]
-outcome-hydromancer-rs = { git = "https://github.com/Outcome-xyz/outcome-hydromancer-rs", tag = "v0.3.0", features = ["client"] }
-```
+## Add to a Rust project
 
-The crate is not on crates.io yet.
-
-## Quick start
-
-Run the offline tests first. They use committed fixtures and local mock servers, so no API key is needed:
+With Rust 1.88 or later, add the client from Git. The crate is not on crates.io yet.
 
 ```sh
-just test
+cargo add outcome-hydromancer-rs --git https://github.com/Outcome-xyz/outcome-hydromancer-rs --features client
+cargo add tokio --features macros,rt-multi-thread
 ```
 
-Then, with a Hydromancer API key, try the read-only mainnet demos. Each runs an example from `examples/`:
+## Read outcome markets
 
-```sh
-export HYDROMANCER_API_KEY=…
+This lists the HIP-4 venues and the five newest open markets on the `out` venue. Set `HYDROMANCER_API_KEY` and `cargo run`.
+
+```rust
+use outcome_hydromancer_rs::{Client, Network};
+
+#[tokio::main]
+async fn main() -> Result<(), Box<dyn std::error::Error>> {
+    let key = std::env::var("HYDROMANCER_API_KEY")?;
+    let client = Client::new(Network::Mainnet, key)?;
+
+    for venue in client.outcome_venues().await? {
+        println!("venue {} (active: {})", venue.name, venue.is_active);
+    }
+
+    let page = client.registered_outcomes(Some("out"), 5).await?;
+    for outcome in &page.outcomes {
+        let description = outcome.description.as_deref().unwrap_or("");
+        println!("outcome {}: {description}", outcome.outcome_id);
+    }
+    Ok(())
+}
 ```
 
-| Command | What it shows |
-| --- | --- |
-| `just mainnet::prices xyz:GOLD` | The last minute of accepted oracle rounds for one perp |
-| `just mainnet::stream BTC ETH` | Live rounds, resuming after disconnects (Ctrl-C stops) |
-| `just mainnet::outcomes out` | A venue's open HIP-4 markets and questions |
-| `just mainnet::events out` | Live HIP-4 registrations and settlements (Ctrl-C stops) |
+Metrics and failure logs go through an `Observer` you supply with `with_observer`. Without one, nothing is reported.
 
-HIP-3 perps carry their dex prefix (`xyz:GOLD`). Metrics and failure logs go through an `Observer` you supply with `with_observer`. Without one, nothing is reported.
+### Examples
+
+From a checkout, with `HYDROMANCER_API_KEY` set, each `just` command runs one example against mainnet. They only read. Stop a stream with Ctrl-C.
+
+| Example | Command | What it shows |
+| --- | --- | --- |
+| [perp_prices](examples/perp_prices.rs) | `just mainnet::prices xyz:GOLD` | The last minute of accepted oracle rounds for one perp |
+| [stream_prices](examples/stream_prices.rs) | `just mainnet::stream BTC ETH` | Live rounds, resuming after disconnects |
+| [outcomes](examples/outcomes.rs) | `just mainnet::outcomes out` | A venue's open markets and questions |
+| [hip4_events](examples/hip4_events.rs) | `just mainnet::events out` | Live market registrations and settlements |
+
+HIP-3 perps carry their dex prefix (`xyz:GOLD`).
 
 ## Code map
 
@@ -75,14 +100,25 @@ HIP-3 perps carry their dex prefix (`xyz:GOLD`). Metrics and failure logs go thr
 
 ## Status
 
-- Version 0.3.0, before 1.0: minor versions may change the API.
-- The response shapes were checked against Hydromancer mainnet; the dates are in the source comments. `just live` reruns those checks with your keys.
-- The typed outcome, question, venue and candle models are checked against recorded mainnet responses in `tests/fixtures/`. They are stricter than the old hand-written parsers: a row that breaks the documented shape now fails the read.
-- Testnet has one live test. The other live checks run against mainnet only, weekly in CI ([live checks](.github/workflows/live.yml)) and on demand with `just live`.
+- Version 0.3.0, before 1.0: minor versions may change the API. See the [changelog](CHANGELOG.md).
+- The wire types are checked against recorded mainnet responses in `tests/fixtures/`, and against live mainnet by `just live` and a weekly [live check](.github/workflows/live.yml).
+- `Network::Testnet` exists, but Hydromancer testnet did not serve `perpPrices` when last checked, so the live checks cover mainnet only.
 
-## More
+## Development
 
-- [API documentation](https://docs.rs/outcome-hydromancer-rs) (once published), or `cargo doc --all-features --open`
-- [Contributing](CONTRIBUTING.md): build, test and pull requests
-- [Security](SECURITY.md): automated checks and reporting a vulnerability
-- [MIT license](LICENSE) © 2026 Outcome Labs
+For setup, the test layout and pull requests, see the [contributing guide](CONTRIBUTING.md).
+
+```sh
+just test     # unit, integration and doc tests, offline
+just ci       # everything CI runs
+just live     # read-only checks against mainnet; needs HYDROMANCER_API_KEY_MAINNET
+just doctor   # check the tools the recipes need
+```
+
+## Security
+
+CI checks dependencies against RustSec and scans the history for committed credentials on pull requests, pushes to `main` and weekly. See the [security policy](SECURITY.md) for the checks and how to report a vulnerability.
+
+## Licence
+
+[MIT](LICENSE) © 2026 Outcome Labs.

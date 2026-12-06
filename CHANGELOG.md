@@ -1,0 +1,49 @@
+# Changelog
+
+Notable changes to `outcome-hydromancer-rs`. Before 1.0, a minor version may break the API; each breaking change below says how to migrate.
+
+## 0.3.0 (unreleased)
+
+The crate is renamed and restructured for a public release. Earlier versions were internal (`ext-hydromancer` 0.1, `out-hydromancer-rs` 0.2).
+
+### Breaking changes
+
+- **Crate name.** `outcome-hydromancer-rs`; import as `outcome_hydromancer_rs`. The repository is `Outcome-xyz/outcome-hydromancer-rs`.
+- **Module paths.** `Client`, `BlockingClient`, `RateLimitRetry`, `Error` and `Result` are at the crate root. `types` is split into `prices`, `outcomes`, `candles`, `events` and `messages`; `net` is `network`. The `ws` types are re-exported as `ws::*`; its submodules are private.
+- **Errors.** `Error::FailClosed(String)` and `anyhow` give way to typed variants: `InvalidRequest`, `Status`, `Timeout`, `ResponseTooLarge`, `UnexpectedResponse`, `Incomplete`, `Json`, `Http`. Both clients reject an empty API key.
+- **Typed rows.** Responses decode into `Outcome`, `Question`, `Venue`, `SideStats`, `Candle` and the price rows. Decimals are strings, not `f64`; fields absent on some endpoints are `Option`; unknown fields are kept in `extra`. A row that breaks the documented shape fails the read instead of being skipped.
+- **`hyperliquid-compat` feature.** `outcome_meta`, `complete_outcome_meta`, `outcome_meta_matching`, `settled_outcome` and the `compat` renderers (was `outcome_meta`) need it. `identity_meta` is `outcome_meta_since`.
+- **Observer.** `Observer::call` receives a `&Call { kind, result, elapsed }`. Both clients report the `/info` request type as `kind` (was `"info"` or a client-specific name). `CallResult::parse` is removed.
+- **WebSocket.** `GapFiller::fill` returns `Box<dyn Error + Send + Sync>`; `Output::Gap` and `Hip4Output::Gap` carry `GapReason` / `Hip4GapReason` instead of a string. `Tracker` and `PerpPricesStream` are no longer public.
+- **`#[non_exhaustive]`** on public enums, `ws` outputs and configs: match with a wildcard arm, and build configs from `Default`.
+
+| 0.2 | 0.3 |
+| --- | --- |
+| `client::Client`, `blocking::BlockingClient` | `Client`, `BlockingClient` |
+| `Client::with_base(String, String)` | `Client::with_base(&str, String)` |
+| `info(Value)` | `info(&Value)` |
+| `outcome_venues_overview()` | `outcome_venues()` → `Vec<Venue>` |
+| `registered_outcomes(venue, limit)`, `settled_outcomes(..)` | Same names → `OutcomesPage` (rows, questions, cursor) |
+| `registered_outcomes_walk(venue)`, `all_registered_outcomes()` | `all_registered_outcomes(Option<&str>)` → `Outcomes` |
+| `registered_outcomes_by_id(ids)`, `settled_outcomes_by_id(ids)`, `settled_by_id(outcomes, questions)` | `registered_outcomes_by_id(outcomes, questions)`, `settled_outcomes_by_id(outcomes, questions)`: any number of ids, batched → `Outcomes` |
+| `registered_question_member`, `settled_question_member(s)` | `Outcomes::first_named_member(question)` after a by-id read |
+| `perp_price_history` → rows, `perp_price_history_with_height` | `perp_price_history` → `PriceHistory { rows, observed_through_ms }` |
+| `BlockingClient::history(coin, dex, start, end)` | `oracle_price_history(&OraclePriceHistoryRequest)` on both clients |
+| `BlockingClient::registration(id)` | `registered_outcomes_by_id(&[id], &[])` |
+| `BlockingClient::network()` | Keep the `Network` you passed to `new` |
+| `registered_outcome_stats`, `OutcomeTradeStats`, `outcome_volume_notional` | Read `yes_stats` / `no_stats` on `Outcome` and sum with your own decimal type |
+| `PerpPriceHistoryRequest::include_height()`, `payload()` | Removed: the client always asks for the indexed tip |
+
+### Added
+
+- `BlockingClient` has every `Client` method and the same 429 retry.
+- `oracle_price_history` for `oraclePriceHistoryByTime`, split like `perp_price_history`.
+- `with_timeout` (default 20 s) and `with_response_limit` (default 8 MiB) on both clients.
+- `candle_snapshot` returns open, high, low and close.
+
+### Changed
+
+- The registered-outcomes walk sends `"kind": "all"`, so it can return rows the 0.2 walk did not.
+- An empty id list for a by-id read returns an empty result instead of an error.
+- The rendered `settledOutcome` always carries `details`, empty when Hydromancer has no text, so `outcome-hip4` can read it.
+- Edition 2024; the minimum Rust version is 1.88.
