@@ -37,6 +37,17 @@ impl Client {
         Self::with_base(network.api_base(), key)
     }
 
+    /// Client for `network`, with the key from the `HYDROMANCER_API_KEY`
+    /// environment variable ([`API_KEY_ENV`](crate::network::API_KEY_ENV)).
+    ///
+    /// # Errors
+    ///
+    /// [`Error::InvalidRequest`] when the variable is unset or blank,
+    /// [`Error::Http`] when the HTTP client cannot be built.
+    pub fn from_env(network: Network) -> Result<Self> {
+        Self::new(network, super::key_from_env()?)
+    }
+
     /// Client for another deployment of the API, such as a proxy or a mock
     /// server. `api_base` has no trailing `/info`.
     ///

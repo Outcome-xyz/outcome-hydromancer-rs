@@ -3,17 +3,18 @@
 //! the server to replay from the last committed cursor. Stop with Ctrl-C.
 //!
 //! ```sh
-//! HYDROMANCER_API_KEY=… cargo run --example hip4_events --features ws -- out
+//! HYDROMANCER_API_KEY=… cargo run --example outcome_events --features ws -- out
 //! ```
 //!
 //! With a venue argument only that venue's events are printed.
 
 use outcome_hydromancer_rs::Network;
+use outcome_hydromancer_rs::network::{API_KEY_ENV, api_key_from_env};
 use outcome_hydromancer_rs::ws::{Hip4Output, Hip4Supervisor};
 
 #[tokio::main(flavor = "current_thread")]
 async fn main() -> Result<(), Box<dyn std::error::Error>> {
-    let key = std::env::var("HYDROMANCER_API_KEY").map_err(|_| "set HYDROMANCER_API_KEY")?;
+    let key = api_key_from_env().ok_or_else(|| format!("set {API_KEY_ENV}"))?;
     let venue = std::env::args().nth(1);
 
     let mut events = Hip4Supervisor::over_network(Network::Mainnet.ws_url(), key);

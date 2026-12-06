@@ -2,15 +2,16 @@
 //! reconnecting and resuming the session on disconnect. Stop with Ctrl-C.
 //!
 //! ```sh
-//! HYDROMANCER_API_KEY=… cargo run --example stream_prices --features ws -- BTC ETH
+//! HYDROMANCER_API_KEY=… cargo run --example price_stream --features ws -- BTC ETH
 //! ```
 
 use outcome_hydromancer_rs::Network;
+use outcome_hydromancer_rs::network::{API_KEY_ENV, api_key_from_env};
 use outcome_hydromancer_rs::ws::{Output, Supervisor};
 
 #[tokio::main(flavor = "current_thread")]
 async fn main() -> Result<(), Box<dyn std::error::Error>> {
-    let key = std::env::var("HYDROMANCER_API_KEY").map_err(|_| "set HYDROMANCER_API_KEY")?;
+    let key = api_key_from_env().ok_or_else(|| format!("set {API_KEY_ENV}"))?;
     let mut coins: Vec<String> = std::env::args().skip(1).collect();
     if coins.is_empty() {
         coins.push("BTC".into());

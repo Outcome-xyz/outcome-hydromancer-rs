@@ -88,7 +88,7 @@ fn ids(meta: &Value, list: &str, key: &str) -> BTreeSet<u64> {
 }
 
 #[tokio::test]
-#[ignore = "needs HYDROMANCER_API_KEY_MAINNET and network"]
+#[ignore = "needs HYDROMANCER_API_KEY and network"]
 async fn a_pair_search_holds_every_row_carrying_it() {
     let client = client();
     let (outcomes, _) = whole_venue(&client).await;
@@ -122,7 +122,7 @@ async fn a_pair_search_holds_every_row_carrying_it() {
 }
 
 #[tokio::test]
-#[ignore = "needs HYDROMANCER_API_KEY_MAINNET and network"]
+#[ignore = "needs HYDROMANCER_API_KEY and network"]
 async fn a_child_word_search_returns_every_question_holding_it_with_every_member() {
     let client = client();
     let (outcomes, questions) = whole_venue(&client).await;

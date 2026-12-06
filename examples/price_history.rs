@@ -1,7 +1,7 @@
 //! Print the last minute of accepted oracle rounds for one perp.
 //!
 //! ```sh
-//! HYDROMANCER_API_KEY=… cargo run --example perp_prices --features client -- BTC
+//! HYDROMANCER_API_KEY=… cargo run --example price_history --features client -- BTC
 //! ```
 //!
 //! HIP-3 perps carry their dex prefix: `xyz:GOLD`.
@@ -13,10 +13,9 @@ use outcome_hydromancer_rs::{Client, Network};
 
 #[tokio::main(flavor = "current_thread")]
 async fn main() -> Result<(), Box<dyn std::error::Error>> {
-    let key = std::env::var("HYDROMANCER_API_KEY").map_err(|_| "set HYDROMANCER_API_KEY")?;
     let coin = std::env::args().nth(1).unwrap_or_else(|| "BTC".into());
 
-    let client = Client::new(Network::Mainnet, key)?;
+    let client = Client::from_env(Network::Mainnet)?;
     let end = i64::try_from(SystemTime::now().duration_since(UNIX_EPOCH)?.as_millis())?;
     let request = PerpPriceHistoryRequest::new(coin, end - 60_000).end_time(end);
     let history = client.perp_price_history(&request).await?;

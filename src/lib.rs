@@ -26,7 +26,7 @@
 //! use outcome_hydromancer_rs::prices::PerpPriceHistoryRequest;
 //! use outcome_hydromancer_rs::{Client, Network};
 //!
-//! let client = Client::new(Network::Mainnet, std::env::var("HYDROMANCER_API_KEY").unwrap())?;
+//! let client = Client::from_env(Network::Mainnet)?; // reads HYDROMANCER_API_KEY
 //! let end = 1_767_225_600_000; // unix ms
 //! let request = PerpPriceHistoryRequest::new("BTC", end - 60_000).end_time(end);
 //! for row in client.perp_price_history(&request).await?.rows {

@@ -1,6 +1,6 @@
 //! Live checks against Hydromancer mainnet, one module per area. Ignored by
 //! default; run them with `just live`, or
-//! `HYDROMANCER_API_KEY_MAINNET=… cargo test --all-features --test mainnet -- --ignored`.
+//! `HYDROMANCER_API_KEY=… cargo test --all-features --test mainnet -- --ignored`.
 //! Every check only reads.
 
 #[path = "../common/mod.rs"]

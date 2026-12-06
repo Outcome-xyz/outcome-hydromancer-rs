@@ -2,7 +2,7 @@
 //! following the cursor through every page.
 //!
 //! ```sh
-//! HYDROMANCER_API_KEY=… cargo run --example outcomes --features client -- out
+//! HYDROMANCER_API_KEY=… cargo run --example outcome_markets --features client -- out
 //! ```
 //!
 //! Without a venue argument it lists every venue's markets.
@@ -11,9 +11,8 @@ use outcome_hydromancer_rs::{Client, Network};
 
 #[tokio::main(flavor = "current_thread")]
 async fn main() -> Result<(), Box<dyn std::error::Error>> {
-    let key = std::env::var("HYDROMANCER_API_KEY").map_err(|_| "set HYDROMANCER_API_KEY")?;
     let venue = std::env::args().nth(1);
-    let client = Client::new(Network::Mainnet, key)?;
+    let client = Client::from_env(Network::Mainnet)?;
 
     let open = client.all_registered_outcomes(venue.as_deref()).await?;
     for question in &open.questions {

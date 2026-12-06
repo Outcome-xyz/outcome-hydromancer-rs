@@ -10,7 +10,7 @@ pub fn key(var: &str) -> String {
 
 /// The mainnet API key the live tests use.
 pub fn mainnet_key() -> String {
-    key("HYDROMANCER_API_KEY_MAINNET")
+    key(outcome_hydromancer_rs::network::API_KEY_ENV)
 }
 
 /// Wall-clock time, unix ms.
