@@ -96,13 +96,13 @@ impl Settings {
     ) -> Result<std::result::Result<Value, HttpFailure>> {
         let result = match &response {
             Err(Error::Timeout) => CallResult::Timeout,
-            Err(_) => CallResult::Error,
+            Err(_) => CallResult::Failed,
             Ok(raw) if raw.status == StatusCode::TOO_MANY_REQUESTS => CallResult::RateLimited,
-            Ok(raw) if !raw.status.is_success() => CallResult::Error,
+            Ok(raw) if !raw.status.is_success() => CallResult::Failed,
             Ok(_) => CallResult::Success,
         };
         self.observer
-            .call(&Call::new(kind, result, started.elapsed()));
+            .on_call(&Call::new(kind, result, started.elapsed()));
         let raw = response?;
         if raw.status.is_success() {
             Ok(Ok(serde_json::from_slice(&raw.body)?))
@@ -114,7 +114,7 @@ impl Settings {
 
     /// Report a failed read and hand the error back.
     pub(crate) fn failed(&self, kind: &str, error: Error) -> Error {
-        self.observer.failure(kind, &error);
+        self.observer.on_failure(kind, &error);
         error
     }
 }

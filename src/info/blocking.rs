@@ -429,13 +429,13 @@ mod tests {
     }
 
     impl Observer for Recorder {
-        fn call(&self, call: &Call<'_>) {
+        fn on_call(&self, call: &Call<'_>) {
             self.calls
                 .lock()
                 .unwrap()
                 .push((call.kind.to_string(), call.result));
         }
-        fn failure(&self, kind: &str, _error: &(dyn std::error::Error + 'static)) {
+        fn on_failure(&self, kind: &str, _error: &(dyn std::error::Error + 'static)) {
             self.failures.lock().unwrap().push(kind.to_string());
         }
     }
@@ -510,7 +510,7 @@ mod tests {
         );
         assert_eq!(
             *recorder.calls.lock().unwrap(),
-            vec![("registeredOutcomesById".to_string(), CallResult::Error)]
+            vec![("registeredOutcomesById".to_string(), CallResult::Failed)]
         );
         assert_eq!(
             *recorder.failures.lock().unwrap(),
