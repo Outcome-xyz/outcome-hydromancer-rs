@@ -110,6 +110,3 @@ fn percent_encode(input: &str) -> String {
     }
     out
 }
-
-#[cfg(test)]
-mod tests;

@@ -1,4 +1,6 @@
-use super::*;
+//! Endpoint URLs and the API key variable.
+
+use outcome_hydromancer_rs::network::*;
 
 #[test]
 fn ws_urls_per_network() {

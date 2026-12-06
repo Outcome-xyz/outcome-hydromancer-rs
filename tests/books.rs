@@ -1,8 +1,13 @@
+//! `l2Book` order books, decoded from a recorded mainnet session.
+
+mod common;
+
 use serde_json::json;
 
-use super::*;
-use crate::fixtures::fixture_json;
-use crate::messages::{L2BookFrame, ServerMessage};
+use outcome_hydromancer_rs::books::*;
+use outcome_hydromancer_rs::messages::{CoinSetError, L2BookFrame, ServerMessage};
+
+use common::fixtures::fixture_json;
 
 /// A live session, mainnet 2026-12-06: a subscribe at an unsupported depth,
 /// BTC and ETH at depth 10, then an unsubscribe of ETH without `nLevels`.

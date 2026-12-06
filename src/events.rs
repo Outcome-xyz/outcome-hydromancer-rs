@@ -185,6 +185,3 @@ impl Hip4MarketEvent {
         self.child_settles.iter().map(|c| c.outcome_id).collect()
     }
 }
-
-#[cfg(test)]
-mod tests;

@@ -310,6 +310,3 @@ fn hl_decimal(value: &str) -> String {
         format!("{value}.0")
     }
 }
-
-#[cfg(test)]
-mod tests;

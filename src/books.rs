@@ -192,6 +192,3 @@ impl From<WireBook> for L2Book {
         }
     }
 }
-
-#[cfg(test)]
-mod tests;
