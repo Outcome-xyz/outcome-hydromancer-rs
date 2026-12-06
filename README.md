@@ -45,11 +45,11 @@ The default build has no features: the response types and the `Network` endpoint
 
 ## Add to a Rust project
 
-Use Rust 1.94.1 or later. The crate is not on crates.io yet, so add it from Git. For async HTTP reads, add this to your `Cargo.toml`:
+Use Rust 1.94.1 or later. For async HTTP reads, add this to your `Cargo.toml`:
 
 ```toml
 [dependencies]
-outcome-hydromancer-rs = { git = "https://github.com/Outcome-xyz/outcome-hydromancer-rs", features = ["client"] }
+outcome-hydromancer-rs = { version = "0.3.0", features = ["client"] }
 tokio = { version = "1", features = ["macros", "rt-multi-thread"] }
 ```
 
@@ -76,7 +76,7 @@ To try this in a fresh project, create a binary and add the client:
 ```sh
 cargo new hydromancer-quickstart
 cd hydromancer-quickstart
-cargo add outcome-hydromancer-rs --git https://github.com/Outcome-xyz/outcome-hydromancer-rs --features client
+cargo add outcome-hydromancer-rs@0.3.0 --features client
 cargo add tokio --features macros,rt-multi-thread
 ```
 
