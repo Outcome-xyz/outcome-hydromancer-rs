@@ -6,7 +6,7 @@ For a suspected vulnerability, follow the [private reporting instructions](SECUR
 
 ## Build and test
 
-Install `rustup`, [`just`](https://just.systems) and `zsh`, then run `just doctor` to check the rest. The repository pins its toolchain in [rust-toolchain.toml](rust-toolchain.toml).
+Install `rustup`, [`just`](https://just.systems), `zsh` and a C compiler (`aws-lc-sys` builds the TLS crypto), then run `just doctor` to check the rest. The repository pins its toolchain in [rust-toolchain.toml](rust-toolchain.toml).
 
 | Command | What it runs |
 | --- | --- |

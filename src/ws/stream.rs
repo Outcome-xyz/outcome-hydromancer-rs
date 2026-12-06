@@ -117,7 +117,8 @@ impl Connector for TungsteniteConnector {
     type Transport = TungsteniteTransport;
 
     async fn connect(&mut self, url: &str) -> Result<TungsteniteTransport> {
-        let connector = tokio_tungstenite::Connector::Rustls(std::sync::Arc::new(tls_config()?));
+        let connector =
+            tokio_tungstenite::Connector::Rustls(std::sync::Arc::new(crate::tls::client_config()));
         let (socket, _response) = tokio::time::timeout(
             self.connect_timeout,
             tokio_tungstenite::connect_async_tls_with_config(url, None, false, Some(connector)),
@@ -126,20 +127,6 @@ impl Connector for TungsteniteConnector {
         .map_err(|_| Error::Timeout("websocket connect"))??;
         Ok(TungsteniteTransport { socket })
     }
-}
-
-/// rustls client over ring with the webpki roots; chosen explicitly because
-/// the host process may link more than one rustls crypto provider.
-fn tls_config() -> Result<rustls::ClientConfig> {
-    let roots = rustls::RootCertStore {
-        roots: webpki_roots::TLS_SERVER_ROOTS.to_vec(),
-    };
-    rustls::ClientConfig::builder_with_provider(std::sync::Arc::new(
-        rustls::crypto::ring::default_provider(),
-    ))
-    .with_safe_default_protocol_versions()
-    .map_err(|e| Error::Protocol(format!("tls config: {e}")))
-    .map(|builder| builder.with_root_certificates(roots).with_no_client_auth())
 }
 
 /// One `perpPrices` connection, without reconnect.
