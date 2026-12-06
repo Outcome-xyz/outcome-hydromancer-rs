@@ -2,9 +2,9 @@
 
 Notable changes to `outcome-hydromancer-rs`. Before 1.0, a minor version may break the API; each breaking change below says how to migrate.
 
-## 0.3.0 (2026-12-06)
+## 0.1.0 (2026-12-06)
 
-The first version on crates.io. The crate is renamed and restructured for a public release. Earlier versions were internal (`ext-hydromancer` 0.1, `out-hydromancer-rs` 0.2).
+The first version on crates.io, and the first under this name. It replaces the internal `ext-hydromancer` 0.1 and `out-hydromancer-rs` 0.2, which were never published; the changes below are against `out-hydromancer-rs` 0.2.
 
 ### Breaking changes
 
@@ -17,7 +17,7 @@ The first version on crates.io. The crate is renamed and restructured for a publ
 - **WebSocket.** `GapFiller::fill` returns `Box<dyn Error + Send + Sync>`; `Output::Gap` and `Hip4Output::Gap` carry `GapReason` / `Hip4GapReason` instead of a string. `Tracker` and `PerpPricesStream` are no longer public. For a channel of your own, use `Connector` / `Transport` with `network::ws_connect_url` and `messages::pong_payload`.
 - **`#[non_exhaustive]`** on public enums, `ws` outputs and configs: match with a wildcard arm, and build configs from `Default`.
 
-| 0.2 | 0.3 |
+| `out-hydromancer-rs` 0.2 | 0.1 |
 | --- | --- |
 | `client::Client`, `blocking::BlockingClient` | `Client`, `BlockingClient` |
 | `Client::with_base(String, String)` | `Client::with_base(&str, String)` |
@@ -46,7 +46,7 @@ The first version on crates.io. The crate is renamed and restructured for a publ
 
 ### Changed
 
-- The registered-outcomes walk sends `"kind": "all"`, so it can return rows the 0.2 walk did not.
+- The registered-outcomes walk sends `"kind": "all"`, so it can return rows the `out-hydromancer-rs` 0.2 walk did not.
 - An empty id list for a by-id read returns an empty result instead of an error.
 - The rendered `settledOutcome` always carries `details`, empty when Hydromancer has no text, so `outcome-hip4` can read it.
 - Edition 2024; the minimum Rust version is 1.94.1, as in `outcome-hyperliquid-rs`.
