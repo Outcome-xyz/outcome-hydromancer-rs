@@ -6,12 +6,13 @@
 # outcome-hydromancer-rs
 
 [![CI status on main](https://github.com/Outcome-xyz/outcome-hydromancer-rs/actions/workflows/ci.yml/badge.svg?branch=main&event=push)](https://github.com/Outcome-xyz/outcome-hydromancer-rs/actions/workflows/ci.yml?query=branch%3Amain+event%3Apush)
+[![Line coverage](https://github.com/Outcome-xyz/outcome-hydromancer-rs/blob/coverage-badge/coverage.svg?raw=true)](https://github.com/Outcome-xyz/outcome-hydromancer-rs/actions/workflows/ci.yml?query=branch%3Amain+event%3Apush)
 [![Security scans on main](https://github.com/Outcome-xyz/outcome-hydromancer-rs/actions/workflows/security.yml/badge.svg?branch=main)](https://github.com/Outcome-xyz/outcome-hydromancer-rs/actions/workflows/security.yml?query=branch%3Amain)
-[![Minimum Rust version 1.88](https://img.shields.io/badge/MSRV-1.88-blue)](Cargo.toml)
+[![Minimum Rust version 1.94.1](https://img.shields.io/badge/MSRV-1.94.1-blue)](Cargo.toml)
 [![MIT license](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
 
 Rust client for [Hydromancer](https://hydromancer.xyz), developed by [Outcome Labs](https://outcome.xyz).\
-Hydromancer is a hosted API for Hyperliquid data. Every request needs a Hydromancer API key.\
+Hydromancer is a hosted API for [Hyperliquid](https://hyperliquid.xyz) data. Every request needs a Hydromancer API key.\
 Read perp price history and [HIP-4 outcome markets](https://hyperliquid.gitbook.io/hyperliquid-docs/hyperliquid-improvement-proposals-hips/hip-4-outcome-markets) over HTTP, and stream live prices and market events over WebSocket. The client is read-only.
 
 The client handles the parts that are easy to get wrong: paging, splitting large history ranges, rate-limit retries, and resuming a stream after a disconnect.
@@ -44,7 +45,7 @@ The default build has no features: the response types and the `Network` endpoint
 
 ## Add to a Rust project
 
-Use Rust 1.88 or later. The crate is not on crates.io yet, so add it from Git. For async HTTP reads, add this to your `Cargo.toml`:
+Use Rust 1.94.1 or later. The crate is not on crates.io yet, so add it from Git. For async HTTP reads, add this to your `Cargo.toml`:
 
 ```toml
 [dependencies]
@@ -172,6 +173,7 @@ For setup, the test layout and pull requests, see the [contributing guide](CONTR
 
 ```sh
 just test     # unit, integration and doc tests, offline
+just coverage # line coverage and a local HTML report
 just ci       # fmt, clippy, docs, feature combinations, MSRV, deny, package
 just live     # read-only checks against mainnet; needs HYDROMANCER_API_KEY
 just doctor   # check the tools the recipes need

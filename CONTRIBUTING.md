@@ -11,6 +11,7 @@ Install `rustup`, [`just`](https://just.systems), `zsh` and a C compiler (`aws-l
 | Command | What it runs |
 | --- | --- |
 | `just test` | Unit, integration and doc tests. Offline: committed fixtures and local mock servers. |
+| `just coverage` | Line coverage of the library and an HTML report in `target/coverage/html`. Needs `cargo-llvm-cov` 0.9.3, the `llvm-tools-preview` component and Python 3.9+. |
 | `just ci` | Everything CI runs: formatting, Clippy, docs, each feature alone, the minimum Rust version, `cargo-deny` and a packaging dry run. |
 | `just security` | `cargo-deny`, `cargo audit` and a Gitleaks scan of the history. |
 | `just live` | The ignored live tests. Read-only, about 4 minutes; needs `HYDROMANCER_API_KEY`. The testnet test runs only when `HYDROMANCER_API_KEY_TESTNET` is set. Local only: CI holds no API key. |
@@ -35,7 +36,7 @@ Hydromancer's documentation does not always match what the API returns. When you
 | `tests/common/` | Helpers shared by the test programs |
 | `tests/fixtures/` | Recorded responses |
 
-The minimum Rust version (1.88) applies to the library. `just msrv` checks the library alone, since dev-dependencies such as `outcome-hip4` need a newer Rust.
+The minimum Rust version (1.94.1, as in `outcome-hyperliquid-rs`) applies to the library. `just msrv` checks the library alone, since dev-dependencies may need a newer Rust.
 
 ## Open a pull request
 

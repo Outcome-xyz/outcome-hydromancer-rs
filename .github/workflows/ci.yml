@@ -51,3 +51,49 @@ jobs:
           save-if: ${{ github.ref == 'refs/heads/main' }}
 
       - run: just ci
+
+  # Line coverage of the library, as `just coverage` measures it locally.
+  coverage:
+    outputs:
+      percentage: ${{ steps.summary.outputs.percentage }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: rustup toolchain install --component llvm-tools-preview
+      - uses: taiki-e/install-action@43dc658ea8a4fa76c68a84c0acd17c34169b6e2a # v2.90.12
+        with:
+          tool: just,cargo-llvm-cov@0.9.3
+      - run: zsh --version || (sudo apt-get update && sudo apt-get install -y zsh)
+      - run: just coverage
+      - id: summary
+        run: |
+          cat target/coverage/summary.md >> "$GITHUB_STEP_SUMMARY"
+          echo "percentage=$(cat target/coverage/percentage.txt)" >> "$GITHUB_OUTPUT"
+      - name: Upload line coverage
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: line-coverage
+          path: target/coverage/html/
+          if-no-files-found: error
+
+  # The README badge reads coverage.svg from the coverage-badge branch, updated
+  # only from main after every CI job passes.
+  coverage-badge:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: [ci, coverage]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    concurrency: publish-coverage-badge
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      - name: Publish measured coverage
+        env:
+          PERCENTAGE: ${{ needs.coverage.outputs.percentage }}
+        run: bash scripts/publish-coverage-badge.sh

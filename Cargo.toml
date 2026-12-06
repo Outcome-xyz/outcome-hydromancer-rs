@@ -2,7 +2,7 @@
 name = "outcome-hydromancer-rs"
 version = "0.3.0"
 edition = "2024"
-rust-version = "1.88"
+rust-version = "1.94.1"
 description = "Hydromancer API client: Hyperliquid oracle prices, HIP-4 outcome markets, and WebSocket streams with session resume"
 license = "MIT"
 repository = "https://github.com/Outcome-xyz/outcome-hydromancer-rs"
@@ -50,8 +50,7 @@ futures-util = { version = "0.3", default-features = false, features = ["sink", 
 
 [dev-dependencies]
 # The reader Hyperliquid clients use, to check what `compat` renders (`http`
-# holds its `SettledOutcome`). Its minimum Rust is newer than this crate's,
-# which `just msrv` allows by checking the library only.
+# holds its `SettledOutcome`).
 outcome-hip4 = { version = "0.1", default-features = false, features = ["http"] }
 tokio = { version = "1", features = ["macros", "rt", "rt-multi-thread", "time", "sync", "net", "io-util"] }
 tracing = "0.1"
