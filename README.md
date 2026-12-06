@@ -91,7 +91,7 @@ HIP-3 perps carry their dex prefix (`xyz:GOLD`).
 
 | Concern | Modules |
 | --- | --- |
-| Wire types | `prices`, `outcomes`, `candles`, `events` (HIP-4 market events), `messages` (WebSocket frames) |
+| Wire types | `prices`, `outcomes`, `candles`, `books` (`l2Book` order books), `events` (HIP-4 market events), `messages` (WebSocket frames) |
 | Endpoints | `network` |
 | HTTP reads | `Client`, `BlockingClient` over one shared read path; `RateLimitRetry`; `Error` |
 | Metrics hooks | `observe` (`Observer`, `Call`) |

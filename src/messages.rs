@@ -1,10 +1,11 @@
 //! WebSocket wire messages: the session control frames every channel
-//! shares and the `perpPrices` channel. HIP-4 market events are in
-//! [`crate::events`].
+//! shares, and the `perpPrices` and `l2Book` frames. HIP-4 market events are
+//! in [`crate::events`]; order books in [`crate::books`].
 
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
+use crate::books::L2Book;
 use crate::events::Hip4MarketEventsFrame;
 use crate::prices::PerpPriceRow;
 
@@ -26,12 +27,12 @@ pub enum CoinSetError {
 impl std::fmt::Display for CoinSetError {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
-            Self::Empty => write!(f, "perpPrices needs at least one coin"),
+            Self::Empty => write!(f, "a subscription needs at least one coin"),
             Self::TooMany(n) => write!(
                 f,
                 "perpPrices accepts at most {PERP_PRICES_MAX_COINS} coins per request, got {n}"
             ),
-            Self::BlankCoin => write!(f, "perpPrices coin must not be blank"),
+            Self::BlankCoin => write!(f, "a coin name must not be blank"),
         }
     }
 }
@@ -394,6 +395,21 @@ fn one() -> u64 {
     1
 }
 
+/// One `l2Book` frame: the books that changed since the previous frame, each
+/// complete to the subscribed depth. The first frame after subscribing holds
+/// every subscribed coin and may arrive before the acknowledgement.
+#[derive(Debug, Clone, Deserialize, PartialEq, Eq)]
+pub struct L2BookFrame {
+    /// Per-connection sequence number, gap-free.
+    pub seq: u64,
+    /// `block:timestamp` on the first frame after subscribing; `0` after it.
+    #[serde(default)]
+    pub cursor: Option<String>,
+    /// The books, one per coin. Sent as an array, or as one object.
+    #[serde(deserialize_with = "crate::de::one_or_many")]
+    pub data: Vec<L2Book>,
+}
+
 /// Every message the server can send on a perpPrices connection. Unknown
 /// types decode to `Unknown` and unknown fields are ignored, as the docs
 /// require of clients.
@@ -428,6 +444,9 @@ pub enum ServerMessage {
     #[serde(rename = "hip4MarketEvents")]
     /// Live `hip4MarketEvents` batch.
     Hip4MarketEvents(Hip4MarketEventsFrame),
+    #[serde(rename = "l2Book")]
+    /// Live `l2Book` order books.
+    L2Book(L2BookFrame),
     #[serde(other)]
     /// Any message type this crate does not know.
     Unknown,

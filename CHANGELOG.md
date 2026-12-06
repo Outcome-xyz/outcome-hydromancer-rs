@@ -41,6 +41,7 @@ The crate is renamed and restructured for a public release. Earlier versions wer
 - `oracle_price_history` for `oraclePriceHistoryByTime`, split like `perp_price_history`.
 - `with_timeout` (default 20 s) and `with_response_limit` (default 8 MiB) on both clients.
 - `candle_snapshot` returns open, high, low and close.
+- `l2Book` order-book types: `books::{L2Book, BookLevel, BookDepth, L2BookSubscription}` and `ServerMessage::L2Book(L2BookFrame)`, checked against a recorded mainnet session. `L2BookSubscription::unsubscribe` repeats the subscribed depth, which Hydromancer needs to match it.
 
 ### Changed
 

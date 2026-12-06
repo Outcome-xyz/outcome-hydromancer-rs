@@ -58,5 +58,23 @@ pub(crate) fn outcome_ids<'de, D: Deserializer<'de>>(
         .collect())
 }
 
+/// A list sent as an array, or as a single object when it has one item.
+pub(crate) fn one_or_many<'de, D, T>(deserializer: D) -> Result<Vec<T>, D::Error>
+where
+    D: Deserializer<'de>,
+    T: Deserialize<'de>,
+{
+    #[derive(Deserialize)]
+    #[serde(untagged)]
+    enum OneOrMany<T> {
+        Many(Vec<T>),
+        One(T),
+    }
+    Ok(match OneOrMany::deserialize(deserializer)? {
+        OneOrMany::Many(items) => items,
+        OneOrMany::One(item) => vec![item],
+    })
+}
+
 #[cfg(test)]
 mod tests;
