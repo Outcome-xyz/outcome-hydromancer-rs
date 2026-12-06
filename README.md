@@ -52,7 +52,7 @@ outcome-hydromancer-rs = { git = "https://github.com/Outcome-xyz/outcome-hydroma
 tokio = { version = "1", features = ["macros", "rt-multi-thread"] }
 ```
 
-Use `features = ["blocking"]` instead for reads without Tokio, and add `ws` to stream.
+Use `features = ["blocking"]` instead for reads without Tokio, and add `ws` to stream. Every networking feature builds TLS with aws-lc-rs, which compiles C, so the build needs a C compiler.
 
 ## Quick start
 
