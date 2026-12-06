@@ -2,9 +2,9 @@
 
 Notable changes to `outcome-hydromancer-rs`. Before 1.0, a minor version may break the API; each breaking change below says how to migrate.
 
-## 0.3.0 (unreleased)
+## 0.3.0 (2026-12-06)
 
-The crate is renamed and restructured for a public release. Earlier versions were internal (`ext-hydromancer` 0.1, `out-hydromancer-rs` 0.2).
+The first version on crates.io. The crate is renamed and restructured for a public release. Earlier versions were internal (`ext-hydromancer` 0.1, `out-hydromancer-rs` 0.2).
 
 ### Breaking changes
 

@@ -14,7 +14,9 @@
 //! | `ws` | `perpPrices` and `hip4MarketEvents` streams with session resume |
 //! | `hyperliquid-compat` | Hyperliquid-shaped `outcomeMeta` / `settledOutcome` rendered from Hydromancer rows |
 //!
-//! Every request needs a Hydromancer API key.
+//! Every request needs a Hydromancer API key. Every networking feature connects
+//! over TLS (rustls over aws-lc-rs, offering the post-quantum key exchange
+//! `X25519MLKEM768`), so building it needs a C compiler.
 //!
 //! # Example
 //!
