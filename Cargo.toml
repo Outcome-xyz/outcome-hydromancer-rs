@@ -1,6 +1,6 @@
 [package]
 name = "outcome-hydromancer-rs"
-version = "0.3.0"
+version = "0.1.0"
 edition = "2024"
 rust-version = "1.94.1"
 description = "Hydromancer API client: Hyperliquid oracle prices, HIP-4 outcome markets, and WebSocket streams with session resume"
