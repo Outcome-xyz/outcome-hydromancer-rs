@@ -13,7 +13,7 @@ The crate is renamed and restructured for a public release. Earlier versions wer
 - **Errors.** `Error::FailClosed(String)` and `anyhow` give way to typed variants: `InvalidRequest`, `Status`, `Timeout`, `ResponseTooLarge`, `UnexpectedResponse`, `Incomplete`, `Json`, `Http`. Both clients reject an empty API key.
 - **Typed rows.** Responses decode into `Outcome`, `Question`, `Venue`, `SideStats`, `Candle` and the price rows. Decimals are strings, not `f64`; fields absent on some endpoints are `Option`; unknown fields are kept in `extra`. A row that breaks the documented shape fails the read instead of being skipped.
 - **`hyperliquid-compat` feature.** `outcome_meta`, `complete_outcome_meta`, `outcome_meta_matching`, `settled_outcome` and the `compat` renderers (was `outcome_meta`) need it. `identity_meta` is `outcome_meta_since`.
-- **Observer.** `Observer::call` receives a `&Call { kind, result, elapsed }`. Both clients report the `/info` request type as `kind` (was `"info"` or a client-specific name). `CallResult::parse` is removed.
+- **Observer.** Named as in `outcome-hip`: `Observer::on_call` receives a `&Call { kind, result, elapsed }`, and failed reads go to `Observer::on_failure`. `CallResult::Failed` (label `failed`) covers a non-2xx other than 429 or a connection failure. Both clients report the `/info` request type as `kind` (was `"info"` or a client-specific name). `CallResult::parse` is removed.
 - **WebSocket.** `GapFiller::fill` returns `Box<dyn Error + Send + Sync>`; `Output::Gap` and `Hip4Output::Gap` carry `GapReason` / `Hip4GapReason` instead of a string. `Tracker` and `PerpPricesStream` are no longer public. For a channel of your own, use `Connector` / `Transport` with `network::ws_connect_url` and `messages::pong_payload`.
 - **`#[non_exhaustive]`** on public enums, `ws` outputs and configs: match with a wildcard arm, and build configs from `Default`.
 
@@ -49,6 +49,6 @@ The crate is renamed and restructured for a public release. Earlier versions wer
 - The registered-outcomes walk sends `"kind": "all"`, so it can return rows the 0.2 walk did not.
 - An empty id list for a by-id read returns an empty result instead of an error.
 - The rendered `settledOutcome` always carries `details`, empty when Hydromancer has no text, so `outcome-hip4` can read it.
-- Edition 2024; the minimum Rust version is 1.88.
+- Edition 2024; the minimum Rust version is 1.94.1, as in `outcome-hyperliquid-rs`.
 - **Post-quantum TLS.** HTTP and WebSocket share one rustls config over aws-lc-rs that offers the hybrid key exchange `X25519MLKEM768` first (was *ring*, classical only); Hydromancer mainnet and testnet negotiate it. Building needs a C compiler for `aws-lc-sys`.
 - The live tests read `HYDROMANCER_API_KEY`, like the examples (was `HYDROMANCER_API_KEY_MAINNET`). The examples are renamed by data and transport: `price_history`, `price_stream`, `outcome_markets`, `outcome_events`.

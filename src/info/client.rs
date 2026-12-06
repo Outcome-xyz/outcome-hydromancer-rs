@@ -452,13 +452,13 @@ mod tests {
     }
 
     impl Observer for Recorder {
-        fn call(&self, call: &crate::observe::Call<'_>) {
+        fn on_call(&self, call: &crate::observe::Call<'_>) {
             self.calls
                 .lock()
                 .unwrap()
                 .push((call.kind.to_string(), call.result));
         }
-        fn failure(&self, operation: &str, error: &(dyn std::error::Error + 'static)) {
+        fn on_failure(&self, operation: &str, error: &(dyn std::error::Error + 'static)) {
             let mut text = error.to_string();
             let mut source = error.source();
             while let Some(cause) = source {
@@ -529,7 +529,7 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn a_server_error_is_observed_as_error_and_failure() {
+    async fn a_server_error_is_observed_as_failed_and_reported() {
         const DOWN: &str = "503 Service Unavailable\r\n\r\n{}";
         let (base, _) = serve_script(&[DOWN]).await;
         let recorder = Recorder::default();
@@ -541,7 +541,7 @@ mod tests {
         );
         assert_eq!(
             recorder.calls(),
-            vec![("apiUsage".to_string(), CallResult::Error)]
+            vec![("apiUsage".to_string(), CallResult::Failed)]
         );
         assert_eq!(recorder.failures().len(), 1);
         assert_eq!(recorder.failures()[0].0, "apiUsage");
@@ -561,7 +561,7 @@ mod tests {
         );
         assert_eq!(
             recorder.calls(),
-            vec![("apiUsage".to_string(), CallResult::Error)]
+            vec![("apiUsage".to_string(), CallResult::Failed)]
         );
         assert_eq!(recorder.failures().len(), 1);
     }
@@ -907,7 +907,7 @@ mod tests {
         );
         assert_eq!(
             recorder.calls(),
-            vec![("apiUsage".to_string(), CallResult::Error)]
+            vec![("apiUsage".to_string(), CallResult::Failed)]
         );
     }
 

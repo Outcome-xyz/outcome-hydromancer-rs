@@ -21,6 +21,19 @@ check:
 test:
     cargo test --locked --all-features
 
+# Measure line coverage of the library (`src/`) and write an HTML report to target/coverage.
+coverage:
+    #!/usr/bin/env zsh
+    set -euo pipefail
+    report=target/coverage
+    mkdir -p "$report"
+    cargo llvm-cov clean --workspace
+    cargo llvm-cov --locked --all-features --lib --tests --examples --no-report
+    exclude='/(tests|examples)/'
+    cargo llvm-cov report --html --output-dir "$report" --ignore-filename-regex "$exclude"
+    cargo llvm-cov report --json --summary-only --ignore-filename-regex "$exclude" | python3 scripts/coverage-summary.py "$report/percentage.txt" > "$report/summary.md"
+    cat "$report/summary.md"
+
 # Check each feature on its own, so feature unification cannot hide a missing gate.
 features:
     #!/usr/bin/env zsh
