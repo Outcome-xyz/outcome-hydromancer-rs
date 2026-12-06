@@ -24,4 +24,5 @@ An application that depends on this crate resolves its own lockfile, so scan tha
 
 - Treat the Hydromancer API key as a secret. Load it from the environment or a secret store, never from source.
 - The WebSocket connect URL carries the key as a query parameter (`token=`). Do not log connect URLs.
+- Connections use rustls over aws-lc-rs with TLS 1.2 or 1.3, and offer the hybrid post-quantum key exchange `X25519MLKEM768` first; Hydromancer negotiates it. Servers are verified against the bundled Mozilla roots (`webpki-roots`), not the system certificate store, so a TLS-intercepting proxy is rejected. The crate names its TLS provider, so a provider installed by the host process does not change it.
 - HTTP errors and observer reports include up to 300 characters of the response body. The crate does not add the API key to errors, reports or `Debug` output; the clients do not implement `Debug`.
