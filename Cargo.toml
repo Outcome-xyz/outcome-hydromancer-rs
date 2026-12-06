@@ -44,7 +44,7 @@ tokio = { version = "1", features = ["net", "time"], optional = true }
 tokio-tungstenite = { version = "0.30", default-features = false, features = ["connect", "rustls-tls-webpki-roots"], optional = true }
 # A host process may link more than one rustls crypto provider (aws-lc-rs and
 # ring are common); rustls then refuses to guess, so the socket names ring.
-rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12", "logging"], optional = true }
+rustls = { version = "0.23.48", default-features = false, features = ["ring", "std", "tls12", "logging"], optional = true }
 webpki-roots = { version = "1", optional = true }
 futures-util = { version = "0.3", default-features = false, features = ["sink", "std"], optional = true }
 

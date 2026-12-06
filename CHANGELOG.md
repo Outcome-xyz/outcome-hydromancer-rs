@@ -50,4 +50,5 @@ The crate is renamed and restructured for a public release. Earlier versions wer
 - An empty id list for a by-id read returns an empty result instead of an error.
 - The rendered `settledOutcome` always carries `details`, empty when Hydromancer has no text, so `outcome-hip4` can read it.
 - Edition 2024; the minimum Rust version is 1.88.
+- `rustls` 0.23.48 or later. The WebSocket keeps the *ring* provider, which that release deprecates for lacking post-quantum key exchange, so it matches reqwest's TLS.
 - The live tests read `HYDROMANCER_API_KEY`, like the examples (was `HYDROMANCER_API_KEY_MAINNET`). The examples are renamed by data and transport: `price_history`, `price_stream`, `outcome_markets`, `outcome_events`.

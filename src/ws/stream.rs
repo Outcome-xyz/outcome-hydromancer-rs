@@ -134,12 +134,17 @@ fn tls_config() -> Result<rustls::ClientConfig> {
     let roots = rustls::RootCertStore {
         roots: webpki_roots::TLS_SERVER_ROOTS.to_vec(),
     };
-    rustls::ClientConfig::builder_with_provider(std::sync::Arc::new(
-        rustls::crypto::ring::default_provider(),
-    ))
-    .with_safe_default_protocol_versions()
-    .map_err(|e| Error::Protocol(format!("tls config: {e}")))
-    .map(|builder| builder.with_root_certificates(roots).with_no_client_auth())
+    #[expect(
+        deprecated,
+        reason = "rustls 0.23.48 deprecates ring for lacking post-quantum key exchange; \
+                  reqwest's TLS is on ring too, so moving only the socket would link a \
+                  second provider without covering HTTP"
+    )]
+    let provider = rustls::crypto::ring::default_provider();
+    rustls::ClientConfig::builder_with_provider(std::sync::Arc::new(provider))
+        .with_safe_default_protocol_versions()
+        .map_err(|e| Error::Protocol(format!("tls config: {e}")))
+        .map(|builder| builder.with_root_certificates(roots).with_no_client_auth())
 }
 
 /// One `perpPrices` connection, without reconnect.
