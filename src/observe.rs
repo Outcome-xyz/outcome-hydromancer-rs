@@ -10,7 +10,7 @@ pub enum CallResult {
     /// A 2xx response.
     Success,
     /// A non-2xx response other than 429, or a connection failure.
-    Error,
+    Failed,
     /// The request timed out.
     Timeout,
     /// A 429 response.
@@ -23,7 +23,7 @@ impl CallResult {
     pub const fn as_str(self) -> &'static str {
         match self {
             Self::Success => "success",
-            Self::Error => "error",
+            Self::Failed => "failed",
             Self::Timeout => "timeout",
             Self::RateLimited => "rate_limited",
         }
@@ -58,10 +58,10 @@ impl<'a> Call<'a> {
 pub trait Observer: Send + Sync {
     /// One HTTP attempt finished. A rate-limited request that is retried
     /// reports each attempt.
-    fn call(&self, _call: &Call<'_>) {}
+    fn on_call(&self, _call: &Call<'_>) {}
 
     /// A read failed after any retries. `kind` is the `/info` request type.
-    fn failure(&self, _kind: &str, _error: &(dyn std::error::Error + 'static)) {}
+    fn on_failure(&self, _kind: &str, _error: &(dyn std::error::Error + 'static)) {}
 }
 
 /// Reports nothing; the default for every client.
@@ -78,7 +78,7 @@ mod tests {
     fn call_result_labels_are_pinned() {
         let all = [
             (CallResult::Success, "success"),
-            (CallResult::Error, "error"),
+            (CallResult::Failed, "failed"),
             (CallResult::Timeout, "timeout"),
             (CallResult::RateLimited, "rate_limited"),
         ];
@@ -90,11 +90,11 @@ mod tests {
     #[test]
     fn the_default_observer_ignores_everything() {
         let observer = NoopObserver;
-        observer.call(&Call::new(
+        observer.on_call(&Call::new(
             "outcomeVenuesOverview",
             CallResult::Success,
             Duration::ZERO,
         ));
-        observer.failure("outcomeVenuesOverview", &std::io::Error::other("down"));
+        observer.on_failure("outcomeVenuesOverview", &std::io::Error::other("down"));
     }
 }
