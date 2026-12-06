@@ -188,12 +188,11 @@ impl PerpPricesUnsubscribe {
     }
 }
 
-/// Heartbeat reply. The overview documents `{"type":"pong"}`; the perpPrices
-/// example sends `{"method":"pong"}`. Both keys are sent so either parser
-/// accepts it.
+/// Reply to a server `ping`, for callers that run their own channel. The
+/// overview documents `{"type":"pong"}`; the perpPrices example sends
+/// `{"method":"pong"}`. Both keys are sent so either parser accepts it.
 #[must_use]
-#[cfg(feature = "ws")]
-pub(crate) fn pong_payload() -> Value {
+pub fn pong_payload() -> Value {
     serde_json::json!({ "type": "pong", "method": "pong" })
 }
 

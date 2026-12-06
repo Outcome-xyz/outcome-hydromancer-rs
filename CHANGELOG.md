@@ -14,7 +14,7 @@ The crate is renamed and restructured for a public release. Earlier versions wer
 - **Typed rows.** Responses decode into `Outcome`, `Question`, `Venue`, `SideStats`, `Candle` and the price rows. Decimals are strings, not `f64`; fields absent on some endpoints are `Option`; unknown fields are kept in `extra`. A row that breaks the documented shape fails the read instead of being skipped.
 - **`hyperliquid-compat` feature.** `outcome_meta`, `complete_outcome_meta`, `outcome_meta_matching`, `settled_outcome` and the `compat` renderers (was `outcome_meta`) need it. `identity_meta` is `outcome_meta_since`.
 - **Observer.** `Observer::call` receives a `&Call { kind, result, elapsed }`. Both clients report the `/info` request type as `kind` (was `"info"` or a client-specific name). `CallResult::parse` is removed.
-- **WebSocket.** `GapFiller::fill` returns `Box<dyn Error + Send + Sync>`; `Output::Gap` and `Hip4Output::Gap` carry `GapReason` / `Hip4GapReason` instead of a string. `Tracker` and `PerpPricesStream` are no longer public.
+- **WebSocket.** `GapFiller::fill` returns `Box<dyn Error + Send + Sync>`; `Output::Gap` and `Hip4Output::Gap` carry `GapReason` / `Hip4GapReason` instead of a string. `Tracker` and `PerpPricesStream` are no longer public. For a channel of your own, use `Connector` / `Transport` with `network::ws_connect_url` and `messages::pong_payload`.
 - **`#[non_exhaustive]`** on public enums, `ws` outputs and configs: match with a wildcard arm, and build configs from `Default`.
 
 | 0.2 | 0.3 |
@@ -33,6 +33,7 @@ The crate is renamed and restructured for a public release. Earlier versions wer
 | `BlockingClient::network()` | Keep the `Network` you passed to `new` |
 | `registered_outcome_stats`, `OutcomeTradeStats`, `outcome_volume_notional` | Read `yes_stats` / `no_stats` on `Outcome` and sum with your own decimal type |
 | `PerpPriceHistoryRequest::include_height()`, `payload()` | Removed: the client always asks for the indexed tip |
+| `net::ws_connect_url`, `types::pong_payload` | `network::ws_connect_url`, `messages::pong_payload` |
 
 ### Added
 

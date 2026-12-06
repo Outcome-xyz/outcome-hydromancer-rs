@@ -56,11 +56,13 @@ pub fn ws_url_from_api_base(api_base: &str) -> String {
     format!("{ws_base}/ws")
 }
 
-#[cfg(any(feature = "ws", test))]
 /// Full connect URL: `token` always, `sessionId` and `cursor` when resuming.
+/// The supervisors use it; it is public for callers that run their own
+/// channel over a `ws::Connector` (the `ws` feature). The URL carries the
+/// key: do not log it.
 /// The cursor is opaque and passed through verbatim (percent-encoded).
 #[must_use]
-pub(crate) fn ws_connect_url(
+pub fn ws_connect_url(
     ws_url: &str,
     key: &str,
     session_id: Option<&str>,
@@ -78,7 +80,6 @@ pub(crate) fn ws_connect_url(
     url
 }
 
-#[cfg(any(feature = "ws", test))]
 fn percent_encode(input: &str) -> String {
     let mut out = String::with_capacity(input.len());
     for byte in input.bytes() {

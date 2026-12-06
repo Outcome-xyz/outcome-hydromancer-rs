@@ -16,7 +16,7 @@ Include the crate version, the enabled features, the expected and observed behav
 
 Run all three locally with `just security`; it needs `cargo-deny`, `cargo-audit` and `gitleaks` on your path, and `just doctor` reports which are missing. Dependabot proposes Cargo and GitHub Actions updates weekly. Workflows pin each action to a commit SHA and grant read-only permissions, except the release job, which can create the release and request a crates.io publishing token.
 
-The weekly [live checks](.github/workflows/live.yml) read the `HYDROMANCER_API_KEY_MAINNET` repository secret. Pull requests, including those from forks, never receive it. Anyone with write access can still run the workflow by hand on their own branch, and that branch's code then sees the key. To limit the key to `main`, store it in a GitHub environment that allows only `main` and name that environment in the workflow. Give the checks a dedicated key with its own rate budget.
+No Hydromancer API key is stored in the repository or in CI. The live checks (`just live`) and the `just mainnet::` demos run locally and read the key from your environment.
 
 An application that depends on this crate resolves its own lockfile, so scan that lockfile as well.
 

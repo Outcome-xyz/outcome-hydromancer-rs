@@ -192,7 +192,6 @@ fn ws_coin_set_bounds_fail_closed() {
     );
 }
 
-#[cfg(feature = "ws")]
 #[test]
 fn ws_pong_carries_both_documented_keys() {
     let pong = pong_payload();

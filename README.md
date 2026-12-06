@@ -101,7 +101,7 @@ HIP-3 perps carry their dex prefix (`xyz:GOLD`).
 ## Status
 
 - Version 0.3.0, before 1.0: minor versions may change the API. See the [changelog](CHANGELOG.md).
-- The wire types are checked against recorded mainnet responses in `tests/fixtures/`, and against live mainnet by `just live` and a weekly [live check](.github/workflows/live.yml).
+- The wire types are checked against recorded mainnet responses in `tests/fixtures/`, and against live mainnet with `just live` (run locally with your own key).
 - `Network::Testnet` exists, but Hydromancer testnet did not serve `perpPrices` when last checked, so the live checks cover mainnet only.
 
 ## Development
