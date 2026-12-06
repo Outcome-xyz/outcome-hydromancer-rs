@@ -10,51 +10,76 @@
 [![Minimum Rust version 1.88](https://img.shields.io/badge/MSRV-1.88-blue)](Cargo.toml)
 [![MIT license](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
 
-**A typed Rust client for [Hydromancer](https://hydromancer.xyz), a hosted API for Hyperliquid data: price history, [HIP-4 outcome markets](https://hyperliquid.gitbook.io/hyperliquid-docs/hyperliquid-improvement-proposals-hips/hip-4-outcome-markets), and live WebSocket streams.** Developed by [Outcome Labs](https://outcome.xyz).
+Rust client for [Hydromancer](https://hydromancer.xyz), developed by [Outcome Labs](https://outcome.xyz).\
+Hydromancer is a hosted API for Hyperliquid data. Every request needs a Hydromancer API key.\
+Read perp price history and [HIP-4 outcome markets](https://hyperliquid.gitbook.io/hyperliquid-docs/hyperliquid-improvement-proposals-hips/hip-4-outcome-markets) over HTTP, and stream live prices and market events over WebSocket. The client is read-only.
 
-Hydromancer serves Hyperliquid data over HTTP (`/info`) and WebSocket, behind an API key. This crate builds the requests, decodes the responses into Rust types, and handles the parts that are easy to get wrong: paging, splitting large history ranges, rate-limit retries, and resuming a stream after a disconnect.
+The client handles the parts that are easy to get wrong: paging, splitting large history ranges, rate-limit retries, and resuming a stream after a disconnect.
 
-For example, `perp_price_history` for BTC over the last hour returns every accepted oracle round in that hour. If a page comes back full, the client splits the range and fetches each half, so you get the whole hour or an error, never a silent gap.
+## Features
+
+The default build has no features: the response types and the `Network` endpoints, with no HTTP or async dependency.
+
+| Feature | Adds |
+| --- | --- |
+| `client` | `Client`, async on Tokio |
+| `blocking` | `BlockingClient`, the same methods without an async runtime |
+| `ws` | `ws::Supervisor` for live prices and `ws::Hip4Supervisor` for HIP-4 market events, both resuming after a disconnect |
+| `hyperliquid-compat` | `outcome_meta`, `settled_outcome` and the `compat` renderers, for HIP-4 markets in Hyperliquid's own `outcomeMeta` / `settledOutcome` shape |
 
 ## What you can read
 
-| You want | Call | Feature |
-| --- | --- | --- |
-| A perp's mark and oracle prices over a time range | `perp_price_history` | `client` or `blocking` |
-| Every oracle price update of a coin over a time range | `oracle_price_history` | `client` or `blocking` |
-| HIP-4 venues | `outcome_venues` | `client` or `blocking` |
-| Open HIP-4 markets and their questions | `all_registered_outcomes`, `registered_outcomes` (one page), `registered_outcomes_by_id` | `client` or `blocking` |
-| Settled HIP-4 markets | `settled_outcomes`, `settled_outcomes_by_id` | `client` or `blocking` |
-| Candles of a coin, such as an outcome side (`#28510`) | `candle_snapshot` | `client` or `blocking` |
-| Any other `/info` request, as JSON | `info` | `client` or `blocking` |
-| Live perp prices | `ws::Supervisor` | `ws` |
-| Live HIP-4 registrations and settlements | `ws::Hip4Supervisor` | `ws` |
-| `l2Book` order books | Types in `books`; run the socket yourself with `ws::Connector` | none (types), `ws` (socket) |
-| HIP-4 markets in Hyperliquid's own `outcomeMeta` / `settledOutcome` shape | `outcome_meta`, `settled_outcome`, and the `compat` renderers | `hyperliquid-compat` |
-
-`Client` (async, `client` feature) and `BlockingClient` (`blocking` feature) have the same methods. With no feature, the crate is just the response types and the `Network` endpoint table.
-
-## What it promises
-
-- **Complete history or an error.** Price history is split until every page is short, within 64 requests and 24 levels of splitting. Past those bounds the call fails with `Error::Incomplete` instead of returning part of the range.
-- **Retries only rate limits.** HTTP 429 is retried up to 3 times within 90 seconds, following `Retry-After` when given. Every other failure returns at once.
-- **Bounded requests.** Each request has a 20-second timeout and an 8 MiB body limit; `with_timeout` and `with_response_limit` change them.
-- **Typed rows, decimals as text.** Prices and volumes stay decimal strings, so you choose the arithmetic. Unknown fields are kept in `extra`. A row that breaks the documented shape fails the read instead of being skipped.
-- **Streams report gaps.** After a disconnect both stream supervisors resume the session from the last cursor; the price stream also drops rows that replay and live frames both deliver. A hole they cannot fill comes out as a `Gap` or `SessionLost` output, never as a silent skip.
-- **Read-only.** Nothing is signed or written. The API key is the only credential.
+| You want | Call |
+| --- | --- |
+| A perp's mark and oracle prices over a time range | `perp_price_history` |
+| Every oracle price update of a coin over a time range | `oracle_price_history` |
+| HIP-4 venues | `outcome_venues` |
+| Open HIP-4 markets and their questions | `all_registered_outcomes`, `registered_outcomes` (one page), `registered_outcomes_by_id` |
+| Settled HIP-4 markets | `settled_outcomes`, `settled_outcomes_by_id` |
+| Candles of a coin, such as an outcome side (`#28510`) | `candle_snapshot` |
+| Any other `/info` request, as JSON | `info` |
+| Live perp prices | `ws::Supervisor` |
+| Live HIP-4 registrations and settlements | `ws::Hip4Supervisor` |
+| `l2Book` order books | Types in `books`; run the socket yourself with `ws::Connector` |
 
 ## Add to a Rust project
 
-With Rust 1.88 or later, add the client from Git. The crate is not on crates.io yet.
+Use Rust 1.88 or later. The crate is not on crates.io yet, so add it from Git. For async HTTP reads, add this to your `Cargo.toml`:
+
+```toml
+[dependencies]
+outcome-hydromancer-rs = { git = "https://github.com/Outcome-xyz/outcome-hydromancer-rs", features = ["client"] }
+tokio = { version = "1", features = ["macros", "rt-multi-thread"] }
+```
+
+Use `features = ["blocking"]` instead for reads without Tokio, and add `ws` to stream.
+
+## Quick start
+
+From a checkout, set your API key and try either mainnet example:
 
 ```sh
-cargo add outcome-hydromancer-rs --git https://github.com/Outcome-xyz/outcome-hydromancer-rs --features client
-cargo add tokio --features macros,rt-multi-thread
+export HYDROMANCER_API_KEY=…
+
+# List the open HIP-4 markets on the out venue
+cargo run --features client --example outcome_markets -- out
+
+# Stream live BTC prices; stop with Ctrl-C
+cargo run --features ws --example price_stream -- BTC
 ```
 
 ## Read outcome markets
 
-This lists the HIP-4 venues and the five newest open markets on the `out` venue. Set `HYDROMANCER_API_KEY` and `cargo run`.
+To try this in a fresh project, create a binary and add the client:
+
+```sh
+cargo new hydromancer-quickstart
+cd hydromancer-quickstart
+cargo add outcome-hydromancer-rs --git https://github.com/Outcome-xyz/outcome-hydromancer-rs --features client
+cargo add tokio --features macros,rt-multi-thread
+```
+
+Save this as `src/main.rs`, set `HYDROMANCER_API_KEY` and run `cargo run`. It lists the HIP-4 venues and the five newest open markets on the `out` venue.
 
 ```rust
 use outcome_hydromancer_rs::{Client, Network};
@@ -76,38 +101,69 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
 }
 ```
 
-Metrics and failure logs go through an `Observer` you supply with `with_observer`. Without one, nothing is reported.
+Prices and volumes are decimal strings. `BlockingClient` has the same methods without `.await`. Metrics and failure logs go through an `Observer` you supply with `with_observer`; without one, nothing is reported.
 
 ### Examples
 
-The examples come in pairs, an HTTP read and a WebSocket stream, for prices and for outcome markets. All read mainnet. From a checkout, set `HYDROMANCER_API_KEY` and run the `just` command. Stop a stream with Ctrl-C.
+Run these mainnet reads from the repository root with `HYDROMANCER_API_KEY` set. Stop a stream with Ctrl-C. `just mainnet` lists the same examples as recipes.
 
-| Example | Command | What it shows |
-| --- | --- | --- |
-| [price_history](examples/price_history.rs) | `just mainnet::price-history xyz:GOLD` | HTTP: the last minute of a perp's prices |
-| [price_stream](examples/price_stream.rs) | `just mainnet::price-stream BTC ETH` | WebSocket: live prices, resuming after disconnects |
-| [outcome_markets](examples/outcome_markets.rs) | `just mainnet::outcome-markets out` | HTTP: a venue's open markets and questions |
-| [outcome_events](examples/outcome_events.rs) | `just mainnet::outcome-events out` | WebSocket: live market registrations and settlements |
+| Example | Command |
+| --- | --- |
+| [Read a minute of perp prices](examples/price_history.rs) | `cargo run --features client --example price_history -- xyz:GOLD` |
+| [Stream live perp prices](examples/price_stream.rs) | `cargo run --features ws --example price_stream -- BTC ETH` |
+| [List a venue's open markets](examples/outcome_markets.rs) | `cargo run --features client --example outcome_markets -- out` |
+| [Stream market registrations and settlements](examples/outcome_events.rs) | `cargo run --features ws --example outcome_events -- out` |
 
 HIP-3 perps carry their dex prefix (`xyz:GOLD`).
 
-## Code map
+## Stream live prices
 
-| Concern | Modules |
-| --- | --- |
-| Response types | `prices`, `outcomes`, `candles`, `books` (`l2Book`), `events` (HIP-4 market events), `messages` (WebSocket frames) |
-| Endpoints and the API key variable | `network` |
-| HTTP reads | `Client`, `BlockingClient` over one shared read path; `RateLimitRetry`; `Error` |
-| Metrics hooks | `observe` (`Observer`, `Call`) |
-| WebSocket | `ws` (`Supervisor`, `Hip4Supervisor`, and the `Connector` / `Transport` traits for custom sockets) |
-| Hyperliquid shapes | `compat` (`hyperliquid-compat` feature) |
+Enable `ws`. A supervisor owns the socket: it reconnects with backoff and resumes the session from the last cursor.
+
+```rust
+use outcome_hydromancer_rs::Network;
+use outcome_hydromancer_rs::network::api_key_from_env;
+use outcome_hydromancer_rs::ws::{Output, Supervisor};
+
+#[tokio::main]
+async fn main() -> Result<(), Box<dyn std::error::Error>> {
+    let key = api_key_from_env().ok_or("set HYDROMANCER_API_KEY")?;
+    let mut prices = Supervisor::over_network(Network::Mainnet.ws_url(), key, ["BTC"])?;
+    loop {
+        match prices.next().await? {
+            Output::Prices(frame) => {
+                for row in frame.prices() {
+                    println!("{} {} mark {}", row.time, row.coin, row.mark_px);
+                }
+            }
+            Output::Gap { reason, .. } => eprintln!("gap not filled: {reason}"),
+            _ => {} // reconnects, replayed rows and other outputs
+        }
+    }
+}
+```
+
+When streaming:
+
+- **Gaps are reported, never skipped.** Rows recovered after a reconnect arrive as `Replayed` or `GapFilled`. A hole the supervisor cannot fill arrives as `Gap` or `SessionLost`.
+- **No duplicates.** The price stream drops rows that both the replay and the live frames deliver.
+- **Match with a wildcard arm.** `Output` and `Hip4Output` are `#[non_exhaustive]`, so new outputs do not break your build.
+- **The connect URL carries the key.** Do not log it.
+
+`ws::Hip4Supervisor` works the same way for HIP-4 registrations and settlements. `l2Book` has types but no supervisor: each frame is a full book, so a reconnect needs no replay.
+
+## What the client guarantees
+
+- **Complete history or an error.** Price history is split until every page is short, within 64 requests and 24 levels of splitting. Past those bounds the call fails with `Error::Incomplete` instead of returning part of the range.
+- **Only rate limits are retried.** HTTP 429 is retried up to 3 times within 90 seconds, following `Retry-After` when given. Every other failure returns at once.
+- **Bounded requests.** Each request has a 20-second timeout and an 8 MiB body limit; `with_timeout` and `with_response_limit` change them.
+- **Typed rows, checked against mainnet.** Unknown fields are kept in `extra`. A row that breaks the documented shape fails the read instead of being skipped. The types are tested against recorded mainnet responses in `tests/fixtures/`, and against live mainnet with `just live`.
+- **Read-only.** Nothing is signed or written. The API key is the only credential.
 
 ## Status
 
 - Version 0.3.0, before 1.0: minor versions may change the API. See the [changelog](CHANGELOG.md).
-- The response types are checked against recorded mainnet responses in `tests/fixtures/`, and against live mainnet with `just live` (run locally with your own key).
 - `Network::Testnet` exists, but Hydromancer testnet did not serve `perpPrices` when last checked, so the live checks cover mainnet only.
-- `l2Book` has types but no supervisor: each frame is a full book, so a reconnect needs no replay.
 
 ## Development
 
@@ -115,14 +171,14 @@ For setup, the test layout and pull requests, see the [contributing guide](CONTR
 
 ```sh
 just test     # unit, integration and doc tests, offline
-just ci       # everything CI runs
+just ci       # fmt, clippy, docs, feature combinations, MSRV, deny, package
 just live     # read-only checks against mainnet; needs HYDROMANCER_API_KEY
 just doctor   # check the tools the recipes need
 ```
 
 ## Security
 
-CI checks dependencies against RustSec and scans the history for committed credentials on pull requests, pushes to `main` and weekly. See the [security policy](SECURITY.md) for the checks and how to report a vulnerability.
+CI checks Rust dependencies against RustSec advisories and scans commit history for secrets with Gitleaks on pull requests, pushes to `main` and a weekly schedule. Run `just security` locally to run both scans and check dependency policy. See the [security policy](SECURITY.md) for the checks and how to report a vulnerability.
 
 ## Licence
 
