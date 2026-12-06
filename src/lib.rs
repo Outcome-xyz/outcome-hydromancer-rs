@@ -1,6 +1,6 @@
-//! Rust client for the [Hydromancer](https://hydromancer.xyz) API: Hyperliquid
-//! oracle price history, HIP-4 outcome markets, and WebSocket streams that
-//! resume after a disconnect.
+//! A typed Rust client for [Hydromancer](https://hydromancer.xyz), a hosted API
+//! for Hyperliquid data: price history, HIP-4 outcome markets, and WebSocket
+//! streams that resume after a disconnect.
 //!
 //! The crate covers Hydromancer's protocol only: requests, response shapes,
 //! endpoint URLs and the WebSocket session rules. What to do with the data is
