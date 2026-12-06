@@ -492,7 +492,10 @@ impl<C: Connector> Hip4Supervisor<C> {
                 let cursor = frame.cursor.filter(|_| !self.replay_open);
                 self.push_events(frame.events, false, cursor);
             }
-            ServerMessage::Pong | ServerMessage::PerpPrices(_) | ServerMessage::Unknown => {}
+            ServerMessage::Pong
+            | ServerMessage::PerpPrices(_)
+            | ServerMessage::L2Book(_)
+            | ServerMessage::Unknown => {}
         }
     }
 

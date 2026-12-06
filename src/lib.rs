@@ -8,7 +8,7 @@
 //!
 //! | Feature | Adds |
 //! |---|---|
-//! | (none) | Wire types ([`prices`], [`outcomes`], [`candles`], [`events`], [`messages`]) and the [`Network`] URL table |
+//! | (none) | Wire types ([`prices`], [`outcomes`], [`candles`], [`books`], [`events`], [`messages`]) and the [`Network`] URL table |
 //! | `client` | `Client`: async `/info` reads with rate-limit retry |
 //! | `blocking` | `BlockingClient`: the same reads, blocking |
 //! | `ws` | `perpPrices` and `hip4MarketEvents` streams with session resume |
@@ -39,6 +39,7 @@
 //! Metrics and failure logs go through an [`Observer`], which does nothing
 //! unless you supply one.
 
+pub mod books;
 pub mod candles;
 #[cfg(feature = "hyperliquid-compat")]
 pub mod compat;

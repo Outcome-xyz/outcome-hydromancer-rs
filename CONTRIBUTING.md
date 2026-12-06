@@ -30,7 +30,7 @@ Hydromancer's documentation does not always match what the API returns. When you
 | --- | --- |
 | `src/**/tests.rs` | Unit tests beside the code they test |
 | `tests/http_error_log.rs`, `tests/hyperliquid_compat.rs` | Offline integration tests through the public API |
-| `tests/mainnet/` | Live mainnet checks, one module per area (`prices`, `streams`, `outcome_meta`, `typed_reads`); ignored by default, run by `just live` |
+| `tests/mainnet/` | Live mainnet checks, one module per area (`prices`, `streams`, `books`, `outcome_meta`, `typed_reads`); ignored by default, run by `just live` |
 | `tests/testnet.rs` | The live testnet check |
 | `tests/common/` | Helpers shared by the test programs |
 | `tests/fixtures/` | Recorded responses |

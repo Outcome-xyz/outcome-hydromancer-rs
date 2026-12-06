@@ -6,6 +6,8 @@
 #[path = "../common/mod.rs"]
 mod common;
 
+#[cfg(feature = "ws")]
+mod books;
 #[cfg(all(feature = "client", feature = "hyperliquid-compat"))]
 mod outcome_meta;
 #[cfg(feature = "client")]
