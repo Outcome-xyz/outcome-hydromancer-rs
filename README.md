@@ -158,6 +158,7 @@ When streaming:
 - **Only rate limits are retried.** HTTP 429 is retried up to 3 times within 90 seconds, following `Retry-After` when given. Every other failure returns at once.
 - **Bounded requests.** Each request has a 20-second timeout and an 8 MiB body limit; `with_timeout` and `with_response_limit` change them.
 - **Typed rows, checked against mainnet.** Unknown fields are kept in `extra`. A row that breaks the documented shape fails the read instead of being skipped. The types are tested against recorded mainnet responses in `tests/fixtures/`, and against live mainnet with `just live`.
+- **Post-quantum TLS.** HTTP and WebSocket connections offer the hybrid key exchange `X25519MLKEM768` (rustls over aws-lc-rs), which Hydromancer negotiates, so recorded traffic stays protected against a future quantum attacker.
 - **Read-only.** Nothing is signed or written. The API key is the only credential.
 
 ## Status

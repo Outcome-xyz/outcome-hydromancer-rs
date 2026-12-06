@@ -18,7 +18,7 @@ ignore = [
 allow = ["MIT", "Apache-2.0", "BSD-3-Clause", "ISC", "Unicode-3.0"]
 
 # The Mozilla root certificates as data, under the Linux Foundation's
-# permissive data licence. Scoped to the one crate: the WebSocket TLS roots.
+# permissive data licence. Scoped to the one crate: the TLS roots.
 [[licenses.exceptions]]
 crate = "webpki-roots"
 allow = ["CDLA-Permissive-2.0"]

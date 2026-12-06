@@ -348,6 +348,7 @@ fn build(timeout: Duration) -> Result<reqwest::blocking::Client> {
             "/",
             env!("CARGO_PKG_VERSION")
         ))
+        .use_preconfigured_tls(crate::tls::client_config())
         .build()?)
 }
 

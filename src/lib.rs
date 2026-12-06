@@ -54,6 +54,8 @@ pub mod network;
 pub mod observe;
 pub mod outcomes;
 pub mod prices;
+#[cfg(any(feature = "client", feature = "blocking", feature = "ws"))]
+mod tls;
 #[cfg(feature = "ws")]
 pub mod ws;
 

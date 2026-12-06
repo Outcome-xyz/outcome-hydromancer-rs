@@ -29,22 +29,22 @@ unreadable_literal = "allow"
 
 [features]
 default = []
-client = ["dep:reqwest", "dep:thiserror", "dep:tokio", "dep:tracing"]
-blocking = ["dep:reqwest", "reqwest/blocking", "dep:thiserror", "dep:tracing"]
+client = ["dep:reqwest", "dep:rustls", "dep:webpki-roots", "dep:thiserror", "dep:tokio", "dep:tracing"]
+blocking = ["dep:reqwest", "reqwest/blocking", "dep:rustls", "dep:webpki-roots", "dep:thiserror", "dep:tracing"]
 hyperliquid-compat = []
 ws = ["dep:tokio-tungstenite", "dep:tokio", "dep:futures-util", "dep:thiserror", "dep:rustls", "dep:webpki-roots"]
 
 [dependencies]
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
-reqwest = { version = "0.12", default-features = false, features = ["json", "rustls-tls"], optional = true }
+reqwest = { version = "0.12", default-features = false, features = ["json", "rustls-tls-no-provider"], optional = true }
 thiserror = { version = "2", optional = true }
 tracing = { version = "0.1", optional = true }
 tokio = { version = "1", features = ["net", "time"], optional = true }
 tokio-tungstenite = { version = "0.30", default-features = false, features = ["connect", "rustls-tls-webpki-roots"], optional = true }
-# A host process may link more than one rustls crypto provider (aws-lc-rs and
-# ring are common); rustls then refuses to guess, so the socket names ring.
-rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12", "logging"], optional = true }
+# HTTP and WebSocket share one TLS config (src/tls.rs): aws-lc-rs, for the
+# post-quantum key exchange. reqwest brings no provider of its own.
+rustls = { version = "0.23.48", default-features = false, features = ["aws_lc_rs", "prefer-post-quantum", "std", "tls12", "logging"], optional = true }
 webpki-roots = { version = "1", optional = true }
 futures-util = { version = "0.3", default-features = false, features = ["sink", "std"], optional = true }
 
