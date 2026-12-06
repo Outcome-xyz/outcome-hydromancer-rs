@@ -1,7 +1,12 @@
-use super::*;
-use crate::fixtures::fixture;
-use crate::messages::ServerMessage;
-use serde_json::json;
+//! HIP-4 market events, decoded from recorded `hip4MarketEvents` frames.
+
+mod common;
+
+use outcome_hydromancer_rs::events::*;
+use outcome_hydromancer_rs::messages::ServerMessage;
+use serde_json::{Value, json};
+
+use common::fixtures::fixture;
 
 #[test]
 fn question_settle_carries_child_settles_and_winner() {

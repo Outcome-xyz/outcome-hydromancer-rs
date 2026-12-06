@@ -28,8 +28,8 @@ Hydromancer's documentation does not always match what the API returns. When you
 
 | Path | What it holds |
 | --- | --- |
-| `src/**/tests.rs` | Unit tests beside the code they test |
-| `tests/http_error_log.rs`, `tests/hyperliquid_compat.rs` | Offline integration tests through the public API |
+| `#[cfg(test)] mod tests` in `src/` | Unit tests that need private items, at the bottom of the file they test |
+| `tests/books.rs`, `tests/events.rs`, `tests/network.rs`, `tests/http_error_log.rs`, `tests/hyperliquid_compat.rs` | Offline tests through the public API: decoding recorded frames, URLs, error logs, and the `compat` renderers with their `outcome-hip4` parity |
 | `tests/mainnet/` | Live mainnet checks, one module per area (`prices`, `streams`, `books`, `outcome_meta`, `typed_reads`); ignored by default, run by `just live` |
 | `tests/testnet.rs` | The live testnet check |
 | `tests/common/` | Helpers shared by the test programs |
