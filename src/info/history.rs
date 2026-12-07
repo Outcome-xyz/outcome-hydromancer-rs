@@ -100,6 +100,27 @@ pub(crate) fn perp_history(request: &PerpPriceHistoryRequest) -> History<PerpPri
     History::new(request)
 }
 
+fn validate_limit<Q: Ranged>(request: &Q) -> Result<()> {
+    let limit = request.limit();
+    if limit == 0 || limit > PRICE_HISTORY_ROW_LIMIT {
+        return Err(Error::InvalidRequest(format!(
+            "{} limit must be between 1 and {PRICE_HISTORY_ROW_LIMIT}",
+            Q::KIND
+        )));
+    }
+    Ok(())
+}
+
+pub(crate) fn perp_history_raw_payload(request: &PerpPriceHistoryRequest) -> Result<Value> {
+    validate_limit(request)?;
+    if request.end_time.is_some_and(|end| end < request.start_time) {
+        return Err(Error::InvalidRequest(
+            "perp price history end precedes start".into(),
+        ));
+    }
+    Ok(request.payload(false))
+}
+
 pub(crate) fn oracle_history(
     request: &OraclePriceHistoryRequest,
 ) -> History<OraclePriceHistoryRequest> {
@@ -195,13 +216,7 @@ impl<Q: Ranged> Plan for History<Q> {
         let Some(range) = self.pending.pop() else {
             return Ok(None);
         };
-        let limit = range.request.limit();
-        if limit == 0 || limit > PRICE_HISTORY_ROW_LIMIT {
-            return Err(Error::InvalidRequest(format!(
-                "{} limit must be between 1 and {PRICE_HISTORY_ROW_LIMIT}",
-                Q::KIND
-            )));
-        }
+        validate_limit(&range.request)?;
         if range
             .request
             .end()

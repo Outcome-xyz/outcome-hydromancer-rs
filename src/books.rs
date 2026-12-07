@@ -1,4 +1,6 @@
-//! Order books from the `l2Book` WebSocket channel: the top levels of each
+//! L4 snapshot requests and L2 book messages.
+//!
+//! The `l2Book` channel carries the top levels of each
 //! coin's book, bids and asks. Every frame carries whole books, not diffs,
 //! so the latest frame for a coin is its current book.
 //!
@@ -8,6 +10,20 @@
 //! [`L2BookSubscription::subscribe`], decode incoming text as
 //! [`ServerMessage`](crate::messages::ServerMessage) and answer pings with
 //! [`pong_payload`](crate::messages::pong_payload).
+//!
+//! With either HTTP feature, fetch and decode independent binary L4 snapshots
+//! with `l4_book` and `L4Snapshot::decode`. The `ws` feature streams ordered L4
+//! diffs over `ws::L4Session`.
+
+mod l4;
+
+#[cfg(any(feature = "client", feature = "blocking"))]
+pub(crate) use l4::snapshot_payload;
+pub use l4::{L4BookRequest, L4ScopeError};
+#[cfg(any(feature = "client", feature = "blocking"))]
+pub use l4::{L4Market, L4Order, L4Snapshot, L4SnapshotError, L4SnapshotLimits};
+#[cfg(feature = "ws")]
+pub(crate) use l4::{valid_decimal, valid_user};
 
 use serde::Deserialize;
 use serde_json::{Value, json};

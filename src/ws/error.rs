@@ -25,6 +25,10 @@ pub enum Error {
     /// A wait timed out; names what was awaited.
     Timeout(&'static str),
 
+    #[error("disable tungstenite wire logging before opening an authenticated L4 session")]
+    /// The application logger enables dependency logs that can expose credentials.
+    WireLogging,
+
     #[error("{0}")]
     /// A coin set was rejected before it was sent.
     Coins(#[from] CoinSetError),

@@ -6,7 +6,10 @@ use std::time::{Duration, Instant};
 use serde_json::Value;
 
 use super::retry::RateLimitRetry;
-use super::{Plan, RawResponse, Settings, plans, request_kind};
+use super::{
+    ExecutionHistoryRequest, Plan, RawExchange, RawResponse, Settings, plans, request_kind,
+};
+use crate::books::{L4BookRequest, snapshot_payload};
 use crate::candles::Candle;
 use crate::error::{Error, Result};
 use crate::network::Network;
@@ -97,6 +100,32 @@ impl Client {
         self
     }
 
+    /// Set an absolute deadline for requests and enabled retries on this client.
+    /// Use a clone to apply a deadline to one operation.
+    #[must_use]
+    pub fn with_deadline(mut self, deadline: Instant) -> Self {
+        self.settings.deadline = Some(deadline);
+        self
+    }
+
+    /// Send one JSON request and return the final attempt's status, header,
+    /// and exact bodies. The client's deadline, response limit, and 429
+    /// retry policy apply. Use [`RateLimitRetry::none`] to retain every attempt.
+    ///
+    /// # Errors
+    ///
+    /// Returns an error when serialization, transport, or the configured
+    /// deadline or response limit prevents a complete receipt. A response
+    /// containing a credential echo is withheld.
+    pub async fn info_raw(&self, payload: &Value) -> Result<RawResponse> {
+        let kind = request_kind(payload);
+        let request = serde_json::to_vec(payload)?;
+        self.send(kind, &request)
+            .await
+            .and_then(|(raw, _)| raw.receipt(request, &self.settings.key))
+            .map_err(|error| self.settings.failed(kind, error))
+    }
+
     /// Send any `/info` body and return the decoded response. The typed
     /// methods below are built on this.
     ///
@@ -107,8 +136,13 @@ impl Client {
     /// the request fails, [`Error::Json`] when the body is not JSON.
     pub async fn info(&self, payload: &Value) -> Result<Value> {
         let kind = request_kind(payload);
-        self.send(kind, payload)
+        let request = serde_json::to_vec(payload)?;
+        self.send(kind, &request)
             .await
+            .and_then(|(raw, failure)| match failure {
+                Some(failure) => Err(failure.into_error()),
+                None => Ok(serde_json::from_slice(&raw.body)?),
+            })
             .map_err(|error| self.settings.failed(kind, error))
     }
 
@@ -198,6 +232,90 @@ impl Client {
             .await
     }
 
+    /// Fetch an independent binary `l4Book` snapshot. Pass the successful
+    /// receipt's body to [`L4Snapshot::decode`](crate::books::L4Snapshot::decode).
+    ///
+    /// # Errors
+    ///
+    /// As [`Self::info_raw`].
+    pub async fn l4_book(&self, request: &L4BookRequest) -> Result<RawResponse> {
+        self.info_raw(&snapshot_payload(request)).await
+    }
+
+    /// One registered by-id request with `kind: "all"`, returned as a receipt.
+    ///
+    /// # Errors
+    ///
+    /// As [`Self::info_raw`], or [`Error::InvalidRequest`] for an empty or
+    /// oversized batch.
+    pub async fn registered_outcomes_by_id_raw(
+        &self,
+        outcome_ids: &[u64],
+        question_ids: &[u64],
+    ) -> Result<RawResponse> {
+        self.info_raw(&super::by_id_raw_payload(
+            "registeredOutcomesById",
+            super::REGISTERED_BY_ID_BATCH,
+            outcome_ids,
+            question_ids,
+        )?)
+        .await
+    }
+
+    /// One settled by-id request with `kind: "all"`, returned as a receipt.
+    ///
+    /// # Errors
+    ///
+    /// As [`Self::info_raw`], or [`Error::InvalidRequest`] for an empty or
+    /// oversized batch.
+    pub async fn settled_outcomes_by_id_raw(
+        &self,
+        outcome_ids: &[u64],
+        question_ids: &[u64],
+    ) -> Result<RawResponse> {
+        self.info_raw(&super::by_id_raw_payload(
+            "settledOutcomesById",
+            super::SETTLED_BY_ID_BATCH,
+            outcome_ids,
+            question_ids,
+        )?)
+        .await
+    }
+
+    /// One trade history page with its exact request and response bytes.
+    /// Use [`ExecutionHistoryRequest::decode_trades`] to read the next token.
+    ///
+    /// # Errors
+    ///
+    /// As [`Self::info_raw`], or [`Error::InvalidRequest`] for invalid bounds.
+    pub async fn trades_by_time(&self, request: &ExecutionHistoryRequest) -> Result<RawResponse> {
+        self.info_raw(&request.payload("tradesByTime")?).await
+    }
+
+    /// One fill history page with its exact request and response bytes.
+    /// Use [`ExecutionHistoryRequest::decode_fills`] to read the next token.
+    ///
+    /// # Errors
+    ///
+    /// As [`Self::info_raw`], or [`Error::InvalidRequest`] for invalid bounds.
+    pub async fn fills_by_time(&self, request: &ExecutionHistoryRequest) -> Result<RawResponse> {
+        self.info_raw(&request.payload("fillsByTime")?).await
+    }
+
+    /// One perp price history page as a receipt. The caller chooses the next
+    /// time range and retains the original response.
+    ///
+    /// # Errors
+    ///
+    /// As [`Self::info_raw`], or [`Error::InvalidRequest`] for invalid bounds.
+    pub async fn perp_price_history_raw(
+        &self,
+        request: &PerpPriceHistoryRequest,
+    ) -> Result<RawResponse> {
+        self.info_raw(&super::history::perp_history_raw_payload(request)?)
+            .await
+    }
+
     /// `candleSnapshot` buckets of `coin` at `interval` (such as `1m` or
     /// `1h`) between `start_ms` and `end_ms`. Outcome sides are coins like
     /// `#28510`.
@@ -282,35 +400,41 @@ impl Client {
         plan.finish().map_err(failed)
     }
 
-    async fn send(&self, kind: &str, payload: &Value) -> Result<Value> {
+    async fn send(
+        &self,
+        kind: &str,
+        request: &[u8],
+    ) -> Result<(RawExchange, Option<super::HttpFailure>)> {
         let started = Instant::now();
-        let mut retries = 0;
+        let mut retries = 0u32;
         loop {
             let attempt = Instant::now();
-            let response = self.exchange(payload).await;
-            let failure = match self.settings.settle(kind, attempt, response)? {
-                Ok(value) => return Ok(value),
-                Err(failure) => failure,
+            let response = self.exchange(request).await;
+            let (raw, failure) = self.settings.settle(kind, attempt, response)?;
+            let Some(failure) = failure else {
+                return Ok((raw, None));
             };
             let delay = self
                 .settings
-                .retry
-                .delay(&failure, retries, started.elapsed());
-            failure.log(kind, retries + 1, delay);
+                .retry_delay(&failure, retries, started.elapsed());
+            failure.log(kind, retries.saturating_add(1), delay);
             let Some(delay) = delay else {
-                return Err(failure.into_error());
+                return Ok((raw, Some(failure)));
             };
+            drop(raw);
             tokio::time::sleep(delay).await;
             retries += 1;
         }
     }
 
-    async fn exchange(&self, payload: &Value) -> Result<RawResponse> {
+    async fn exchange(&self, request: &[u8]) -> Result<RawExchange> {
         let mut response = self
             .http
             .post(&self.settings.info_url)
             .bearer_auth(&self.settings.key)
-            .json(payload)
+            .timeout(self.settings.attempt_timeout()?)
+            .header(reqwest::header::CONTENT_TYPE, "application/json")
+            .body(request.to_vec())
             .send()
             .await?;
         let limit = self.settings.response_limit;
@@ -324,12 +448,12 @@ impl Client {
         let headers = response.headers().clone();
         let mut body = Vec::new();
         while let Some(chunk) = response.chunk().await? {
-            if u64::try_from(body.len() + chunk.len()).unwrap_or(u64::MAX) > limit {
+            if u64::try_from(body.len().saturating_add(chunk.len())).unwrap_or(u64::MAX) > limit {
                 return Err(Error::ResponseTooLarge { limit });
             }
             body.extend_from_slice(&chunk);
         }
-        Ok(RawResponse {
+        Ok(RawExchange {
             status,
             headers,
             body,
@@ -340,6 +464,8 @@ impl Client {
 fn build(timeout: Duration) -> Result<reqwest::Client> {
     Ok(reqwest::Client::builder()
         .timeout(timeout)
+        .redirect(reqwest::redirect::Policy::none())
+        .retry(reqwest::retry::never())
         .user_agent(concat!(
             env!("CARGO_PKG_NAME"),
             "/",

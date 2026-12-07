@@ -38,6 +38,14 @@ Hydromancer's documentation does not always match what the API returns. When you
 
 The minimum Rust version (1.94.1, as in `outcome-hyperliquid-rs`) applies to the library. `just msrv` checks the library alone, since dev-dependencies may need a newer Rust.
 
+The L4 and execution fixtures came from Outcast's local captures.
+
+- `l4_snapshot_mainnet_2026-11-07.bin` is the recorded public market response for `#283600`. It contains no HTTP headers or credentials.
+- `l4_ws_mainnet_2026-11-26.jsonl` contains selected L4 messages from `sports-mainnet-45913-reviewed-20261126T145311Z.sqlite`. Session and client IDs were removed and account addresses were replaced with test addresses. This recording covers a fresh subscription.
+- `trades_by_time_mainnet_2026-11-02.json` is a recorded `#232500` page from Outcast's `tests/fixtures/history/mainnet.json`, with addresses and hashes redacted.
+
+The fills envelope, mixed-channel flow, and disconnect and replay controls use offline mocks. They do not establish a provider L4 resume contract.
+
 ## Open a pull request
 
 Target `main` and keep the diff to one change. Describe the effect a caller will see and list the checks you ran. For a bug fix, add a regression test when practical. For a change to a public API or a feature flag, update its rustdoc and the README, and add an entry to the [changelog](CHANGELOG.md); for a breaking change, say how to migrate.

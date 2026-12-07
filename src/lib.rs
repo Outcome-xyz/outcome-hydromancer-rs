@@ -1,6 +1,6 @@
 //! A typed Rust client for [Hydromancer](https://hydromancer.xyz), a hosted API
 //! for [Hyperliquid](https://hyperliquid.xyz) data: price history, HIP-4
-//! outcome markets, and WebSocket streams that resume after a disconnect.
+//! outcome markets, order books, executions, and WebSocket streams.
 //!
 //! The crate covers Hydromancer's protocol only: requests, response shapes,
 //! endpoint URLs and the WebSocket session rules. What to do with the data is
@@ -9,9 +9,9 @@
 //! | Feature | Adds |
 //! |---|---|
 //! | (none) | Wire types ([`prices`], [`outcomes`], [`candles`], [`books`], [`events`], [`messages`]) and the [`Network`] URL table |
-//! | `client` | `Client`: async `/info` reads with rate-limit retry |
+//! | `client` | `Client`: async typed reads and raw `/info` receipts with rate-limit retry |
 //! | `blocking` | `BlockingClient`: the same reads, blocking |
-//! | `ws` | `perpPrices` and `hip4MarketEvents` streams with session resume |
+//! | `ws` | Resumable price and HIP-4 event supervisors, plus an L4 session with raw payload capture and explicit gaps |
 //! | `hyperliquid-compat` | Hyperliquid-shaped `outcomeMeta` / `settledOutcome` rendered from Hydromancer rows |
 //!
 //! Every request needs a Hydromancer API key. Every networking feature connects
@@ -72,6 +72,6 @@ pub use info::BlockingClient;
 #[cfg(feature = "client")]
 pub use info::Client;
 #[cfg(any(feature = "client", feature = "blocking"))]
-pub use info::RateLimitRetry;
+pub use info::{ExecutionHistoryRequest, ExecutionPage, RateLimitRetry, RawResponse};
 pub use network::Network;
 pub use observe::{Call, CallResult, NoopObserver, Observer};
