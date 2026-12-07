@@ -2,6 +2,13 @@
 
 Notable changes to `outcome-hydromancer-rs`. Before 1.0, a minor version may break the API; each breaking change below says how to migrate.
 
+## Unreleased
+
+- Both HTTP clients expose `RawResponse` with the exact request and response bodies, HTTP status, and `Retry-After`. Set an absolute deadline with `with_deadline`. Redirects and retries outside the SDK's 429 policy are disabled so each receipt corresponds to its recorded request.
+- Add raw receipts for trades, fills, registered and settled outcomes by ID, and perp price history. Execution pages expose continuation tokens for caller-managed checkpoints.
+- Add `L4BookRequest` and a bounded binary snapshot decoder with the `client` and `blocking` features.
+- Add `ws::L4Session` for both outcome coins and optional perp prices on one connection. It exposes the original WebSocket application payloads before decoding and reports gaps explicitly. Recovery uses a new subscription and HTTP bootstrap while L4 cursor replay remains unverified.
+
 ## 0.1.0 (2026-12-06)
 
 The first version on crates.io, and the first under this name. It replaces the internal `ext-hydromancer` 0.1 and `out-hydromancer-rs` 0.2, which were never published; the changes below are against `out-hydromancer-rs` 0.2.

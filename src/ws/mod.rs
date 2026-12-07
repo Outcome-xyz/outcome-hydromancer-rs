@@ -6,17 +6,23 @@
 //! a disconnect missed; [`Hip4Supervisor`] does the same for
 //! `hip4MarketEvents`. Call `next` in a loop on either. The wire messages are
 //! in [`crate::messages`] and [`crate::events`].
+//! [`L4Session`] reads order updates and optional perp prices on one socket.
+//! It exposes original application payloads and requires bootstrap after any gap.
 //!
 //! [`Connector`] and [`Transport`] abstract the socket, so a supervisor can
 //! run over another WebSocket library or a scripted fake in tests.
 
 mod error;
 mod hip4;
+mod l4;
 mod protocol;
 mod stream;
 mod supervisor;
 
 pub use error::{Error, Result};
 pub use hip4::{Hip4Config, Hip4GapReason, Hip4Output, Hip4Supervisor};
-pub use stream::{Connector, Incoming, Transport, TungsteniteConnector, TungsteniteTransport};
+pub use l4::{L4Change, L4Channel, L4Config, L4Diff, L4Event, L4Gap, L4Session, L4Side, L4Update};
+pub use stream::{
+    Connector, Incoming, RawIncoming, Transport, TungsteniteConnector, TungsteniteTransport,
+};
 pub use supervisor::{Config, FillError, GapFiller, GapReason, NoGapFill, Output, Supervisor};

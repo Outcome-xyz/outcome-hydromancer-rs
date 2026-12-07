@@ -60,13 +60,26 @@ impl RateLimitRetry {
             return None;
         }
         let delay = match failure.retry_after.or(failure.body_retry_after) {
-            Some(secs) => Duration::from_secs(secs) + jitter(self.max_jitter),
+            Some(wait) => wait.saturating_add(jitter(self.max_jitter)),
             None => BACKOFF_START
                 .saturating_mul(2u32.saturating_pow(retries))
                 .min(BACKOFF_CAP),
         };
-        (elapsed + delay <= self.budget).then_some(delay)
+        (elapsed.saturating_add(delay) <= self.budget).then_some(delay)
     }
+}
+
+fn retry_after_delay(header: &str) -> Option<Duration> {
+    let header = header.trim();
+    if let Ok(seconds) = header.parse() {
+        return Some(Duration::from_secs(seconds));
+    }
+    let deadline = httpdate::parse_http_date(header).ok()?;
+    Some(
+        deadline
+            .duration_since(SystemTime::now())
+            .unwrap_or_default(),
+    )
 }
 
 fn jitter(max: Duration) -> Duration {
@@ -85,8 +98,8 @@ fn jitter(max: Duration) -> Duration {
 #[derive(Debug)]
 pub(crate) struct HttpFailure {
     pub status: StatusCode,
-    pub retry_after: Option<u64>,
-    pub body_retry_after: Option<u64>,
+    pub retry_after: Option<Duration>,
+    pub body_retry_after: Option<Duration>,
     pub correlation_id: Option<String>,
     pub limit: Option<String>,
     pub remaining: Option<String>,
@@ -97,32 +110,39 @@ pub(crate) struct HttpFailure {
 }
 
 impl HttpFailure {
-    pub fn new(status: StatusCode, headers: &HeaderMap, body: &str) -> Self {
+    pub fn new(status: StatusCode, headers: &HeaderMap, body: &str, key: &str) -> Self {
+        let safe = |text: &&str| !crate::network::echoes_key(text.as_bytes(), key);
         let header = |name: &str| {
             headers
                 .get(name)
                 .and_then(|value| value.to_str().ok())
-                .map(str::to_string)
+                .filter(safe)
         };
         let json = serde_json::from_str::<Value>(body).ok();
         Self {
             status,
-            retry_after: header("retry-after").and_then(|value| value.trim().parse().ok()),
+            retry_after: header("retry-after").and_then(retry_after_delay),
             body_retry_after: json
                 .as_ref()
                 .and_then(|json| json.get("retryAfterSecs"))
-                .and_then(Value::as_u64),
+                .and_then(Value::as_u64)
+                .map(Duration::from_secs),
             correlation_id: json
                 .as_ref()
                 .and_then(|json| json.get("correlationId"))
                 .and_then(Value::as_str)
-                .map(str::to_string),
-            limit: header("x-ratelimit-limit"),
-            remaining: header("x-ratelimit-remaining"),
-            cost: header("x-ratelimit-cost"),
-            reset: header("x-ratelimit-reset"),
-            known_gap: header("x-hydromancer-known-gap"),
-            body: body.chars().take(BODY_LOG_CHARS).collect(),
+                .filter(safe)
+                .map(str::to_owned),
+            limit: header("x-ratelimit-limit").map(str::to_owned),
+            remaining: header("x-ratelimit-remaining").map(str::to_owned),
+            cost: header("x-ratelimit-cost").map(str::to_owned),
+            reset: header("x-ratelimit-reset").map(str::to_owned),
+            known_gap: header("x-hydromancer-known-gap").map(str::to_owned),
+            body: if safe(&body) {
+                body.chars().take(BODY_LOG_CHARS).collect()
+            } else {
+                "[REDACTED]".into()
+            },
         }
     }
 
@@ -133,7 +153,7 @@ impl HttpFailure {
             status = self.status.as_u16(),
             attempt,
             retry_in_ms = retry_in.map(|delay| u64::try_from(delay.as_millis()).unwrap_or(u64::MAX)),
-            retry_after = self.retry_after.or(self.body_retry_after),
+            retry_after = self.retry_after.or(self.body_retry_after).map(|wait| wait.as_secs()),
             correlation_id = self.correlation_id.as_deref(),
             ratelimit_limit = self.limit.as_deref(),
             ratelimit_remaining = self.remaining.as_deref(),
@@ -166,12 +186,12 @@ mod tests {
         max_jitter: Duration::ZERO,
     };
 
-    fn failure(status: u16, headers: &[(&'static str, &'static str)], body: &str) -> HttpFailure {
+    fn failure(status: u16, headers: &[(&'static str, &str)], body: &str) -> HttpFailure {
         let mut map = HeaderMap::new();
         for (name, value) in headers {
-            map.insert(*name, HeaderValue::from_static(value));
+            map.insert(*name, HeaderValue::from_str(value).unwrap());
         }
-        HttpFailure::new(StatusCode::from_u16(status).unwrap(), &map, body)
+        HttpFailure::new(StatusCode::from_u16(status).unwrap(), &map, body, "")
     }
 
     #[test]
@@ -181,6 +201,14 @@ mod tests {
             NO_JITTER.delay(&limited, 0, Duration::ZERO),
             Some(Duration::from_secs(7))
         );
+    }
+
+    #[test]
+    fn retry_after_http_date_can_exceed_the_budget() {
+        let after = SystemTime::now() + Duration::from_mins(30);
+        let date = httpdate::fmt_http_date(after);
+        let limited = failure(429, &[("retry-after", &date)], r#"{"retryAfterSecs":0}"#);
+        assert_eq!(NO_JITTER.delay(&limited, 0, Duration::ZERO), None);
     }
 
     #[test]

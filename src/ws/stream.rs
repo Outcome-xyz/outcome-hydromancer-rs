@@ -13,7 +13,7 @@ use std::time::Duration;
 
 use futures_util::{SinkExt, StreamExt};
 use tokio::net::TcpStream;
-use tokio_tungstenite::tungstenite::Message;
+use tokio_tungstenite::tungstenite::{Bytes, Message, protocol::WebSocketConfig};
 use tokio_tungstenite::{MaybeTlsStream, WebSocketStream};
 
 use crate::messages::{PerpPricesSubscribe, PerpPricesUnsubscribe, ServerMessage, pong_payload};
@@ -31,6 +31,16 @@ pub enum Incoming {
     Closed(Option<String>),
 }
 
+/// One application message, protocol heartbeat, or disconnect.
+pub enum RawIncoming {
+    /// Original text or binary payload after WebSocket reassembly.
+    Data(Bytes),
+    /// A native WebSocket ping or pong. The transport handles the pong.
+    Heartbeat,
+    /// The socket closed.
+    Closed,
+}
+
 /// A connected socket. Abstracted so the session logic is testable without
 /// a network.
 pub trait Transport: Send {
@@ -38,6 +48,17 @@ pub trait Transport: Send {
     fn send(&mut self, text: String) -> impl Future<Output = Result<()>> + Send;
     /// Wait for the next message.
     fn recv(&mut self) -> impl Future<Output = Result<Incoming>> + Send;
+    /// Receive one application message as bytes. Transports that accept
+    /// binary payloads should override this to bypass text validation.
+    fn recv_raw(&mut self) -> impl Future<Output = Result<RawIncoming>> + Send {
+        async {
+            Ok(match self.recv().await? {
+                Incoming::Text(text) => RawIncoming::Data(text.into()),
+                Incoming::Pong => RawIncoming::Heartbeat,
+                Incoming::Closed(_) => RawIncoming::Closed,
+            })
+        }
+    }
     /// Close the connection.
     fn close(&mut self) -> impl Future<Output = Result<()>> + Send;
     /// WebSocket ping frame; the reply surfaces as [`Incoming::Pong`].
@@ -53,6 +74,15 @@ pub trait Connector: Send {
     type Transport: Transport;
     /// Open a connection to `url`.
     fn connect(&mut self, url: &str) -> impl Future<Output = Result<Self::Transport>> + Send;
+    /// Open a connection with a frame and message limit. Custom connectors
+    /// should override this to enforce the limit before allocating payloads.
+    fn connect_bounded(
+        &mut self,
+        url: &str,
+        _max_message_bytes: usize,
+    ) -> impl Future<Output = Result<Self::Transport>> + Send {
+        self.connect(url)
+    }
 }
 
 /// A `tokio-tungstenite` socket over rustls.
@@ -88,6 +118,26 @@ impl Transport for TungsteniteTransport {
         }
     }
 
+    async fn recv_raw(&mut self) -> Result<RawIncoming> {
+        check_wire_logging()?;
+        loop {
+            match self.socket.next().await {
+                None | Some(Ok(Message::Close(_))) => return Ok(RawIncoming::Closed),
+                Some(Err(error)) => return Err(error.into()),
+                Some(Ok(Message::Text(text))) => {
+                    return Ok(RawIncoming::Data(text.into()));
+                }
+                Some(Ok(Message::Binary(bytes))) => return Ok(RawIncoming::Data(bytes)),
+                Some(Ok(Message::Ping(_))) => {
+                    self.socket.flush().await?;
+                    return Ok(RawIncoming::Heartbeat);
+                }
+                Some(Ok(Message::Pong(_))) => return Ok(RawIncoming::Heartbeat),
+                Some(Ok(Message::Frame(_))) => {}
+            }
+        }
+    }
+
     async fn close(&mut self) -> Result<()> {
         Ok(self.socket.close(None).await?)
     }
@@ -117,16 +167,51 @@ impl Connector for TungsteniteConnector {
     type Transport = TungsteniteTransport;
 
     async fn connect(&mut self, url: &str) -> Result<TungsteniteTransport> {
+        self.open(url, None).await
+    }
+
+    async fn connect_bounded(
+        &mut self,
+        url: &str,
+        max_message_bytes: usize,
+    ) -> Result<TungsteniteTransport> {
+        check_wire_logging()?;
+        let config = WebSocketConfig::default()
+            .max_message_size(Some(max_message_bytes))
+            .max_frame_size(Some(max_message_bytes));
+        self.open(url, Some(config)).await
+    }
+}
+
+impl TungsteniteConnector {
+    async fn open(
+        &self,
+        url: &str,
+        config: Option<WebSocketConfig>,
+    ) -> Result<TungsteniteTransport> {
         let connector =
             tokio_tungstenite::Connector::Rustls(std::sync::Arc::new(crate::tls::client_config()));
         let (socket, _response) = tokio::time::timeout(
             self.connect_timeout,
-            tokio_tungstenite::connect_async_tls_with_config(url, None, false, Some(connector)),
+            tokio_tungstenite::connect_async_tls_with_config(url, config, false, Some(connector)),
         )
         .await
         .map_err(|_| Error::Timeout("websocket connect"))??;
         Ok(TungsteniteTransport { socket })
     }
+}
+
+// These targets in tungstenite emit the upgrade request, data, and close
+// reasons before the SDK has access to them. Leave global logger setup to
+// the application and refuse reads when those targets are enabled.
+fn check_wire_logging() -> Result<()> {
+    if log::log_enabled!(target: "tungstenite::handshake::client", log::Level::Trace)
+        || log::log_enabled!(target: "tungstenite::protocol", log::Level::Debug)
+        || log::log_enabled!(target: "tungstenite::protocol::frame", log::Level::Trace)
+    {
+        return Err(Error::WireLogging);
+    }
+    Ok(())
 }
 
 /// One `perpPrices` connection, without reconnect.

@@ -44,6 +44,10 @@ pub enum Error {
     #[error("incomplete result: {0}")]
     Incomplete(String),
 
+    /// The upstream response echoed the API key and was withheld.
+    #[error("Hydromancer credential echo omitted")]
+    CredentialEcho,
+
     /// A response body that is not the JSON shape the endpoint documents.
     #[error("JSON: {0}")]
     Json(#[from] serde_json::Error),
@@ -58,7 +62,7 @@ impl From<reqwest::Error> for Error {
         if error.is_timeout() {
             Self::Timeout
         } else {
-            Self::Http(error)
+            Self::Http(error.without_url())
         }
     }
 }

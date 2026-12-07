@@ -10,7 +10,7 @@ use std::sync::Arc;
 use std::time::{Duration, Instant};
 
 use reqwest::StatusCode;
-use reqwest::header::HeaderMap;
+use reqwest::header::{HeaderMap, HeaderValue, RETRY_AFTER};
 use serde::de::DeserializeOwned;
 use serde_json::{Value, json};
 
@@ -25,6 +25,7 @@ mod blocking;
 mod client;
 #[cfg(feature = "hyperliquid-compat")]
 mod compat;
+mod executions;
 mod history;
 mod retry;
 
@@ -32,6 +33,7 @@ mod retry;
 pub use blocking::BlockingClient;
 #[cfg(feature = "client")]
 pub use client::Client;
+pub use executions::{ExecutionHistoryRequest, ExecutionPage};
 pub use retry::RateLimitRetry;
 
 /// Default bound on one request, from connecting to the end of the body.
@@ -61,6 +63,7 @@ pub(crate) struct Settings {
     pub(crate) retry: RateLimitRetry,
     pub(crate) observer: Arc<dyn Observer>,
     pub(crate) timeout: Duration,
+    pub(crate) deadline: Option<Instant>,
     pub(crate) response_limit: u64,
 }
 
@@ -82,18 +85,32 @@ impl Settings {
             retry: RateLimitRetry::default(),
             observer: Arc::new(NoopObserver),
             timeout: DEFAULT_TIMEOUT,
+            deadline: None,
             response_limit: DEFAULT_RESPONSE_LIMIT,
         })
     }
 
-    /// Report one attempt and turn its response into a value, or into the
-    /// non-2xx failure the retry policy judges.
+    /// The remaining per-attempt timeout, capped by the caller's deadline.
+    pub(crate) fn attempt_timeout(&self) -> Result<Duration> {
+        match self.deadline {
+            Some(deadline) => {
+                let left = deadline.saturating_duration_since(Instant::now());
+                if left.is_zero() {
+                    return Err(Error::Timeout);
+                }
+                Ok(left.min(self.timeout))
+            }
+            None => Ok(self.timeout),
+        }
+    }
+
+    /// Report one attempt and inspect non-2xx responses for retry guidance.
     pub(crate) fn settle(
         &self,
         kind: &str,
         started: Instant,
-        response: Result<RawResponse>,
-    ) -> Result<std::result::Result<Value, HttpFailure>> {
+        response: Result<RawExchange>,
+    ) -> Result<(RawExchange, Option<HttpFailure>)> {
         let result = match &response {
             Err(Error::Timeout) => CallResult::Timeout,
             Err(_) => CallResult::Failed,
@@ -104,12 +121,23 @@ impl Settings {
         self.observer
             .on_call(&Call::new(kind, result, started.elapsed()));
         let raw = response?;
-        if raw.status.is_success() {
-            Ok(Ok(serde_json::from_slice(&raw.body)?))
-        } else {
+        let failure = (!raw.status.is_success()).then(|| {
             let body = String::from_utf8_lossy(&raw.body);
-            Ok(Err(HttpFailure::new(raw.status, &raw.headers, &body)))
-        }
+            HttpFailure::new(raw.status, &raw.headers, &body, &self.key)
+        });
+        Ok((raw, failure))
+    }
+
+    pub(crate) fn retry_delay(
+        &self,
+        failure: &HttpFailure,
+        retries: u32,
+        elapsed: Duration,
+    ) -> Option<Duration> {
+        self.retry.delay(failure, retries, elapsed).filter(|delay| {
+            self.deadline
+                .is_none_or(|deadline| *delay < deadline.saturating_duration_since(Instant::now()))
+        })
     }
 
     /// Report a failed read and hand the error back.
@@ -119,11 +147,71 @@ impl Settings {
     }
 }
 
-/// One HTTP response, body read within the size limit.
-pub(crate) struct RawResponse {
+/// Final attempt of a bounded `/info` read, including non-2xx responses.
+///
+/// The bodies are exact HTTP payload bytes. They can contain upstream data
+/// unsuitable for logs. The request body excludes authentication headers.
+pub struct RawResponse {
+    /// HTTP status of the final attempt.
+    pub status: StatusCode,
+    /// Original `Retry-After` header bytes, when present.
+    pub retry_after: Option<Vec<u8>>,
+    /// Exact JSON request bytes written on every attempt.
+    pub request: Vec<u8>,
+    /// Original response body bytes.
+    pub body: Vec<u8>,
+}
+
+impl RawResponse {
+    /// Borrow the original response bytes after checking for a 2xx status.
+    ///
+    /// # Errors
+    ///
+    /// [`Error::Status`] for a non-2xx receipt, with upstream text omitted.
+    pub fn success_body(&self) -> Result<&[u8]> {
+        if !self.status.is_success() {
+            return Err(Error::Status {
+                status: self.status,
+                correlation_id: None,
+                body: String::new(),
+            });
+        }
+        Ok(&self.body)
+    }
+}
+
+impl std::fmt::Debug for RawResponse {
+    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        formatter
+            .debug_struct("RawResponse")
+            .field("status", &self.status)
+            .field("request_bytes", &self.request.len())
+            .field("response_bytes", &self.body.len())
+            .finish_non_exhaustive()
+    }
+}
+
+pub(crate) struct RawExchange {
     pub(crate) status: StatusCode,
     pub(crate) headers: HeaderMap,
     pub(crate) body: Vec<u8>,
+}
+
+impl RawExchange {
+    fn receipt(self, request: Vec<u8>, key: &str) -> Result<RawResponse> {
+        let retry_after = self.headers.get(RETRY_AFTER).map(HeaderValue::as_bytes);
+        if crate::network::echoes_key(&self.body, key)
+            || retry_after.is_some_and(|header| crate::network::echoes_key(header, key))
+        {
+            return Err(Error::CredentialEcho);
+        }
+        Ok(RawResponse {
+            status: self.status,
+            retry_after: retry_after.map(<[u8]>::to_vec),
+            request,
+            body: self.body,
+        })
+    }
 }
 
 /// The `type` of an `/info` body, for metrics and failure reports.
@@ -317,18 +405,14 @@ impl ById {
         let batches = ids
             .chunks(batch)
             .map(|chunk| {
-                let mut payload = json!({"type": kind});
-                for key in ["outcome_ids", "question_ids"] {
-                    let of_key: Vec<u64> = chunk
+                let by_key = |key| {
+                    chunk
                         .iter()
                         .filter(|(k, _)| *k == key)
                         .map(|(_, id)| *id)
-                        .collect();
-                    if !of_key.is_empty() {
-                        payload[key] = of_key.into();
-                    }
-                }
-                payload
+                        .collect::<Vec<_>>()
+                };
+                by_id_payload(kind, &by_key("outcome_ids"), &by_key("question_ids"))
             })
             .collect();
         Self {
@@ -358,6 +442,34 @@ impl Plan for ById {
     fn finish(self) -> Result<Outcomes> {
         Ok(self.held)
     }
+}
+
+fn by_id_payload(kind: &str, outcome_ids: &[u64], question_ids: &[u64]) -> Value {
+    let mut payload = json!({"type": kind});
+    if !outcome_ids.is_empty() {
+        payload["outcome_ids"] = json!(outcome_ids);
+    }
+    if !question_ids.is_empty() {
+        payload["question_ids"] = json!(question_ids);
+    }
+    payload
+}
+
+fn by_id_raw_payload(
+    kind: &str,
+    limit: usize,
+    outcomes: &[u64],
+    questions: &[u64],
+) -> Result<Value> {
+    let count = outcomes.len().saturating_add(questions.len());
+    if !(1..=limit).contains(&count) {
+        return Err(Error::InvalidRequest(format!(
+            "{kind} requires 1..={limit} ids"
+        )));
+    }
+    let mut payload = by_id_payload(kind, outcomes, questions);
+    payload["kind"] = json!("all");
+    Ok(payload)
 }
 
 fn decode<T: DeserializeOwned>(value: Value) -> Result<T> {

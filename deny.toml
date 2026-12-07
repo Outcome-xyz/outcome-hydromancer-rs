@@ -23,6 +23,11 @@ allow = ["MIT", "Apache-2.0", "BSD-3-Clause", "ISC", "Unicode-3.0", "Zlib"]
 crate = "webpki-roots"
 allow = ["CDLA-Permissive-2.0"]
 
+# The snapshot decoder uses libzstd, including code under BSD-2-Clause.
+[[licenses.exceptions]]
+crate = "zstd-sys"
+allow = ["BSD-2-Clause"]
+
 [bans]
 multiple-versions = "warn"
 wildcards = "deny"

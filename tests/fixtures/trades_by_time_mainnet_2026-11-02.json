@@ -1,0 +1,71 @@
+{
+  "trades": [
+    {
+      "coin": "#232500",
+      "side": "A",
+      "px": "0.58",
+      "sz": "40",
+      "hash": "[REDACTED]",
+      "time": 1793603775198,
+      "tid": 139673491723218,
+      "users": [
+        "[REDACTED]",
+        "[REDACTED]"
+      ]
+    },
+    {
+      "coin": "#232500",
+      "side": "A",
+      "px": "0.57",
+      "sz": "40",
+      "hash": "[REDACTED]",
+      "time": 1793603775198,
+      "tid": 819780202835642,
+      "users": [
+        "[REDACTED]",
+        "[REDACTED]"
+      ]
+    },
+    {
+      "coin": "#232500",
+      "side": "A",
+      "px": "0.713",
+      "sz": "15",
+      "hash": "[REDACTED]",
+      "time": 1793603790908,
+      "tid": 1013827432909187,
+      "users": [
+        "[REDACTED]",
+        "[REDACTED]"
+      ]
+    },
+    {
+      "coin": "#232500",
+      "side": "B",
+      "px": "0.74",
+      "sz": "10",
+      "hash": "[REDACTED]",
+      "time": 1793603791111,
+      "tid": 1003492471673700,
+      "users": [
+        "[REDACTED]",
+        "[REDACTED]"
+      ]
+    },
+    {
+      "coin": "#232500",
+      "side": "B",
+      "px": "0.73",
+      "sz": "2",
+      "hash": "[REDACTED]",
+      "time": 1793603793596,
+      "tid": 799078180602521,
+      "users": [
+        "[REDACTED]",
+        "[REDACTED]"
+      ]
+    }
+  ],
+  "hasMore": true,
+  "cursor": "1793603793596_1206126902_1"
+}
