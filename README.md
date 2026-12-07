@@ -43,6 +43,7 @@ The default build has no features: the response types and the `Network` endpoint
 | By-ID outcomes and perp price history with exact bytes | `registered_outcomes_by_id_raw`, `settled_outcomes_by_id_raw`, `perp_price_history_raw` |
 | Independent L4 snapshots | `l4_book`, `books::L4Snapshot::decode` |
 | Live L4 and perp prices on one socket | `ws::L4Session` |
+| Decode saved L4 and perp-price WebSocket payloads | `ws::L4Decoder` |
 | Live perp prices | `ws::Supervisor` |
 | Live HIP-4 registrations and settlements | `ws::Hip4Supervisor` |
 | `l2Book` order books | Types in `books`; run the socket yourself with `ws::Connector` |
@@ -179,6 +180,12 @@ Enable `ws` and one HTTP feature. Use one `books::L4BookRequest` for the two out
 The recorded mainnet L4 subscription verifies live frames and acknowledgements. A successful L4 resume from a committed cursor still needs provider wire evidence, including the replay coverage and the handoff to live frames. A replay or reconnect control therefore ends the session with a gap.
 
 Keep the `tungstenite` log target below debug level for authenticated L4 sessions. Its wire logging runs before the SDK can screen bytes and can print upgrade URLs and server echoes. The built-in bounded connector checks the application logger before opening and reading the socket.
+
+### Decode recorded payloads
+
+With the `ws` feature, `L4Decoder::new(&scope, Some(&["BTC"]))` decodes saved application payloads synchronously without a socket, API key, or async runtime. Use the same coin scopes as the capture and call `decode(&payload)` in receive order. Use `L4Decoder::with_message_limit` when the capture used a custom byte limit.
+
+Create a decoder at the start of each recorded connection and replace it at every connection boundary. Sequences start at one on each channel. A gap ends the decoder. Your application uses the journal's connection boundaries, aligns snapshots, and compares checkpoints.
 
 ## What the client guarantees
 
