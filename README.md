@@ -54,7 +54,7 @@ Use Rust 1.94.1 or later. For async HTTP reads, add this to your `Cargo.toml`:
 
 ```toml
 [dependencies]
-outcome-hydromancer-rs = { version = "0.1.0", features = ["client"] }
+outcome-hydromancer-rs = { version = "0.2.0", features = ["client"] }
 tokio = { version = "1", features = ["macros", "rt-multi-thread"] }
 ```
 
@@ -81,7 +81,7 @@ To try this in a fresh project, create a binary and add the client:
 ```sh
 cargo new hydromancer-quickstart
 cd hydromancer-quickstart
-cargo add outcome-hydromancer-rs@0.1.0 --features client
+cargo add outcome-hydromancer-rs@0.2.0 --features client
 cargo add tokio --features macros,rt-multi-thread
 ```
 
@@ -198,7 +198,7 @@ Create a decoder at the start of each recorded connection and replace it at ever
 
 ## Status
 
-- Version 0.1.0, before 1.0: minor versions may change the API. See the [changelog](CHANGELOG.md).
+- Version 0.2.0. Before 1.0, minor versions may change the API. See the [changelog](CHANGELOG.md).
 - `Network::Testnet` exists, but Hydromancer testnet did not serve `perpPrices` when last checked, so the live checks cover mainnet only.
 
 ## Development
