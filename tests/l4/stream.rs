@@ -5,9 +5,8 @@ use std::future::{Future, ready};
 use std::time::Duration;
 
 use futures_util::{SinkExt, StreamExt};
-use outcome_hydromancer_rs::books::L4BookRequest;
 use outcome_hydromancer_rs::ws::{
-    Connector, Error, Incoming, L4Change, L4Channel, L4Config, L4Diff, L4Event, L4Gap, L4Session,
+    Connector, Error, Incoming, L4Channel, L4Config, L4Decoder, L4Diff, L4Event, L4Gap, L4Session,
     RawIncoming, Result as WsResult, Transport, TungsteniteConnector,
 };
 use serde_json::{Value, json};
@@ -17,26 +16,9 @@ use tokio_tungstenite::tungstenite::{
     protocol::{CloseFrame, frame::coding::CloseCode},
 };
 
+use super::frames::{COINS, REAL_L4, book, price, recorded_excerpt, scope};
+
 const KEY: &str = "mock+key/secret";
-const REAL_L4: &str = include_str!("../fixtures/l4/updates_mainnet_2026-11-26.jsonl");
-const COINS: [&str; 2] = ["#459130", "#459131"];
-
-fn scope() -> L4BookRequest {
-    L4BookRequest::new(COINS).unwrap()
-}
-
-fn book() -> &'static str {
-    REAL_L4.lines().nth(2).unwrap()
-}
-
-fn price(seq: u64) -> String {
-    json!({
-        "type":"perpPrices","channel":"perpPrices","seq":seq,"cursor":"price:opaque+/==",
-        "data":{"height":42,"timestamp":1795704813099u64,"prices":[{
-            "time":1795704813099u64,"blockNumber":42,"dex":"hyperliquid","coin":"BTC","markPx":"78340.00"
-        }]}
-    }).to_string()
-}
 
 async fn serve_both_channels(listener: TcpListener) {
     let (socket, _) = listener.accept().await.unwrap();
@@ -200,38 +182,14 @@ async fn session(frames: &[&[u8]]) -> L4Session<Script> {
 }
 
 #[tokio::test]
-async fn recorded_diff_variants_preserve_order_and_exact_fields() {
-    let mut data = Vec::new();
-    for (index, line) in REAL_L4.lines().skip(3).enumerate() {
-        let mut frame: Value = serde_json::from_str(line).unwrap();
-        // The fixture omits intervening heartbeat and data messages.
-        frame["seq"] = json!(index + 1);
-        data.push(serde_json::to_vec(&frame).unwrap());
-    }
-    let frames: Vec<_> = data.iter().map(Vec::as_slice).collect();
+async fn session_and_offline_decoder_agree_on_recorded_payloads() {
+    let excerpt = recorded_excerpt();
+    let frames: Vec<_> = excerpt.iter().map(Vec::as_slice).collect();
     let mut session = session(&frames).await;
-    for (index, bytes) in frames.iter().enumerate() {
-        let L4Event::BookUpdates(update) =
-            session.next(|raw| assert_eq!(&raw, bytes)).await.unwrap()
-        else {
-            panic!("expected L4 block")
-        };
-        let observed: Value = serde_json::from_slice(bytes).unwrap();
-        let diffs = observed["data"]["diffs"].as_array().unwrap();
-        assert_eq!(update.diffs.len(), diffs.len());
-        for (parsed, raw) in update.diffs.iter().zip(diffs) {
-            assert_eq!(parsed.oid, raw["oid"].as_u64().unwrap());
-            assert_eq!(parsed.coin, raw["coin"].as_str().unwrap());
-        }
-        match (&update.diffs[0].change, index) {
-            (L4Change::Remove, 0) => {}
-            (L4Change::New { px, sz, .. }, 1) => {
-                assert_eq!(*px, diffs[0]["px"].as_str().unwrap());
-                assert_eq!(*sz, diffs[0]["sz"].as_str().unwrap());
-            }
-            (L4Change::Update { sz }, 2) => assert_eq!(*sz, diffs[0]["sz"].as_str().unwrap()),
-            (diff, _) => panic!("unexpected diff {diff:?}"),
-        }
+    let mut decoder = L4Decoder::new(&scope(), Some(&["BTC"])).unwrap();
+    for bytes in frames {
+        let live = session.next(|raw| assert_eq!(raw, bytes)).await.unwrap();
+        assert_eq!(decoder.decode(bytes).unwrap(), live);
     }
 }
 
