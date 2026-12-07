@@ -1,10 +1,8 @@
 //! The recorded binary snapshot and decoder resource limits.
 
-#![cfg(any(feature = "client", feature = "blocking"))]
-
 use outcome_hydromancer_rs::books::{L4BookRequest, L4Snapshot, L4SnapshotError, L4SnapshotLimits};
 
-const OBSERVED: &[u8] = include_bytes!("fixtures/l4_snapshot_mainnet_2026-11-07.bin");
+const OBSERVED: &[u8] = include_bytes!("../fixtures/l4/snapshot_mainnet_2026-11-07.bin");
 const USER: &str = "0x0000000000000000000000000000000000000001";
 
 fn order(data: &mut Vec<u8>, oid: u64, px: &str) {

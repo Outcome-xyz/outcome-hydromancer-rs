@@ -23,6 +23,10 @@ outcome-markets venue="": _key
 outcome-events venue="": _key
     cargo run --locked --quiet --features ws --example outcome_events -- {{venue}}
 
+# Read-only live check for binary L4 snapshots and same-socket L4 and BTC prices.
+l4-check: _key
+    cargo test --locked --features client,ws --test mainnet l4::l4_and_perp_prices_share_a_socket_with_independent_snapshots -- --ignored --exact
+
 [private]
 _key:
     @[[ -n "${HYDROMANCER_API_KEY:-}" ]] || { print -u2 "missing  HYDROMANCER_API_KEY"; exit 1; }

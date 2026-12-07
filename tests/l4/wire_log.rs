@@ -1,7 +1,5 @@
 //! Check credential safety with a process-wide WebSocket dependency logger.
 
-#![cfg(feature = "ws")]
-
 use outcome_hydromancer_rs::books::L4BookRequest;
 use outcome_hydromancer_rs::ws::{Error, L4Config, L4Session, TungsteniteConnector};
 

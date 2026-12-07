@@ -14,7 +14,7 @@ use serde_json::{Value, json};
 
 const KEY: &str = "mock-test-key";
 #[cfg(feature = "client")]
-const BOOK: &[u8] = include_bytes!("fixtures/l4_snapshot_mainnet_2026-11-07.bin");
+const BOOK: &[u8] = include_bytes!("fixtures/l4/snapshot_mainnet_2026-11-07.bin");
 #[cfg(feature = "blocking")]
 const TRADES: &[u8] = include_bytes!("fixtures/trades_by_time_mainnet_2026-11-02.json");
 const LIMITED: (&str, &[u8]) = (

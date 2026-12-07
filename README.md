@@ -203,6 +203,7 @@ just test     # unit, integration and doc tests, offline
 just coverage # line coverage and a local HTML report
 just ci       # fmt, clippy, docs, feature combinations, MSRV, deny, package
 just live     # read-only checks against mainnet; needs HYDROMANCER_API_KEY
+just mainnet::l4-check  # run only the L4 mainnet check
 just doctor   # check the tools the recipes need
 ```
 

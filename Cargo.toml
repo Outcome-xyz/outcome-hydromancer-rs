@@ -60,6 +60,12 @@ tokio = { version = "1", features = ["io-util", "macros", "net", "rt", "rt-multi
 tracing = "0.1"
 tracing-subscriber = { version = "0.3", features = ["json"] }
 
+# This check installs a process-wide logger that would affect other tests.
+[[test]]
+name = "l4_wire_log"
+path = "tests/l4/wire_log.rs"
+required-features = ["ws"]
+
 [[example]]
 name = "price_history"
 required-features = ["client"]

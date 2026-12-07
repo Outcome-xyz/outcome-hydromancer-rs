@@ -1,7 +1,5 @@
 //! L4 streaming over scripted transports and a local WebSocket server.
 
-#![cfg(feature = "ws")]
-
 use std::collections::VecDeque;
 use std::future::{Future, ready};
 use std::time::Duration;
@@ -20,7 +18,7 @@ use tokio_tungstenite::tungstenite::{
 };
 
 const KEY: &str = "mock+key/secret";
-const REAL_L4: &str = include_str!("fixtures/l4_ws_mainnet_2026-11-26.jsonl");
+const REAL_L4: &str = include_str!("../fixtures/l4/updates_mainnet_2026-11-26.jsonl");
 const COINS: [&str; 2] = ["#459130", "#459131"];
 
 fn scope() -> L4BookRequest {

@@ -16,6 +16,7 @@ Install `rustup`, [`just`](https://just.systems), `zsh` and a C compiler (`aws-l
 | `just security` | `cargo-deny`, `cargo audit` and a Gitleaks scan of the history. |
 | `just live` | The ignored live tests. Read-only, about 4 minutes; needs `HYDROMANCER_API_KEY`. The testnet test runs only when `HYDROMANCER_API_KEY_TESTNET` is set. Local only: CI holds no API key. |
 | `just mainnet::…` | Read-only demos against mainnet (`price-history`, `price-stream`, `outcome-markets`, `outcome-events`); need `HYDROMANCER_API_KEY`. |
+| `just mainnet::l4-check` | The focused L4 mainnet check. Reads two independent snapshots and streams L4 and BTC prices on one socket. Needs `HYDROMANCER_API_KEY`. |
 
 `just publish-check` packages the crate, so it fails on uncommitted changes. Commit first, or run `cargo publish --dry-run --allow-dirty`.
 
@@ -31,7 +32,8 @@ Hydromancer's documentation does not always match what the API returns. When you
 | --- | --- |
 | `#[cfg(test)] mod tests` in `src/` | Unit tests that need private items, at the bottom of the file they test |
 | `tests/books.rs`, `tests/events.rs`, `tests/network.rs`, `tests/http_error_log.rs`, `tests/hyperliquid_compat.rs` | Offline tests through the public API: decoding recorded frames, URLs, error logs, and the `compat` renderers with their `outcome-hip4` parity |
-| `tests/mainnet/` | Live mainnet checks, one module per area (`prices`, `streams`, `books`, `outcome_meta`, `typed_reads`); ignored by default, run by `just live` |
+| `tests/l4/` | Offline L4 snapshot and WebSocket tests. The wire logging check runs in its own test binary because it installs a process-wide logger. |
+| `tests/mainnet/` | Live mainnet checks, one module per area (`prices`, `streams`, `books`, `l4`, `outcome_meta`, `typed_reads`); ignored by default, run by `just live` |
 | `tests/testnet.rs` | The live testnet check |
 | `tests/common/` | Helpers shared by the test programs |
 | `tests/fixtures/` | Recorded responses |
@@ -40,8 +42,8 @@ The minimum Rust version (1.94.1, as in `outcome-hyperliquid-rs`) applies to the
 
 The L4 and execution fixtures came from Outcast's local captures.
 
-- `l4_snapshot_mainnet_2026-11-07.bin` is the recorded public market response for `#283600`. It contains no HTTP headers or credentials.
-- `l4_ws_mainnet_2026-11-26.jsonl` contains selected L4 messages from `sports-mainnet-45913-reviewed-20261126T145311Z.sqlite`. Session and client IDs were removed and account addresses were replaced with test addresses. This recording covers a fresh subscription.
+- `tests/fixtures/l4/snapshot_mainnet_2026-11-07.bin` is the recorded public market response for `#283600`. It contains no HTTP headers or credentials.
+- `tests/fixtures/l4/updates_mainnet_2026-11-26.jsonl` contains selected L4 messages from `sports-mainnet-45913-reviewed-20261126T145311Z.sqlite`. Session and client IDs were removed and account addresses were replaced with test addresses. This recording covers a fresh subscription.
 - `trades_by_time_mainnet_2026-11-02.json` is a recorded `#232500` page from Outcast's `tests/fixtures/history/mainnet.json`, with addresses and hashes redacted.
 
 The fills envelope, mixed-channel flow, and disconnect and replay controls use offline mocks. They do not establish a provider L4 resume contract.

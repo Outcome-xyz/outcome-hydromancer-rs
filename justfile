@@ -4,7 +4,7 @@ set shell := ["zsh", "-cu"]
 # servers, except `live` and the `mainnet` module, which read Hydromancer
 # with your API keys. Nothing in this repository writes or signs.
 
-# Read-only demos against Hydromancer mainnet.
+# Read-only demos and focused checks against Hydromancer mainnet.
 mod mainnet
 
 # List the recipes.
