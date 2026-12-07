@@ -4,6 +4,8 @@ Notable changes to `outcome-hydromancer-rs`. Before 1.0, a minor version may bre
 
 ## Unreleased
 
+## 0.2.0 (2026-12-07)
+
 - Both HTTP clients expose `RawResponse` with the exact request and response bodies, HTTP status, and `Retry-After`. Set an absolute deadline with `with_deadline`. Redirects and retries outside the SDK's 429 policy are disabled so each receipt corresponds to its recorded request.
 - Add raw receipts for trades, fills, registered and settled outcomes by ID, and perp price history. Execution pages expose continuation tokens for caller-managed checkpoints.
 - Add `L4BookRequest` and a bounded binary snapshot decoder with the `client` and `blocking` features.
