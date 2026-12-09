@@ -153,6 +153,7 @@ impl Tracker {
             | ServerMessage::Pong
             | ServerMessage::Hip4MarketEvents(_)
             | ServerMessage::L2Book(_)
+            | ServerMessage::Bbo(_)
             | ServerMessage::Unknown => Ok(Vec::new()),
         }
     }

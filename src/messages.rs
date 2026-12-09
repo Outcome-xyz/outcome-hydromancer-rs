@@ -1,11 +1,11 @@
 //! WebSocket wire messages: the session control frames every channel
-//! shares, and the `perpPrices` and `l2Book` frames. HIP-4 market events are
+//! shares, and the `perpPrices`, `l2Book` and `bbo` frames. HIP-4 market events are
 //! in [`crate::events`]; order books in [`crate::books`].
 
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
-use crate::books::L2Book;
+use crate::books::{Bbo, L2Book};
 use crate::events::Hip4MarketEventsFrame;
 use crate::prices::PerpPriceRow;
 
@@ -410,6 +410,21 @@ pub struct L2BookFrame {
     pub data: Vec<L2Book>,
 }
 
+/// A `bbo` frame.
+#[derive(Debug, Clone, Deserialize, PartialEq, Eq)]
+pub struct BboFrame {
+    /// Per-connection sequence number, gap-free.
+    pub seq: u64,
+    /// `block:timestamp` of this update. Unlike `l2Book`, every frame
+    /// carries one (mainnet 2026-12-09; the docs show `"0"`).
+    #[serde(default)]
+    pub cursor: Option<String>,
+    /// The tops of book, one per coin. A per-coin subscription sends one
+    /// object; an array is accepted too.
+    #[serde(deserialize_with = "crate::de::one_or_many")]
+    pub data: Vec<Bbo>,
+}
+
 /// Every message the server can send on a perpPrices connection. Unknown
 /// types decode to `Unknown` and unknown fields are ignored, as the docs
 /// require of clients.
@@ -447,6 +462,9 @@ pub enum ServerMessage {
     #[serde(rename = "l2Book")]
     /// Live `l2Book` order books.
     L2Book(L2BookFrame),
+    #[serde(rename = "bbo")]
+    /// Best bid and ask of one coin.
+    Bbo(BboFrame),
     #[serde(other)]
     /// Any message type this crate does not know.
     Unknown,
