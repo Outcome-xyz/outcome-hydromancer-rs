@@ -495,6 +495,7 @@ impl<C: Connector> Hip4Supervisor<C> {
             ServerMessage::Pong
             | ServerMessage::PerpPrices(_)
             | ServerMessage::L2Book(_)
+            | ServerMessage::Bbo(_)
             | ServerMessage::Unknown => {}
         }
     }

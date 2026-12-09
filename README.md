@@ -47,6 +47,7 @@ The default build has no features: the response types and the `Network` endpoint
 | Live perp prices | `ws::Supervisor` |
 | Live HIP-4 registrations and settlements | `ws::Hip4Supervisor` |
 | `l2Book` order books | Types in `books`; run the socket yourself with `ws::Connector` |
+| `bbo` best bid and offer | `books::BboSubscription`, `messages::BboFrame`; run the socket yourself with `ws::Connector` |
 
 ## Add to a Rust project
 
@@ -156,7 +157,7 @@ When streaming:
 - **Match with a wildcard arm.** `Output` and `Hip4Output` are `#[non_exhaustive]`, so new outputs do not break your build.
 - **The connect URL carries the key.** Do not log it.
 
-`ws::Hip4Supervisor` works the same way for HIP-4 registrations and settlements. `l2Book` has types but no supervisor: each frame is a full book, so a reconnect needs no replay.
+`ws::Hip4Supervisor` works the same way for HIP-4 registrations and settlements. `l2Book` and `bbo` have types but no supervisor: each frame is complete, so a reconnect needs no replay. `bbo` sends nothing on subscribing, only when the best bid or ask changes.
 
 ## Keep exact HTTP receipts
 

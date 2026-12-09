@@ -1,0 +1,54 @@
+[
+  {
+    "type": "connected",
+    "clientId": "b485ca42-331d-4346-a7de-6889d8ecd3dc",
+    "sessionId": "76e1925e-3adf-4b90-afd0-c9f576000dd5"
+  },
+  {
+    "type": "error",
+    "message": "Subscription bboAll requires permission: ws:bboAll",
+    "requestId": "s:bbo:out",
+    "operation": "subscribe",
+    "subscription": {
+      "type": "bbo",
+      "venue": "out",
+      "marketTypes": [
+        "outcome"
+      ]
+    }
+  },
+  {
+    "type": "error",
+    "message": "Invalid address format",
+    "requestId": "mixed",
+    "operation": "subscribe",
+    "subscription": {
+      "type": "bbo",
+      "coin": "BTC",
+      "marketTypes": [
+        "perp"
+      ]
+    }
+  },
+  {
+    "type": "subscriptionUpdate",
+    "requestId": "u:bbo:out",
+    "operation": "unsubscribe",
+    "subscription": {
+      "marketTypes": [
+        "outcome"
+      ],
+      "type": "bbo",
+      "venue": "out"
+    },
+    "subscribed": [],
+    "failed": [],
+    "warnings": [
+      {
+        "code": "no_matching_subscription",
+        "message": "unsubscribe matched no bbo subscription on this connection; nothing was removed",
+        "coins": []
+      }
+    ]
+  }
+]

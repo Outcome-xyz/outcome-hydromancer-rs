@@ -4,6 +4,8 @@ Notable changes to `outcome-hydromancer-rs`. Before 1.0, a minor version may bre
 
 ## Unreleased
 
+- Add the `bbo` channel: `books::BboSubscription` builds per-coin and all-coins (`marketTypes`) requests, and `ServerMessage::Bbo` decodes frames into `messages::BboFrame` and `books::Bbo`, with an empty side as `None`. Frames are pinned against recorded mainnet sessions. The all-coins form needs Hydromancer's `bboAll` add-on.
+
 ## 0.2.0 (2026-12-07)
 
 - Both HTTP clients expose `RawResponse` with the exact request and response bodies, HTTP status, and `Retry-After`. Set an absolute deadline with `with_deadline`. Redirects and retries outside the SDK's 429 policy are disabled so each receipt corresponds to its recorded request.

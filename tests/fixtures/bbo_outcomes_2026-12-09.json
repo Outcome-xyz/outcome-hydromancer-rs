@@ -1,0 +1,251 @@
+[
+  {
+    "type": "connected",
+    "clientId": "f1d19810-f4ce-4ab4-9019-662a204a918c",
+    "sessionId": "bc7bb5b6-09c8-4e45-b7e7-9805b54974a9"
+  },
+  {
+    "type": "subscriptionUpdate",
+    "requestId": "s:#635610",
+    "operation": "subscribe",
+    "subscription": {
+      "coin": "#635610",
+      "type": "bbo"
+    },
+    "subscribed": [
+      "bbo"
+    ],
+    "failed": []
+  },
+  {
+    "type": "subscriptionUpdate",
+    "requestId": "s:#635611",
+    "operation": "subscribe",
+    "subscription": {
+      "coin": "#635611",
+      "type": "bbo"
+    },
+    "subscribed": [
+      "bbo"
+    ],
+    "failed": []
+  },
+  {
+    "type": "subscriptionUpdate",
+    "requestId": "s:#635570",
+    "operation": "subscribe",
+    "subscription": {
+      "coin": "#635570",
+      "type": "bbo"
+    },
+    "subscribed": [
+      "bbo"
+    ],
+    "failed": []
+  },
+  {
+    "type": "subscriptionUpdate",
+    "requestId": "s:#635571",
+    "operation": "subscribe",
+    "subscription": {
+      "coin": "#635571",
+      "type": "bbo"
+    },
+    "subscribed": [
+      "bbo"
+    ],
+    "failed": []
+  },
+  {
+    "type": "subscriptionUpdate",
+    "requestId": "s:#622900",
+    "operation": "subscribe",
+    "subscription": {
+      "coin": "#622900",
+      "type": "bbo"
+    },
+    "subscribed": [
+      "bbo"
+    ],
+    "failed": []
+  },
+  {
+    "type": "subscriptionUpdate",
+    "requestId": "s:#622901",
+    "operation": "subscribe",
+    "subscription": {
+      "coin": "#622901",
+      "type": "bbo"
+    },
+    "subscribed": [
+      "bbo"
+    ],
+    "failed": []
+  },
+  {
+    "type": "subscriptionUpdate",
+    "requestId": "s:#622890",
+    "operation": "subscribe",
+    "subscription": {
+      "coin": "#622890",
+      "type": "bbo"
+    },
+    "subscribed": [
+      "bbo"
+    ],
+    "failed": []
+  },
+  {
+    "type": "subscriptionUpdate",
+    "requestId": "s:#622880",
+    "operation": "subscribe",
+    "subscription": {
+      "coin": "#622880",
+      "type": "bbo"
+    },
+    "subscribed": [
+      "bbo"
+    ],
+    "failed": []
+  },
+  {
+    "type": "subscriptionUpdate",
+    "requestId": "s:#628630",
+    "operation": "subscribe",
+    "subscription": {
+      "coin": "#628630",
+      "type": "bbo"
+    },
+    "subscribed": [
+      "bbo"
+    ],
+    "failed": []
+  },
+  {
+    "type": "subscriptionUpdate",
+    "requestId": "s:#628631",
+    "operation": "subscribe",
+    "subscription": {
+      "coin": "#628631",
+      "type": "bbo"
+    },
+    "subscribed": [
+      "bbo"
+    ],
+    "failed": []
+  },
+  {
+    "type": "subscriptionUpdate",
+    "requestId": "s:#643190",
+    "operation": "subscribe",
+    "subscription": {
+      "coin": "#643190",
+      "type": "bbo"
+    },
+    "subscribed": [
+      "bbo"
+    ],
+    "failed": []
+  },
+  {
+    "type": "subscriptionUpdate",
+    "requestId": "s:#643191",
+    "operation": "subscribe",
+    "subscription": {
+      "coin": "#643191",
+      "type": "bbo"
+    },
+    "subscribed": [
+      "bbo"
+    ],
+    "failed": []
+  },
+  {
+    "type": "bbo",
+    "channel": "bbo",
+    "seq": 1,
+    "cursor": "1250989343:1796797404820",
+    "data": {
+      "coin": "#635571",
+      "time": 1796797404820,
+      "bbo": [
+        {
+          "px": "0.41887",
+          "sz": "477",
+          "n": 1
+        },
+        {
+          "px": "0.44683",
+          "sz": "361",
+          "n": 1
+        }
+      ]
+    }
+  },
+  {
+    "type": "bbo",
+    "channel": "bbo",
+    "seq": 2,
+    "cursor": "1250989343:1796797404820",
+    "data": {
+      "coin": "#635570",
+      "time": 1796797404820,
+      "bbo": [
+        {
+          "px": "0.55317",
+          "sz": "361",
+          "n": 1
+        },
+        {
+          "px": "0.58113",
+          "sz": "477",
+          "n": 1
+        }
+      ]
+    }
+  },
+  {
+    "type": "bbo",
+    "channel": "bbo",
+    "seq": 3,
+    "cursor": "1250989358:1796797405807",
+    "data": {
+      "coin": "#635570",
+      "time": 1796797405807,
+      "bbo": [
+        {
+          "px": "0.55318",
+          "sz": "137",
+          "n": 1
+        },
+        {
+          "px": "0.58112",
+          "sz": "69",
+          "n": 1
+        }
+      ]
+    }
+  },
+  {
+    "type": "bbo",
+    "channel": "bbo",
+    "seq": 4,
+    "cursor": "1250989358:1796797405807",
+    "data": {
+      "coin": "#635571",
+      "time": 1796797405807,
+      "bbo": [
+        {
+          "px": "0.41888",
+          "sz": "69",
+          "n": 1
+        },
+        {
+          "px": "0.44682",
+          "sz": "137",
+          "n": 1
+        }
+      ]
+    }
+  }
+]

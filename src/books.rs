@@ -1,13 +1,14 @@
-//! L4 snapshot requests and L2 book messages.
+//! L4 snapshot requests, and L2 book and best bid/offer messages.
 //!
 //! The `l2Book` channel carries the top levels of each
 //! coin's book, bids and asks. Every frame carries whole books, not diffs,
-//! so the latest frame for a coin is its current book.
+//! so the latest frame for a coin is its current book. The `bbo` channel
+//! carries only the best bid and ask, and only when either changes.
 //!
-//! The crate has no supervisor for this channel: a reconnect needs no replay,
-//! since the next frame is complete. Run it over a `ws::Connector` with
+//! The crate has no supervisor for these channels: a reconnect needs no
+//! replay, since the next frame is complete. Run them over a `ws::Connector` with
 //! [`network::ws_connect_url`](crate::network::ws_connect_url), send
-//! [`L2BookSubscription::subscribe`], decode incoming text as
+//! [`L2BookSubscription::subscribe`] or [`BboSubscription::subscribe`], decode incoming text as
 //! [`ServerMessage`](crate::messages::ServerMessage) and answer pings with
 //! [`pong_payload`](crate::messages::pong_payload).
 //!
@@ -204,6 +205,181 @@ impl From<WireBook> for L2Book {
             asks,
             height: wire.height,
             seq: wire.seq,
+            extra: wire.extra,
+        }
+    }
+}
+
+/// The `bbo` channel name.
+pub const BBO: &str = "bbo";
+
+/// A market type the all-coins `bbo` subscription can filter on.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+#[non_exhaustive]
+pub enum MarketType {
+    /// Perpetuals, HIP-3 included.
+    Perp,
+    /// Spot pairs.
+    Spot,
+    /// HIP-4 outcome sides.
+    Outcome,
+}
+
+impl MarketType {
+    /// The name sent in `marketTypes`.
+    #[must_use]
+    pub const fn as_str(self) -> &'static str {
+        match self {
+            Self::Perp => "perp",
+            Self::Spot => "spot",
+            Self::Outcome => "outcome",
+        }
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+enum BboScope {
+    Coin(String),
+    MarketTypes(Vec<MarketType>),
+    EveryMarketType,
+}
+
+/// A `bbo` subscription: one coin, or every coin of some market types.
+///
+/// The per-coin form takes a single `coin`; a `coins` list is read as the
+/// all-coins form. The all-coins form needs the `bboAll` add-on on the API
+/// key, and without it Hydromancer answers with an `error` (mainnet
+/// 2026-12-09). Hydromancer removes only an exact match, so build the
+/// unsubscribe from the same value.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct BboSubscription {
+    scope: BboScope,
+}
+
+impl BboSubscription {
+    /// The top of `coin`'s book. HIP-3 coins carry their dex prefix
+    /// (`xyz:GOLD`), outcome sides their `#` name (`#28510`).
+    ///
+    /// # Errors
+    ///
+    /// [`CoinSetError::BlankCoin`] when `coin` is blank.
+    pub fn coin(coin: impl Into<String>) -> Result<Self, CoinSetError> {
+        let coin = coin.into();
+        if coin.trim().is_empty() {
+            return Err(CoinSetError::BlankCoin);
+        }
+        Ok(Self {
+            scope: BboScope::Coin(coin),
+        })
+    }
+
+    /// Every coin of `market_types`. Needs the `bboAll` add-on.
+    ///
+    /// # Errors
+    ///
+    /// [`CoinSetError::Empty`] when `market_types` is empty: Hydromancer
+    /// would read an omitted filter as perps only.
+    pub fn market_types<I>(market_types: I) -> Result<Self, CoinSetError>
+    where
+        I: IntoIterator<Item = MarketType>,
+    {
+        let mut types: Vec<MarketType> = Vec::new();
+        for market_type in market_types {
+            if !types.contains(&market_type) {
+                types.push(market_type);
+            }
+        }
+        if types.is_empty() {
+            return Err(CoinSetError::Empty);
+        }
+        Ok(Self {
+            scope: BboScope::MarketTypes(types),
+        })
+    }
+
+    /// Every coin of every market type Hydromancer tracks, future types
+    /// included (`marketTypes: ["*"]`). Needs the `bboAll` add-on.
+    #[must_use]
+    pub fn every_market_type() -> Self {
+        Self {
+            scope: BboScope::EveryMarketType,
+        }
+    }
+
+    /// The coin, for a per-coin subscription.
+    #[must_use]
+    pub fn coin_name(&self) -> Option<&str> {
+        match &self.scope {
+            BboScope::Coin(coin) => Some(coin),
+            BboScope::MarketTypes(_) | BboScope::EveryMarketType => None,
+        }
+    }
+
+    /// The subscribe message. Hydromancer echoes `request_id` in its
+    /// acknowledgement or error.
+    #[must_use]
+    pub fn subscribe(&self, request_id: Option<&str>) -> Value {
+        self.message("subscribe", request_id)
+    }
+
+    /// The unsubscribe message for this subscription.
+    #[must_use]
+    pub fn unsubscribe(&self, request_id: Option<&str>) -> Value {
+        self.message("unsubscribe", request_id)
+    }
+
+    fn message(&self, method: &str, request_id: Option<&str>) -> Value {
+        let subscription = match &self.scope {
+            BboScope::Coin(coin) => json!({ "type": BBO, "coin": coin }),
+            BboScope::MarketTypes(types) => {
+                let names: Vec<&str> = types.iter().map(|t| t.as_str()).collect();
+                json!({ "type": BBO, "marketTypes": names })
+            }
+            BboScope::EveryMarketType => json!({ "type": BBO, "marketTypes": ["*"] }),
+        };
+        let mut message = json!({ "method": method, "subscription": subscription });
+        if let Some(request_id) = request_id {
+            message["requestId"] = Value::from(request_id);
+        }
+        message
+    }
+}
+
+/// One coin's best bid and ask in a `bbo` frame. Hydromancer sends one only
+/// when either changes, and none on subscribing: a quiet coin may stay
+/// silent (mainnet 2026-12-09).
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+#[serde(from = "WireBbo")]
+pub struct Bbo {
+    /// Coin; HIP-3 coins carry the dex prefix.
+    pub coin: String,
+    /// Block time, unix ms.
+    pub time: i64,
+    /// Best bid; `None` when the book has no bids.
+    pub bid: Option<BookLevel>,
+    /// Best ask; `None` when the book has no asks.
+    pub ask: Option<BookLevel>,
+    /// Fields not typed above, kept verbatim.
+    pub extra: serde_json::Map<String, Value>,
+}
+
+#[derive(Deserialize)]
+struct WireBbo {
+    coin: String,
+    time: i64,
+    bbo: (Option<BookLevel>, Option<BookLevel>),
+    #[serde(flatten)]
+    extra: serde_json::Map<String, Value>,
+}
+
+impl From<WireBbo> for Bbo {
+    fn from(wire: WireBbo) -> Self {
+        let (bid, ask) = wire.bbo;
+        Self {
+            coin: wire.coin,
+            time: wire.time,
+            bid,
+            ask,
             extra: wire.extra,
         }
     }
