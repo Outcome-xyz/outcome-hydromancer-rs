@@ -148,6 +148,9 @@ impl Transport for TungsteniteTransport {
 }
 
 /// Connects with `tokio-tungstenite` over rustls.
+///
+/// Both connection methods return [`Error::WireLogging`] if the application
+/// logger enables tungstenite wire logging that could expose credentials.
 #[derive(Debug, Clone)]
 #[non_exhaustive]
 pub struct TungsteniteConnector {
@@ -175,7 +178,6 @@ impl Connector for TungsteniteConnector {
         url: &str,
         max_message_bytes: usize,
     ) -> Result<TungsteniteTransport> {
-        check_wire_logging()?;
         let config = WebSocketConfig::default()
             .max_message_size(Some(max_message_bytes))
             .max_frame_size(Some(max_message_bytes));
@@ -189,6 +191,7 @@ impl TungsteniteConnector {
         url: &str,
         config: Option<WebSocketConfig>,
     ) -> Result<TungsteniteTransport> {
+        check_wire_logging()?;
         let connector =
             tokio_tungstenite::Connector::Rustls(std::sync::Arc::new(crate::tls::client_config()));
         let (socket, _response) = tokio::time::timeout(
@@ -203,7 +206,8 @@ impl TungsteniteConnector {
 
 // These targets in tungstenite emit the upgrade request, data, and close
 // reasons before the SDK has access to them. Leave global logger setup to
-// the application and refuse reads when those targets are enabled.
+// the application and refuse connections and raw reads when those targets
+// are enabled.
 fn check_wire_logging() -> Result<()> {
     if log::log_enabled!(target: "tungstenite::handshake::client", log::Level::Trace)
         || log::log_enabled!(target: "tungstenite::protocol", log::Level::Debug)
