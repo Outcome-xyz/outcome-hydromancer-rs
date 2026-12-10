@@ -180,7 +180,7 @@ Enable `ws` and one HTTP feature. Use one `books::L4BookRequest` for the two out
 
 The recorded mainnet L4 subscription verifies live frames and acknowledgements. A successful L4 resume from a committed cursor still needs provider wire evidence, including the replay coverage and the handoff to live frames. A replay or reconnect control therefore ends the session with a gap.
 
-Keep the `tungstenite` log target below debug level for authenticated L4 sessions. Its wire logging runs before the SDK can screen bytes and can print upgrade URLs and server echoes. The built-in bounded connector checks the application logger before opening and reading the socket.
+Keep the `tungstenite` log target below debug level when using the built-in WebSocket connector. Wire logs can include upgrade URLs and server echoes. The connector checks the application logger before every connection, and the transport checks it again before L4 reads.
 
 ### Decode recorded payloads
 

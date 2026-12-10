@@ -5,6 +5,7 @@ Notable changes to `outcome-hydromancer-rs`. Before 1.0, a minor version may bre
 ## Unreleased
 
 - Add the `bbo` channel: `books::BboSubscription` builds per-coin and all-coins (`marketTypes`) requests, and `ServerMessage::Bbo` decodes frames into `messages::BboFrame` and `books::Bbo`, with an empty side as `None`. Frames are pinned against recorded mainnet sessions. The all-coins form needs Hydromancer's `bboAll` add-on.
+- Refuse all connections through the built-in WebSocket connector when tungstenite wire logging could expose API keys.
 
 ## 0.2.0 (2026-12-07)
 

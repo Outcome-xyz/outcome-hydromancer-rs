@@ -25,7 +25,7 @@ pub enum Error {
     /// A wait timed out; names what was awaited.
     Timeout(&'static str),
 
-    #[error("disable tungstenite wire logging before opening an authenticated L4 session")]
+    #[error("disable tungstenite wire logging to protect WebSocket credentials")]
     /// The application logger enables dependency logs that can expose credentials.
     WireLogging,
 
