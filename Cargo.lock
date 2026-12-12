@@ -939,9 +939,9 @@ checksum = "9f7c3e4beb33f85d45ae3e3a1792185706c8e16d043238c593331cc7cd313b50"
 
 [[package]]
 name = "outcome-hip"
-version = "0.1.1"
+version = "0.1.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "b4769bc4f13fa18901576656c3bf7c0a9814823dd7952b6cfd6122f71f59b2e6"
+checksum = "9418b08c3f4d866aeb0b43e3f38f7d66428e43f0dd2a07594e59dd0404c4d48c"
 dependencies = [
  "alloy-primitives",
  "alloy-sol-types",
@@ -957,9 +957,9 @@ dependencies = [
 
 [[package]]
 name = "outcome-hip4"
-version = "0.1.1"
+version = "0.1.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "5dd5c8800cf6047968798488992945257f9a2502e9d62cfd1866424ef18b8814"
+checksum = "421ff32594faa2ef4f72f5bc5bacccc8a130d5df309cb6ea415206085cdbb7ca"
 dependencies = [
  "alloy-primitives",
  "bigdecimal",
