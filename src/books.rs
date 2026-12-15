@@ -23,7 +23,6 @@ pub(crate) use l4::snapshot_payload;
 pub use l4::{L4BookRequest, L4ScopeError};
 #[cfg(any(feature = "client", feature = "blocking"))]
 pub use l4::{L4Market, L4Order, L4Snapshot, L4SnapshotError, L4SnapshotLimits};
-#[cfg(feature = "ws")]
 pub(crate) use l4::{valid_decimal, valid_user};
 
 use serde::Deserialize;

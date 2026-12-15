@@ -40,13 +40,13 @@ Hydromancer's documentation does not always match what the API returns. When you
 
 The minimum Rust version (1.94.1, as in `outcome-hyperliquid-rs`) applies to the library. `just msrv` checks the library alone, since dev-dependencies may need a newer Rust.
 
-The L4 and execution fixtures came from Outcast's local captures.
+The [December HIP-4 fixtures](tests/fixtures/hip4/README.md) came from read-only SDK probes. The following earlier fixtures came from Outcast's local captures.
 
 - `tests/fixtures/l4/snapshot_mainnet_2026-11-07.bin` is the recorded public market response for `#283600`. It contains no HTTP headers or credentials.
 - `tests/fixtures/l4/updates_mainnet_2026-11-26.jsonl` contains selected L4 messages from `sports-mainnet-45913-reviewed-20261126T145311Z.sqlite`. Session and client IDs were removed and account addresses were replaced with test addresses. This recording covers a fresh subscription.
 - `trades_by_time_mainnet_2026-11-02.json` is a recorded `#232500` page from Outcast's `tests/fixtures/history/mainnet.json`, with addresses and hashes redacted.
 
-The fills envelope, mixed-channel flow, and disconnect and replay controls use offline mocks. They do not establish a provider L4 resume contract.
+The wrapped fills page and scripted transport failures use offline mocks. The December captures include bare fill pages and both recent and stale cursor probes.
 
 ## Open a pull request
 

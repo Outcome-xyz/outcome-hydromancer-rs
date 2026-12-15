@@ -9,8 +9,11 @@ use crate::books::{Bbo, L2Book};
 use crate::events::Hip4MarketEventsFrame;
 use crate::prices::PerpPriceRow;
 
+// Upper bound for coin-list subscriptions. Individual plans can allow fewer.
+const MAX_SUBSCRIPTION_COINS: usize = 200;
+
 /// Coins per subscribe/unsubscribe request, per the perpPrices docs.
-pub const PERP_PRICES_MAX_COINS: usize = 200;
+pub const PERP_PRICES_MAX_COINS: usize = MAX_SUBSCRIPTION_COINS;
 
 /// Reasons a coin set is rejected before it reaches the wire.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -18,7 +21,7 @@ pub const PERP_PRICES_MAX_COINS: usize = 200;
 pub enum CoinSetError {
     /// No coins given.
     Empty,
-    /// More coins than [`PERP_PRICES_MAX_COINS`]; carries the count.
+    /// Too many coins in one subscription. Carries the count.
     TooMany(usize),
     /// A coin name is blank.
     BlankCoin,
@@ -30,7 +33,7 @@ impl std::fmt::Display for CoinSetError {
             Self::Empty => write!(f, "a subscription needs at least one coin"),
             Self::TooMany(n) => write!(
                 f,
-                "perpPrices accepts at most {PERP_PRICES_MAX_COINS} coins per request, got {n}"
+                "a subscription accepts at most {MAX_SUBSCRIPTION_COINS} coins per request, got {n}"
             ),
             Self::BlankCoin => write!(f, "a coin name must not be blank"),
         }
@@ -39,12 +42,11 @@ impl std::fmt::Display for CoinSetError {
 
 impl std::error::Error for CoinSetError {}
 
-#[cfg(feature = "ws")]
-fn validate_coins(coins: &[String]) -> Result<(), CoinSetError> {
+pub(crate) fn validate_coins(coins: &[String]) -> Result<(), CoinSetError> {
     if coins.is_empty() {
         return Err(CoinSetError::Empty);
     }
-    if coins.len() > PERP_PRICES_MAX_COINS {
+    if coins.len() > MAX_SUBSCRIPTION_COINS {
         return Err(CoinSetError::TooMany(coins.len()));
     }
     if coins.iter().any(|c| c.trim().is_empty()) {
