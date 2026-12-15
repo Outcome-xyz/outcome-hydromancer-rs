@@ -47,7 +47,6 @@ impl L4BookRequest {
     }
 }
 
-#[cfg(any(feature = "client", feature = "blocking", feature = "ws"))]
 pub(crate) fn valid_user(user: &str) -> bool {
     user.len() == 42
         && user
@@ -56,7 +55,6 @@ pub(crate) fn valid_user(user: &str) -> bool {
 }
 
 /// Check decimal text without rounding or converting it to a fixed precision.
-#[cfg(any(feature = "client", feature = "blocking", feature = "ws"))]
 pub(crate) fn valid_decimal(text: &str, allow_zero: bool) -> bool {
     let text = text.strip_prefix('+').unwrap_or(text);
     let mantissa = match text.split_once(['e', 'E']) {

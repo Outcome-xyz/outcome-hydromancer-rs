@@ -8,7 +8,7 @@
 //!
 //! | Feature | Adds |
 //! |---|---|
-//! | (none) | Wire types ([`prices`], [`outcomes`], [`candles`], [`books`], [`events`], [`messages`]) and the [`Network`] URL table |
+//! | (none) | Wire types ([`prices`], [`outcomes`], [`candles`], [`books`], [`events`], [`executions`], [`messages`]) and the [`Network`] URL table |
 //! | `client` | `Client`: async typed reads and raw `/info` receipts with rate-limit retry |
 //! | `blocking` | `BlockingClient`: the same reads, blocking |
 //! | `ws` | Resumable price and HIP-4 event supervisors, plus an L4 session with raw payload capture and explicit gaps |
@@ -49,6 +49,7 @@ mod de;
 #[cfg(any(feature = "client", feature = "blocking"))]
 pub mod error;
 pub mod events;
+pub mod executions;
 #[cfg(any(feature = "client", feature = "blocking"))]
 mod info;
 pub mod messages;

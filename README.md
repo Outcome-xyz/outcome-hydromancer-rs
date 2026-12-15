@@ -25,7 +25,7 @@ The default build has no features: the response types and the `Network` endpoint
 | --- | --- |
 | `client` | `Client`, async on Tokio |
 | `blocking` | `BlockingClient`, the same methods without an async runtime |
-| `ws` | `ws::Supervisor` for prices and `ws::Hip4Supervisor` for HIP-4 events, both with session resume. `ws::L4Session` streams unmerged order updates and optional perp prices on one connection. |
+| `ws` | `ws::Supervisor` for prices and `ws::Hip4Supervisor` for HIP-4 events, both with session resume. `ws::L4Session` streams order updates for one subscription and optional perp prices on one connection. |
 | `hyperliquid-compat` | `outcome_meta`, `settled_outcome` and the `compat` renderers, for HIP-4 markets in Hyperliquid's own `outcomeMeta` / `settledOutcome` shape |
 
 ## What you can read
@@ -39,6 +39,8 @@ The default build has no features: the response types and the `Network` endpoint
 | Settled HIP-4 markets | `settled_outcomes`, `settled_outcomes_by_id` |
 | Candles of a coin, such as an outcome side (`#28510`) | `candle_snapshot` |
 | Any `/info` request, as JSON or exact bytes | `info`, `info_raw` |
+| Latest order status by user and order ID | `order_status_by_oid`, then `RawResponse::order_status` |
+| Live prints and unaggregated account fills | `executions::ExecutionChannel::subscribe`, `ExecutionFrame::decode` |
 | Trade and fill history pages | `trades_by_time`, `fills_by_time` |
 | By-ID outcomes and perp price history with exact bytes | `registered_outcomes_by_id_raw`, `settled_outcomes_by_id_raw`, `perp_price_history_raw` |
 | Independent L4 snapshots | `l4_book`, `books::L4Snapshot::decode` |
@@ -50,6 +52,8 @@ The default build has no features: the response types and the `Network` endpoint
 | `bbo` best bid and offer | `books::BboSubscription`, `messages::BboFrame`; run the socket yourself with `ws::Connector` |
 
 ## Add to a Rust project
+
+Version 0.3.0 is a release candidate. Until published, use this checkout as a path dependency for the new APIs. The registry examples below target 0.2.0.
 
 Use Rust 1.94.1 or later. For async HTTP reads, add this to your `Cargo.toml`:
 
@@ -169,16 +173,25 @@ Build an `ExecutionHistoryRequest` for a single trade or fill page. Save the rec
 
 The by-ID and perp-price receipt methods each issue a single page request. Use the existing typed methods for automatic batching or price range subdivision.
 
+## HIP-4 order and execution evidence
+
+The [mainnet capability matrix](tests/fixtures/hip4/README.md) shows where each field comes from. **L4 alone cannot identify the original order side or guarantee native queue priority.** A YES bid and a NO ask can share one order ID. Never count them as two independent orders.
+
+- Both HTTP clients return an exact receipt from `order_status_by_oid(user, oid)`. Call `receipt.order_status()?` for a borrowed `Option<OrderStatus>`. A missing index entry stays unknown. Compare `order.coin` with the registration's `yes_asset_id` and `no_asset_id`. Use the reported side and limit price only from the moment you observed the lookup.
+- For history, deserialize `executions::Fill` or `Trade` from each page row with `serde::Deserialize`. Keep the page alive while borrowing its strings. For watched accounts, `OrderUpdate` decodes individual `userOrderUpdates` rows, including the original timestamp text. A status reports a limit price. A fill reports an execution price.
+- Subscribe with `ExecutionChannel::AllFills` and `ExecutionChannel::Trades` on a separate bounded transport. Pass the original data bytes and a byte cap to `ExecutionFrame::decode`. Handle control messages separately, verify the coin scope, and track each channel's sequence and each connection boundary. This decoder has no replay or deduplication state. Never log the connection URL or unscreened transport data.
+- A fill gives one account's order ID, direction and crossing flag. Check the direction before treating it as a trade. Trade IDs can agree or differ on complementary coins. No verified cross-coin match key or complete maker/taker pairing is available.
+
 ## Stream and checkpoint L4 books
 
-Enable `ws` and one HTTP feature. Use one `books::L4BookRequest` for the two outcome coins. Pass that scope to `ws::L4Session::connect` and pass `Some(&["BTC"])` to receive perp prices on the same connection. The L4 subscription uses `merge: false`.
+Enable `ws` and one HTTP feature. Use one `books::L4BookRequest` for the two outcome coins. Pass that scope to `ws::L4Session::connect` and pass `Some(&["BTC"])` to receive perp prices on the same connection. The L4 subscription uses `merge: false` to keep coin subscriptions separate. This does not change mirrored outcome orders.
 
 1. Open a fresh session and start polling `next`. Stamp and journal the WebSocket application payload in its callback, which runs before protocol decoding. Check the returned acknowledgement, data event, or gap.
 2. Fetch `client.l4_book(&scope)` independently. Pass the successful body's bytes to `L4Snapshot::decode` with your `L4SnapshotLimits`. The decoder preserves the original market and order sequence, IDs, and exact decimal strings.
-3. Align the snapshot height with the live diffs before reconstructing your book. Fetch another independent snapshot for each checkpoint comparison. Your application owns alignment, ordering across feeds, and comparisons.
-4. On any `L4Gap`, end continuity for the session. Open a fresh subscription and bootstrap again before using updates. The SDK surfaces every socket loss, rejected subscription, sequence gap, and recovery-unavailable control.
+3. Buffer live blocks while fetching the snapshot. Discard blocks through the snapshot height and require the next block to be exactly one higher. Fetch a newer snapshot if the buffer starts too late. Fetch another independent snapshot for each checkpoint comparison. Your application owns alignment, ordering across feeds, and comparisons.
+4. On any `L4Gap`, end continuity for the session. Open a fresh subscription and bootstrap again before using updates. The SDK surfaces every socket loss, rejected subscription, sequence gap, live block height gap and recovery-unavailable control.
 
-The recorded mainnet L4 subscription verifies live frames and acknowledgements. A successful L4 resume from a committed cursor still needs provider wire evidence, including the replay coverage and the handoff to live frames. A replay or reconnect control therefore ends the session with a gap.
+A short mainnet cursor replay reached the next live block. An older cursor returned an incomplete replay. Chunked recovery and sparse replay coverage remain unqualified. A replay or reconnect control ends the session with a gap.
 
 Keep the `tungstenite` log target below debug level when using the built-in WebSocket connector. Wire logs can include upgrade URLs and server echoes. The connector checks the application logger before every connection, and the transport checks it again before L4 reads.
 
@@ -193,13 +206,13 @@ Create a decoder at the start of each recorded connection and replace it at ever
 - **Complete history or an error.** Price history is split until every page is short, within 64 requests and 24 levels of splitting. Past those bounds the call fails with `Error::Incomplete` instead of returning part of the range.
 - **Only rate limits are retried.** HTTP 429 is retried up to 3 times within 90 seconds, following `Retry-After` when given. Every other failure returns at once.
 - **Bounded requests.** Each request has a 20-second attempt timeout and an 8 MiB body limit. Use `with_timeout`, `with_response_limit`, and `with_deadline` to set the bounds you need.
-- **Typed rows, checked against mainnet.** Unknown fields are kept in `extra`. A row that breaks the documented shape fails the read instead of being skipped. The types are tested against recorded mainnet responses in `tests/fixtures/`, and against live mainnet with `just live`.
+- **Typed rows, checked against mainnet.** Outcome metadata keeps unknown fields in `extra`. Execution views skip unknown fields, so retain the original bytes. A row that breaks the documented shape fails the read instead of being skipped. The types are tested against recorded mainnet responses in `tests/fixtures/`, and against live mainnet with `just live`.
 - **Post-quantum TLS.** HTTP and WebSocket connections offer the hybrid key exchange `X25519MLKEM768` (rustls over aws-lc-rs), which Hydromancer negotiates, so recorded traffic stays protected against a future quantum attacker.
 - **Read-only.** Nothing is signed or written. The API key is the only credential.
 
 ## Status
 
-- Version 0.2.0. Before 1.0, minor versions may change the API. See the [changelog](CHANGELOG.md).
+- Version 0.3.0 (unreleased). Before 1.0, minor versions may change the API. See the [changelog](CHANGELOG.md).
 - `Network::Testnet` exists, but Hydromancer testnet did not serve `perpPrices` when last checked, so the live checks cover mainnet only.
 
 ## Development

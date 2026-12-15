@@ -23,9 +23,9 @@ pub(super) fn price(seq: u64) -> String {
     }).to_string()
 }
 
-// The fixture keeps selected diffs with their original sequence numbers.
-// Renumber the excerpts only when testing dispatch across omitted frames.
-pub(super) fn recorded_excerpt() -> Vec<Vec<u8>> {
+// These excerpts omit blocks. Use synthetic sequences and heights only
+// to test dispatch of the recorded diffs, never to establish continuity.
+pub(super) fn synthetic_sequence() -> Vec<Vec<u8>> {
     REAL_L4
         .lines()
         .enumerate()
@@ -35,6 +35,7 @@ pub(super) fn recorded_excerpt() -> Vec<Vec<u8>> {
             }
             let mut frame: Value = serde_json::from_str(line).unwrap();
             frame["seq"] = json!(index - 1);
+            frame["data"]["height"] = json!(1235579701 + index - 2);
             serde_json::to_vec(&frame).unwrap()
         })
         .collect()

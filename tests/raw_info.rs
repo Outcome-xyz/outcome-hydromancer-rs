@@ -317,3 +317,56 @@ fn blocking_bounds_chunked_reads_and_withholds_credential_echoes() {
     let expired = client.with_deadline(Instant::now()).info_raw(&payload);
     assert!(matches!(expired, Err(Error::Timeout)));
 }
+
+const ACCOUNT: &str = "0x0000000000000000000000000000000000000002";
+fn recorded_status() -> &'static [u8] {
+    include_str!("fixtures/hip4/orders.jsonl")
+        .lines()
+        .next()
+        .unwrap()
+        .as_bytes()
+}
+
+#[cfg(feature = "client")]
+#[tokio::test]
+async fn async_status_checks_the_requested_order_and_preserves_a_miss() {
+    let (base, task) = serve(vec![("200 OK", recorded_status()), ("200 OK", b"null")]);
+    let client = outcome_hydromancer_rs::Client::with_base(&base, KEY.into()).unwrap();
+    assert!(client.order_status_by_oid("bad", 1).await.is_err());
+    let receipt = client
+        .order_status_by_oid(ACCOUNT, 635103570092)
+        .await
+        .unwrap();
+    assert_eq!(receipt.body, recorded_status());
+    assert_eq!(
+        receipt.order_status().unwrap().unwrap().order.limit_px,
+        "0.29557"
+    );
+    assert_eq!(
+        client
+            .order_status_by_oid(ACCOUNT, 1)
+            .await
+            .unwrap()
+            .order_status()
+            .unwrap(),
+        None
+    );
+    assert_eq!(
+        serde_json::from_slice::<Value>(&task.join().unwrap()[0]).unwrap(),
+        json!({"type":"orderStatusByOid","user":ACCOUNT,"oid":635103570092_u64})
+    );
+}
+
+#[cfg(feature = "blocking")]
+#[test]
+fn blocking_status_rejects_the_wrong_order() {
+    let (base, task) = serve(vec![("200 OK", recorded_status())]);
+    let client = outcome_hydromancer_rs::BlockingClient::with_base(&base, KEY.into()).unwrap();
+    assert!(client.order_status_by_oid(ACCOUNT, 0).is_err());
+    let receipt = client.order_status_by_oid(ACCOUNT, 1).unwrap();
+    assert!(matches!(
+        receipt.order_status(),
+        Err(Error::UnexpectedResponse(_))
+    ));
+    task.join().unwrap();
+}

@@ -175,3 +175,46 @@ fn invalid_cursor() -> Error {
 fn fill_position(row: &Value) -> Option<(i64, u64)> {
     Some((row.get("time")?.as_i64()?, row.get("txIndex")?.as_u64()?))
 }
+
+pub(super) fn order_status_payload(user: &str, oid: u64) -> Result<Value> {
+    if !crate::books::valid_user(user) || oid == 0 {
+        return Err(Error::InvalidRequest("invalid order lookup".into()));
+    }
+    Ok(json!({"type":"orderStatusByOid","user":user,"oid":oid}))
+}
+
+impl RawResponse {
+    /// Decode an `orderStatusByOid` receipt. A null result means the index
+    /// has no record. The response does not echo the requested user.
+    ///
+    /// # Errors
+    ///
+    /// Rejects unsuccessful receipts, malformed data or a different order ID.
+    pub fn order_status(&self) -> Result<Option<crate::executions::OrderStatus<'_>>> {
+        use crate::books::valid_decimal;
+        let body = self.success_body()?;
+        let request: Value = serde_json::from_slice(&self.request)?;
+        if request["type"] != "orderStatusByOid" || request["oid"].as_u64().is_none_or(|id| id == 0)
+        {
+            return Err(Error::InvalidRequest(
+                "expected orderStatusByOid by ID".into(),
+            ));
+        }
+        let status: Option<crate::executions::OrderStatus<'_>> = serde_json::from_slice(body)?;
+        if let Some(row) = &status {
+            let order = &row.order;
+            if order.oid != request["oid"]
+                || order.coin.is_empty()
+                || row.status.is_empty()
+                || !valid_decimal(order.limit_px, true)
+                || !valid_decimal(order.orig_sz, false)
+                || !valid_decimal(order.sz, true)
+            {
+                return Err(Error::UnexpectedResponse(
+                    "invalid order status or mismatched order ID".into(),
+                ));
+            }
+        }
+        Ok(status)
+    }
+}

@@ -229,6 +229,16 @@ impl BlockingClient {
         self.info_raw(&snapshot_payload(request))
     }
 
+    /// Latest order status by account and order ID. Retain the receipt
+    /// and call [`RawResponse::order_status`] to check the returned ID.
+    ///
+    /// # Errors
+    ///
+    /// As [`Self::info_raw`], or an invalid account or order ID.
+    pub fn order_status_by_oid(&self, user: &str, oid: u64) -> Result<RawResponse> {
+        self.info_raw(&super::executions::order_status_payload(user, oid)?)
+    }
+
     /// One registered by-id request with `kind: "all"`, returned as a receipt.
     ///
     /// # Errors

@@ -2,7 +2,12 @@
 
 Notable changes to `outcome-hydromancer-rs`. Before 1.0, a minor version may break the API; each breaking change below says how to migrate.
 
-## Unreleased
+## 0.3.0 (unreleased)
+
+- Add borrowed `executions` views of order statuses, trades and account fills, coin-scoped subscriptions and bounded live frame decoding. Keep complementary prints distinct. No cross-coin match identity is assumed.
+- Add `order_status_by_oid` to both clients and `RawResponse::order_status` for validated lookups.
+- Live L4 now reports `L4Gap::Height` on skipped, repeated or reversed block heights even with consecutive sequence numbers. Rebootstrap on this gap. When replaying historical excerpts, keep full consecutive blocks or start a fresh decoder at each break.
+- Record [HIP-4 mainnet evidence](tests/fixtures/hip4/README.md), including a queue disagreement and the limits of cursor recovery.
 
 - Add the `bbo` channel: `books::BboSubscription` builds per-coin and all-coins (`marketTypes`) requests, and `ServerMessage::Bbo` decodes frames into `messages::BboFrame` and `books::Bbo`, with an empty side as `None`. Frames are pinned against recorded mainnet sessions. The all-coins form needs Hydromancer's `bboAll` add-on.
 - Refuse all connections through the built-in WebSocket connector when tungstenite wire logging could expose API keys.

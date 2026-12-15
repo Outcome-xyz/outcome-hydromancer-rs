@@ -8,3 +8,6 @@ mod frames;
 mod snapshot;
 #[cfg(feature = "ws")]
 mod stream;
+
+#[cfg(all(feature = "ws", any(feature = "client", feature = "blocking")))]
+mod checkpoint;
