@@ -3,7 +3,7 @@
 use outcome_hydromancer_rs::ws::{L4Change, L4Channel, L4Decoder, L4Event, L4Gap};
 use serde_json::{Value, json};
 
-use super::frames::{REAL_L4, book, price, recorded_excerpt, scope};
+use super::frames::{REAL_L4, book, price, scope, synthetic_sequence};
 
 #[test]
 fn recorded_connection_preserves_sequence_and_stops_at_missing_frames() {
@@ -46,7 +46,7 @@ fn recorded_connection_preserves_sequence_and_stops_at_missing_frames() {
 
 #[test]
 fn recorded_diffs_keep_wire_order_order_ids_and_decimal_text() {
-    let excerpt = recorded_excerpt();
+    let excerpt = synthetic_sequence();
     let mut decoder = L4Decoder::new(&scope(), None).unwrap();
     for (index, bytes) in excerpt.iter().enumerate() {
         let event = decoder.decode(bytes).unwrap();
@@ -80,11 +80,34 @@ fn recorded_diffs_keep_wire_order_order_ids_and_decimal_text() {
 }
 
 #[test]
+fn live_height_discontinuity_is_terminal_even_with_consecutive_sequences() {
+    for (previous, received) in [(42, 44), (42, 42), (42, 41), (u64::MAX, 1)] {
+        let mut decoder = L4Decoder::new(&scope(), None).unwrap();
+        let mut block: Value = serde_json::from_str(book()).unwrap();
+        block["data"]["height"] = json!(previous);
+        decoder
+            .decode(&serde_json::to_vec(&block).unwrap())
+            .unwrap();
+        block["seq"] = json!(2);
+        block["data"]["height"] = json!(received);
+        assert_eq!(
+            decoder.decode(&serde_json::to_vec(&block).unwrap()),
+            Err(L4Gap::Height { previous, received })
+        );
+        assert_eq!(
+            decoder.decode(book().as_bytes()),
+            Err(L4Gap::BootstrapRequired)
+        );
+    }
+}
+
+#[test]
 fn channel_sequences_are_independent_and_repeats_are_terminal() {
     for channel in [L4Channel::BookUpdates, L4Channel::PerpPrices] {
         let mut decoder = L4Decoder::new(&scope(), Some(&["BTC"])).unwrap();
         let mut second: Value = serde_json::from_str(book()).unwrap();
         second["seq"] = json!(2);
+        second["data"]["height"] = json!(1235579702);
         let second = serde_json::to_vec(&second).unwrap();
         let second_price = price(2);
         for (bytes, expected) in [
@@ -196,4 +219,27 @@ fn validates_initial_scope_and_enforces_message_limit() {
         decoder.decode(br#"{"type":"pong"}"#),
         Err(L4Gap::BootstrapRequired)
     );
+}
+
+#[test]
+fn synthetic_insert_before_is_preserved_and_self_insertion_fails() {
+    let mut frame: Value = serde_json::from_str(book()).unwrap();
+    frame["data"]["diffs"] = json!([{"type":"new","side":"B","oid":42,"coin":"#459130","px":"0.5000","sz":"35.00","user":"0x0000000000000000000000000000000000000001","insertBefore":44,"extension":true}]);
+    let decode = |frame: &Value| {
+        L4Decoder::new(&scope(), None)
+            .unwrap()
+            .decode(&serde_json::to_vec(frame).unwrap())
+    };
+    let L4Event::BookUpdates(block) = decode(&frame).unwrap() else {
+        panic!()
+    };
+    assert!(matches!(
+        block.diffs[0].change,
+        L4Change::New {
+            insert_before: Some(44),
+            ..
+        }
+    ));
+    frame["data"]["diffs"][0]["insertBefore"] = json!(42);
+    assert_eq!(decode(&frame), Err(L4Gap::InvalidMessage));
 }

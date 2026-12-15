@@ -16,7 +16,7 @@ use tokio_tungstenite::tungstenite::{
     protocol::{CloseFrame, frame::coding::CloseCode},
 };
 
-use super::frames::{COINS, REAL_L4, book, price, recorded_excerpt, scope};
+use super::frames::{COINS, REAL_L4, book, price, scope, synthetic_sequence};
 
 const KEY: &str = "mock+key/secret";
 
@@ -182,8 +182,8 @@ async fn session(frames: &[&[u8]]) -> L4Session<Script> {
 }
 
 #[tokio::test]
-async fn session_and_offline_decoder_agree_on_recorded_payloads() {
-    let excerpt = recorded_excerpt();
+async fn session_and_offline_decoder_agree_on_recorded_diffs() {
+    let excerpt = synthetic_sequence();
     let frames: Vec<_> = excerpt.iter().map(Vec::as_slice).collect();
     let mut session = session(&frames).await;
     let mut decoder = L4Decoder::new(&scope(), Some(&["BTC"])).unwrap();

@@ -168,6 +168,14 @@ pub enum L4Gap {
         /// Sequence actually received.
         received: u64,
     },
+    /// Consecutive live L4 messages did not advance by exactly one block.
+    #[error("L4 block height gap (previous {previous}, received {received})")]
+    Height {
+        /// Height of the last accepted L4 block.
+        previous: u64,
+        /// Height of the new L4 block.
+        received: u64,
+    },
     /// This session or decoder already ended.
     #[error("L4 session ended; fresh bootstrap required")]
     BootstrapRequired,
@@ -177,7 +185,8 @@ pub enum L4Gap {
 ///
 /// Start a decoder with the connection's subscription scopes and feed its
 /// saved payloads in receive order. Each data channel starts at sequence one
-/// and advances independently. Create a new decoder at each connection
+/// and advances independently. Live L4 heights must also be consecutive,
+/// including blocks with empty diffs. Create a new decoder at each connection
 /// boundary, even when the previous connection ended without a final
 /// application message. A gap ends the decoder. Live recovery requires a
 /// fresh subscription and an independent HTTP snapshot.
@@ -202,6 +211,7 @@ pub struct L4Decoder {
     prices: Vec<String>,
     max_message_bytes: usize,
     book_seq: u64,
+    book_height: Option<u64>,
     price_seq: u64,
     greeted: bool,
     ended: bool,
@@ -244,6 +254,7 @@ impl L4Decoder {
             prices,
             max_message_bytes,
             book_seq: 0,
+            book_height: None,
             price_seq: 0,
             greeted: false,
             ended: false,
@@ -398,6 +409,15 @@ impl L4Decoder {
         {
             return Err(L4Gap::InvalidMessage);
         }
+        if let Some(previous) = self.book_height
+            && previous.checked_add(1) != Some(block.height)
+        {
+            return Err(L4Gap::Height {
+                previous,
+                received: block.height,
+            });
+        }
+        self.book_height = Some(block.height);
         Ok(L4Event::BookUpdates(L4Update {
             coins,
             seq,
