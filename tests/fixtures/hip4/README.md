@@ -36,13 +36,13 @@ On mainnet, request `registeredOutcomes` for venue `out` with limit 100. Rank ac
 
 ## Local benchmark
 
-Seven alternating release runs against `55d840e` with Rust 1.100.0 and `client,ws`. Values are median nanoseconds per application payload with the run range. Each L4 run replayed the decompressed first journal 50 times after five warmups, checking 2,968 diffs per pass. The session used a scripted raw transport with credential screening and a no-op journal callback. The execution comparison checked 84 rows per pass over ten data frames, 1,000 passes after 50 warmups.
+Seven alternating release runs against `55d840e` with Rust 1.100.0 and `client,ws`, each revision using its own lockfile. Values are median nanoseconds per application payload with the run range. Each L4 run replayed the decompressed first journal 50 times after five warmups, checking 2,968 diffs per pass. The session used a scripted raw transport with credential screening and a no-op journal callback. The execution comparison checked 84 rows per pass over ten data frames, 1,000 passes after 50 warmups.
 
 | Path | 0.2.0 | Candidate |
 | --- | ---: | ---: |
-| L4 decoder | 2,546 (2,398–2,574) | 2,501 (2,464–2,591) |
-| L4 session | 3,145 (3,116–3,166) | 3,126 (3,077–3,225) |
-| Execution JSON | 12,335 (12,156–12,449) | 4,429 (4,403–4,487) |
+| L4 decoder | 2,638 (2,606–2,811) | 2,503 (2,487–2,645) |
+| L4 session | 3,273 (3,259–3,466) | 3,358 (3,224–3,483) |
+| Execution JSON | 12,749 (12,562–13,118) | 4,557 (4,404–4,584) |
 
 L4 ranges overlap. The execution comparison uses generic `serde_json::Value` on the baseline and selected borrowed fields on the candidate. They do different work. These single-thread CPU measurements exclude network latency, persistent storage, decompression and consumer processing.
 
