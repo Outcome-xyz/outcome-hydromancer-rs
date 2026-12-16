@@ -107,7 +107,8 @@ pub enum Hip4Output {
 pub enum Hip4GapReason {
     /// The server did not resume the session, so nothing was replayed.
     SessionLost,
-    /// The server's replay could not cover the whole disconnect.
+    /// The server's replay could not cover the whole disconnect: it starts
+    /// too late (reported before its events) or stopped early (after them).
     ReplayGap,
     /// A live frame's sequence number skipped ahead.
     SeqJump {
@@ -469,14 +470,20 @@ impl<C: Connector> Hip4Supervisor<C> {
                 if replay.channel != HIP4_MARKET_EVENTS {
                     return;
                 }
+                let gap = || Hip4Output::Gap {
+                    reason: Hip4GapReason::ReplayGap,
+                };
+                // Chunk 1: events before it are gone. The last chunk: the
+                // replay stopped early, so events after it are missing.
                 if replay.has_gap && replay.chunk == 1 {
-                    self.queue.push_back(Hip4Output::Gap {
-                        reason: Hip4GapReason::ReplayGap,
-                    });
+                    self.queue.push_back(gap());
                 }
                 self.replay_open = replay.chunk < replay.total_chunks || replay.has_more;
                 let items = replay.data.into_iter().flat_map(frame_events).collect();
                 self.push_events(items, true, replay.cursor);
+                if replay.has_gap && replay.chunk > 1 {
+                    self.queue.push_back(gap());
+                }
             }
             ServerMessage::Hip4MarketEvents(frame) => {
                 if let (Some(expected), Some(seq)) = (self.next_seq, frame.seq)
@@ -1147,6 +1154,51 @@ mod tests {
         assert_eq!(ids(&out[4]), vec![5]);
         commit(&mut f.supervisor, &out[4]);
         assert_eq!(f.supervisor.cursor(), Some("11:1:0:2:5"));
+    }
+
+    #[tokio::test]
+    async fn a_replay_cut_short_is_a_gap_after_its_last_chunk() {
+        let chunk = |chunk: u64, has_gap: bool| {
+            let mut value = json!({
+                "type": "replay", "channel": "hip4MarketEvents",
+                "cursor": format!("{}:1:0:0:1", 10 + chunk), "count": 1,
+                "chunk": chunk, "totalChunks": 2, "hasMore": chunk < 2,
+                "data": [event(chunk, 10 + chunk)]
+            });
+            if has_gap {
+                value["hasGap"] = json!(true);
+            }
+            text(&value)
+        };
+        let gap = Hip4Output::Gap {
+            reason: Hip4GapReason::ReplayGap,
+        };
+        for first_has_gap in [false, true] {
+            let mut f = fixture(
+                vec![
+                    vec![connected("s1"), ack(), Incoming::Closed(None)],
+                    vec![
+                        reconnected("s1"),
+                        chunk(1, first_has_gap),
+                        chunk(2, true),
+                        frame(1, vec![event(3, 20)]),
+                    ],
+                ],
+                false,
+                Hip4Config {
+                    ping_interval: Duration::from_secs(60),
+                    ..config()
+                },
+            );
+            let mut out = take(&mut f.supervisor, 7 + usize::from(first_has_gap)).await;
+            if first_has_gap {
+                assert_eq!(out.remove(3), gap);
+            }
+            assert_eq!(ids(&out[3]), vec![1]);
+            assert_eq!(ids(&out[4]), vec![2]);
+            assert_eq!(out[5], gap, "first chunk has a gap: {first_has_gap}");
+            assert_eq!(ids(&out[6]), vec![3]);
+        }
     }
 
     #[tokio::test]

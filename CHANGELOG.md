@@ -4,6 +4,8 @@ Notable changes to `outcome-hydromancer-rs`. Before 1.0, a minor version may bre
 
 ## Unreleased
 
+- `Hip4Supervisor` now reports `Hip4GapReason::ReplayGap` when a multi-chunk replay stops early. Hydromancer flags that with `hasGap` on the last chunk, which was ignored, so the missing events went unnoticed. A replay can now yield two gaps: one before its first chunk and one after its last.
+
 ## 0.3.0 (2026-12-15)
 
 - Add borrowed `executions` views of order statuses, trades and account fills, coin-scoped subscriptions and bounded live frame decoding. Keep complementary prints distinct. No cross-coin match identity is assumed.
