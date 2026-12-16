@@ -383,7 +383,8 @@ pub struct Replay {
     /// Chunks in this replay.
     pub total_chunks: u64,
     #[serde(default)]
-    /// The replay cannot cover the whole disconnect.
+    /// The replay cannot cover the whole disconnect. Set on the first chunk,
+    /// and on the last one when the replay stopped early: check every chunk.
     pub has_gap: bool,
     #[serde(default)]
     /// More replay follows.
